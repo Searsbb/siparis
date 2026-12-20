@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sipariş paneli – Çiçek Sebze Meyve</title>
+<meta name="theme-color" content="#1f7a3d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf5e9,#141712);--card:light-dark(#ffffff,#1e231c);--ink:light-dark(#1c2b21,#eef2ea);--mute:light-dark(#5b6a5f,#a9b6ab);--line:light-dark(#e6dcc3,#33402f);--g:light-dark(#1f7a3d,#3fa564);--gsoft:light-dark(#e6f2e1,#1f3424);--r:light-dark(#b3241d,#e86b62);--y:light-dark(#fff4d6,#3a2f12);--yink:light-dark(#7a4b00,#ffd98a);--b:light-dark(#e3eefc,#16263a);--bink:light-dark(#1d4f91,#9cc3f5)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.top{border-bottom:4px solid var(--g);padding:16px 0 12px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+h1{font:700 clamp(22px,5vw,32px)/1.1 "Libre Baskerville",Georgia,serif;color:var(--r);margin:0}
+.meta{color:var(--mute);font-size:13px}
+.btn{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;min-height:42px;padding:0 16px;font-weight:700}
+.btn.dolu{background:var(--g);color:#fff}
+.btn.sade{border-color:var(--line);color:var(--mute)}
+.ust{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* giriş */
+.giris{max-width:380px;margin:12vh auto 0;padding:0 16px}
+.giris form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:12px}
+.giris label{display:grid;gap:6px;font-weight:600}
+.giris input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;font-size:16px}
+.hata{color:var(--r);font-weight:600;margin:0;font-size:14px}
+
+/* filtreler */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.bar .wrap{display:grid;gap:8px}
+.satir{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;min-height:38px;padding:0 12px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--g);color:#fff}
+.chip .n{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;background:var(--gsoft);color:var(--g);font-size:12px}
+.chip[aria-pressed=true] .n{background:rgba(255,255,255,.25);color:#fff}
+.ara{flex:1 1 200px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:15px}
+
+/* kartlar */
+main{padding:14px 0 60px}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.kart{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;align-content:start}
+.kart[data-d="Yeni"]{border-left-color:var(--r)}
+.kart[data-d="Hazırlanıyor"]{border-left-color:#d39b16}
+.kart[data-d="Teslim edildi"]{border-left-color:var(--g);opacity:.8}
+.kart[data-d="İptal"]{border-left-color:var(--mute);opacity:.6}
+.kart.taze{box-shadow:0 0 0 3px var(--r)}
+.bas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.firma{font-weight:700;font-size:17px;line-height:1.25}
+.zaman{color:var(--mute);font-size:13px;white-space:nowrap}
+.rozet{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--b);color:var(--bink)}
+.bilgi{font-size:14px;color:var(--mute);display:grid;gap:2px}
+.bilgi b{color:var(--ink);font-weight:600}
+ul.urun{margin:0;padding:8px 10px;list-style:none;background:var(--bg);border-radius:10px;display:grid;gap:3px;font-size:15px}
+ul.urun li{display:flex;justify-content:space-between;gap:10px}
+ul.urun li span:last-child{font-weight:700;white-space:nowrap}
+.alt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tutar{font-weight:700}
+.tutar small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+select.durum{border:2px solid var(--g);background:var(--card);border-radius:10px;min-height:40px;padding:0 10px;font-weight:700;color:var(--g)}
+.bos{padding:50px 0;text-align:center;color:var(--mute)}
+.uyari{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--y);color:var(--yink);font-weight:600;font-size:14px}
+@media(max-width:600px){.ust .btn{min-height:38px;padding:0 12px;font-size:14px}}
+</style>
+</head>
+<body>
+
+<section class="giris" id="girisEkran" hidden>
+  <form id="girisForm">
+    <h1>Sipariş paneli</h1>
+    <label>Şifre<input id="sifre" type="password" autocomplete="current-password" required></label>
+    <p class="hata" id="girisHata" hidden>Şifre yanlış.</p>
+    <button class="btn dolu" type="submit">Gir</button>
+  </form>
+</section>
+
+<div id="panel" hidden>
+  <header class="top">
+    <div class="wrap">
+      <div>
+        <h1>Siparişler</h1>
+        <div class="meta" id="durumYazi" aria-live="polite">Yükleniyor…</div>
+      </div>
+      <div class="ust">
+        <button class="btn dolu" id="yenile" type="button">↻ Yenile</button>
+        <button class="btn sade" id="cikis" type="button">Çıkış</button>
+      </div>
+    </div>
+  </header>
+  <div class="bar">
+    <div class="wrap">
+      <div class="satir" id="durumFiltre" role="group" aria-label="Durum"></div>
+      <div class="satir">
+        <div class="satir" id="gunFiltre" role="group" aria-label="Teslimat günü"></div>
+        <input class="ara" id="ara" type="search" placeholder="Firma ara" aria-label="Firma ara">
+      </div>
+    </div>
+  </div>
+  <main class="wrap">
+    <p class="uyari" id="hataKutu" hidden></p>
+    <div class="liste" id="liste"></div>
+  </main>
+</div>
+
+<script>
+(() => {
+const API = 'https://script.google.com/macros/s/AKfycbzwZ-zvk5r6mOs62rFL__XZGCUQBOlS04rS5NkkQzoZ6y3q9tLVuJ_0ZPJam5MlPYFfKA/exec';
+const SKEY = 'csm-panel-sifre', GKEY = 'csm-panel-gorulen';
+const DURUMLAR = ['Yeni','Hazırlanıyor','Teslim edildi','İptal'];
+const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl = n => n.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const norm = s => String(s).toLocaleLowerCase('tr');
+const oku = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const yaz = (k,v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
+
+let sifre = oku(SKEY) || '', siparisler = [], filtre = { durum: 'aktif', gun: '', q: '' }, gorulen = new Set(JSON.parse(oku(GKEY) || '[]')), zamanlayici = null, ilkYukleme = true;
+
+function zaman(iso){
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const bugun = new Date(), dun = new Date(Date.now() - 864e5);
+  const saat = d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+  if (d.toDateString() === bugun.toDateString()) return 'Bugün ' + saat;
+  if (d.toDateString() === dun.toDateString()) return 'Dün ' + saat;
+  return d.toLocaleDateString('tr-TR', {day:'2-digit', month:'2-digit', year:'numeric'}) + ' ' + saat;
+}
+
+async function getir(){
+  const r = await fetch(API + '?sifre=' + encodeURIComponent(sifre) + '&t=' + Date.now());
+  return r.json();
+}
+
+async function yukle(sessiz){
+  if (!sessiz) $('durumYazi').textContent = 'Yükleniyor…';
+  try {
+    const v = await getir();
+    if (!v.ok && v.hata === 'sifre'){ cikis(true); return; }
+    if (!v.ok || !Array.isArray(v.siparisler)) throw new Error('cevap');
+    const yeniGelen = ilkYukleme ? [] : v.siparisler.filter(s => s.no && !siparisler.some(x => x.no === s.no));
+    siparisler = v.siparisler;
+    if (ilkYukleme && !gorulen.size) { siparisler.forEach(s => gorulen.add(s.no)); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); }
+    ilkYukleme = false;
+    $('hataKutu').hidden = true;
+    $('durumYazi').textContent = 'Son güncelleme ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) + ' · her dakika kendiliğinden yenilenir';
+    if (yeniGelen.length) bildir(yeniGelen.length);
+    ciz();
+  } catch(e){
+    $('hataKutu').hidden = false;
+    $('hataKutu').textContent = 'Siparişler alınamadı. İnternet bağlantınızı kontrol edip "Yenile"ye basın.';
+    $('durumYazi').textContent = 'Bağlantı hatası';
+  }
+}
+
+function bildir(n){
+  try { navigator.vibrate?.(200); } catch(e){}
+  document.title = '(' + n + ' yeni) Sipariş paneli';
+}
+
+function sayilar(){
+  const c = { aktif:0, Yeni:0, 'Hazırlanıyor':0, 'Teslim edildi':0, 'İptal':0, hepsi: siparisler.length };
+  siparisler.forEach(s => { c[s.durum] = (c[s.durum]||0) + 1; if (s.durum === 'Yeni' || s.durum === 'Hazırlanıyor') c.aktif++; });
+  return c;
+}
+
+function cizFiltre(){
+  const c = sayilar();
+  const d = [['aktif','Bekleyen'],['Yeni','Yeni'],['Hazırlanıyor','Hazırlanıyor'],['Teslim edildi','Teslim edildi'],['İptal','İptal'],['hepsi','Tümü']];
+  $('durumFiltre').innerHTML = d.map(([k,ad]) => `<button type="button" class="chip" data-durum="${k}" aria-pressed="${filtre.durum===k}">${ad}<span class="n">${c[k]||0}</span></button>`).join('');
+  $('gunFiltre').innerHTML = [['','Her gün'], ...GUNLER.map(g=>[g,g])].map(([k,ad]) => `<button type="button" class="chip" data-gun="${k}" aria-pressed="${filtre.gun===k}">${ad}</button>`).join('');
+}
+
+function ciz(){
+  cizFiltre();
+  const q = norm(filtre.q.trim());
+  const goster = siparisler.filter(s =>
+    (filtre.durum === 'hepsi' || (filtre.durum === 'aktif' ? (s.durum === 'Yeni' || s.durum === 'Hazırlanıyor') : s.durum === filtre.durum)) &&
+    (!filtre.gun || s.gun === filtre.gun) &&
+    (!q || norm(s.firma).includes(q) || norm(s.adres).includes(q)));
+  if (!goster.length){ $('liste').innerHTML = `<p class="bos">${siparisler.length ? 'Bu filtreye uyan sipariş yok.' : 'Henüz sipariş yok. Müşteri "WhatsApp\'a gönder"e bastığında burada görünecek.'}</p>`; return; }
+  $('liste').innerHTML = goster.map(s => `
+    <article class="kart${s.no && !gorulen.has(s.no) ? ' taze' : ''}" data-d="${esc(s.durum)}" data-no="${esc(s.no)}">
+      <div class="bas">
+        <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
+        <div class="zaman">${esc(zaman(s.tarih))}</div>
+      </div>
+      ${s.gun ? `<div><span class="rozet">Teslimat: ${esc(s.gun)}</span></div>` : ''}
+      <div class="bilgi">
+        ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
+        ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
+      </div>
+      <ul class="urun">${s.urunler.map(u => `<li><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
+      <div class="alt">
+        <div class="tutar">${s.tutar != null ? tl(s.tutar) + ' ₺' : ''}<small>${s.urunler.length} ürün · tahmini, KDV dahil</small></div>
+        <label><span class="meta">Durum </span><select class="durum" aria-label="${esc(s.firma)} siparişinin durumu">${DURUMLAR.map(d => `<option${d===s.durum?' selected':''}>${d}</option>`).join('')}</select></label>
+      </div>
+    </article>`).join('');
+}
+
+async function durumKaydet(no, durum, eski){
+  const s = siparisler.find(x => x.no === no); if (!s) return;
+  s.durum = durum; gorulen.add(no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); ciz();
+  try {
+    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem:'durum', sifre, no, durum }) });
+    const v = await r.json();
+    if (!v.ok) throw new Error(v.hata || 'kayit');
+  } catch(e){
+    s.durum = eski; ciz();
+    $('hataKutu').hidden = false; $('hataKutu').textContent = 'Durum kaydedilemedi, tekrar deneyin.';
+  }
+}
+
+$('liste').addEventListener('change', e => {
+  const sel = e.target.closest('select.durum'); if (!sel) return;
+  const kart = sel.closest('.kart'); const s = siparisler.find(x => x.no === kart.dataset.no);
+  durumKaydet(kart.dataset.no, sel.value, s ? s.durum : 'Yeni');
+});
+$('liste').addEventListener('click', e => {
+  const kart = e.target.closest('.kart.taze'); if (!kart) return;
+  gorulen.add(kart.dataset.no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); kart.classList.remove('taze');
+  if (!document.querySelector('.kart.taze')) document.title = 'Sipariş paneli – Çiçek Sebze Meyve';
+});
+$('durumFiltre').addEventListener('click', e => { const b = e.target.closest('[data-durum]'); if (b){ filtre.durum = b.dataset.durum; ciz(); } });
+$('gunFiltre').addEventListener('click', e => { const b = e.target.closest('[data-gun]'); if (b){ filtre.gun = b.dataset.gun; ciz(); } });
+$('ara').addEventListener('input', () => { filtre.q = $('ara').value; ciz(); });
+$('yenile').addEventListener('click', () => yukle());
+$('cikis').addEventListener('click', () => cikis(false));
+
+function cikis(yanlis){
+  clearInterval(zamanlayici); sifre = ''; yaz(SKEY, null);
+  $('panel').hidden = true; $('girisEkran').hidden = false; $('girisHata').hidden = !yanlis; $('sifre').value = ''; $('sifre').focus();
+}
+function ac(){
+  $('girisEkran').hidden = true; $('panel').hidden = false;
+  yukle(); clearInterval(zamanlayici); zamanlayici = setInterval(() => yukle(true), 60000);
+}
+$('girisForm').addEventListener('submit', async e => {
+  e.preventDefault(); sifre = $('sifre').value.trim(); $('girisHata').hidden = true;
+  try { const v = await getir(); if (v.ok){ yaz(SKEY, sifre); ilkYukleme = true; ac(); } else { $('girisHata').hidden = false; } }
+  catch(x){ $('girisHata').hidden = false; $('girisHata').textContent = 'Bağlanılamadı, internetinizi kontrol edin.'; }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sifre && !$('panel').hidden) yukle(true); });
+
+if (sifre) ac(); else { $('girisEkran').hidden = false; }
+})();
+</script>
+</body>
+</html>
