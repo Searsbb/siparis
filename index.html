@@ -132,8 +132,43 @@ main{padding:18px 0 140px}
 .bar{padding:10px 0}
 }
 </style>
+<style>
+.bulamadin{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 6px;padding:12px 14px;border:2px dashed var(--g);border-radius:14px;background:var(--gsoft)}
+.bulamadin .bt{flex:1 1 220px;display:grid;gap:2px}
+.bulamadin b{font-size:16px}
+.bulamadin span{font-size:14px;color:var(--mute)}
+.bulamadin button,.empty-ekle{border:0;background:var(--g);color:#fff;border-radius:999px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
+.bulamadin.alt{margin-top:28px}
+.empty-ekle{margin-top:14px}
+dialog.ozel{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(460px,100vw - 20px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
+.ozel form{display:grid;gap:14px;padding:18px}
+.ozel .ob{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ozel h2{font:700 21px/1.15 "Libre Baskerville",Georgia,serif;margin:0;color:var(--r)}
+.ozel .aciklama{margin:-6px 0 0;color:var(--mute);font-size:14px}
+.ozel .f input{font-size:17px}
+.ozel .miktar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ozel .qty input{width:72px}
+.birimler{display:flex;flex-wrap:wrap;gap:8px}
+.birimler button{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;min-height:42px;padding:0 16px;font-weight:700;font-size:15px}
+.birimler button[aria-pressed=true]{background:var(--g);color:#fff}
+.ozel .oneri{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.ozel .oneri button{justify-self:start;border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:6px 12px;font-weight:600}
+.ozel .hata{margin:0;color:var(--r);font-weight:600;font-size:14px}
+.ozel .ekle{border:0;background:var(--g);color:#fff;border-radius:12px;min-height:52px;font-weight:700;font-size:17px}
+.th.yok{display:grid;place-items:center;font-size:24px;background:var(--gsoft)}
+.etk{display:inline-block;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:2px}
+</style>
 <main class="wrap">
+  <div class="bulamadin" role="note">
+    <div class="bt"><b>🔎 İstediğiniz ürünü bulamadınız mı?</b><span>Ürünün adını ve miktarını kendiniz yazıp sepete ekleyin.</span></div>
+    <button type="button" data-ozel>✍️ Ürünü kendim yazayım</button>
+  </div>
   <div id="list" aria-live="polite"></div>
+  <div class="bulamadin alt" role="note">
+    <div class="bt"><b>Aradığınız ürün listede yok mu?</b><span>Adını yazın, kilo, adet, paket ya da kasa olarak sepetinize ekleyin.</span></div>
+    <button type="button" data-ozel>✍️ Ürünü kendim yazayım</button>
+  </div>
   <p class="note">Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir. Fiyatlara %1 KDV eklenir.</p>
 </main>
 
@@ -191,6 +226,24 @@ legend{font-weight:700;margin-bottom:6px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
 .uyari{margin:0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f12);color:light-dark(#7a4b00,#ffd98a);border:1px solid light-dark(#f0c96a,#6b5420);font-weight:700;font-size:14px;text-align:center}
 </style>
+<dialog class="ozel" id="ozel" aria-labelledby="ozelBaslik">
+  <form id="ozelForm" method="dialog" novalidate>
+    <div class="ob"><h2 id="ozelBaslik">Listede olmayan ürün</h2><button type="button" class="x" id="ozelKapat" aria-label="Kapat">✕</button></div>
+    <p class="aciklama">Ürünün adını ve ne kadar istediğinizi yazın, siparişinize eklensin.</p>
+    <label class="f">Ürün adı<input id="ozelAd" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane, Lime, Bamya"></label>
+    <div class="oneri" id="ozelOneri" hidden></div>
+    <div class="f" role="group" aria-labelledby="ozelMikBaslik"><span id="ozelMikBaslik">Miktar</span>
+      <div class="miktar">
+        <div class="qty"><button type="button" id="ozelAz" aria-label="Azalt">−</button><input id="ozelMik" inputmode="decimal" value="1" aria-label="Miktar"><button type="button" id="ozelCok" aria-label="Artır">+</button></div>
+        <div class="birimler" id="ozelBirim" role="group" aria-label="Birim">
+          <button type="button" data-u="kg" aria-pressed="true">kg</button><button type="button" data-u="adet" aria-pressed="false">adet</button><button type="button" data-u="paket" aria-pressed="false">paket</button><button type="button" data-u="kasa" aria-pressed="false">kasa</button><button type="button" data-u="demet" aria-pressed="false">demet</button>
+        </div>
+      </div>
+    </div>
+    <p class="hata" id="ozelHata" hidden></p>
+    <button type="submit" class="ekle">Sepete ekle</button>
+  </form>
+</dialog>
 <div class="shade" id="shade" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden>
   <header><h2 id="st">Sepetiniz</h2><button class="x" id="close" aria-label="Kapat">✕</button></header>
@@ -241,9 +294,13 @@ const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
 const KEY = 'csm-sepet-v1';
 const KDV = 0.01;
 let state = { cart: [], form: {}, cat: '', q: '' };
+// Müşterinin kendi yazdığı ürünler: sepette {id:'x…', q, ad, u} olarak durur, katalogdaki gibi görünür.
+const BIRIMLER = ['kg','adet','paket','kasa','demet'];
+function ozelKaydet(x){ if (!byId[x.id]) byId[x.id] = { id: x.id, c: 'x', n: x.ad, p: null, u: x.u, img: '', ozel: true }; return byId[x.id]; }
 function load(d){
   if (d && Array.isArray(d.cart)) state = Object.assign(state, d);
   else { try { const s = JSON.parse(localStorage.getItem(KEY)||'null'); if (s && Array.isArray(s.cart)) state.cart = s.cart, state.form = s.form||{}; } catch(e){} }
+  state.cart.forEach(x => { if (/^x/.test(x.id) && x.ad && BIRIMLER.includes(x.u)) ozelKaydet(x); });
   state.cart = state.cart.filter(x => byId[x.id] && toNum(x.q) > 0);
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({cart:state.cart, form:state.form})); } catch(e){} }
@@ -254,7 +311,7 @@ function inCart(id){ return state.cart.find(x=>x.id===id); }
 function renderList(){
   const q = norm(state.q.trim());
   const show = P.filter(x => (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
-  if (!show.length){ $('list').innerHTML = '<p class="empty">Aradığınız ürün bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.</p>'; return; }
+  if (!show.length){ $('list').innerHTML = `<div class="empty">“${esc(state.q.trim())}” listede bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.<br><button type="button" class="empty-ekle" data-ozel data-ad="${esc(state.q.trim())}">✍️ “${esc(state.q.trim())}” ürününü kendim ekleyeyim</button></div>`; return; }
   $('list').innerHTML = Object.keys(CAT).filter(c=>show.some(x=>x.c===c)).map(c => `
     <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
@@ -280,8 +337,8 @@ function renderCart(){
     recent.slice().reverse().map(x => { const p = byId[x.id]; return `<button type="button" class="pill" data-open>${esc(p.n)} · <b>${qn(x.q)} ${p.u}</b></button>`; }).join('');
   $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
     <div class="ci" data-id="${x.id}">
-      <img class="th" src="${p.img}" alt="" width="52" height="52">
-      <div><div class="name">${esc(p.n)}</div><div class="price">${fiyat(p)}</div></div>
+      ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : `<img class="th" src="${p.img}" alt="" width="52" height="52">`}
+      <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div><div class="price">${fiyat(p)}</div></div>
       <strong>${p.p == null ? '–' : tl(p.p*x.q) + ' ₺'}</strong>
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
@@ -370,6 +427,47 @@ function gunEtiket(){ document.querySelectorAll('#gunler button').forEach(b => {
 gunEtiket();
 function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); }
 $('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); });
+
+// ---- Listede olmayan ürün ----
+let ozelBirim = 'kg';
+function ozelBirimBoya(){ document.querySelectorAll('#ozelBirim button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === ozelBirim))); $('ozelMik').inputMode = ozelBirim === 'kg' ? 'decimal' : 'numeric'; }
+function ozelAc(ad){
+  $('ozelAd').value = ad || ''; $('ozelMik').value = '1'; ozelBirim = 'kg'; ozelBirimBoya();
+  $('ozelHata').hidden = true; ozelOneri();
+  $('ozel').showModal(); $('ozelAd').focus();
+}
+// Yazılan ad listede varsa önce onu gösterelim (yanlışlıkla ikinci kez yazılmasın).
+function ozelOneri(){
+  const q = norm($('ozelAd').value.trim());
+  const l = q.length < 2 ? [] : P.filter(x => (' ' + norm(x.n)).replace(/[()'’]/g, ' ').includes(' ' + q)).slice(0, 3);
+  $('ozelOneri').hidden = !l.length;
+  $('ozelOneri').innerHTML = l.length ? 'Bu ürün listede olabilir:' + l.map(x => `<button type="button" data-goster="${esc(x.n)}">${esc(x.n)} – listede göster</button>`).join('') : '';
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ozel]'); if (b) ozelAc(b.dataset.ad); });
+$('ozelAd').addEventListener('input', () => { $('ozelHata').hidden = true; ozelOneri(); });
+$('ozelOneri').addEventListener('click', e => {
+  const b = e.target.closest('[data-goster]'); if (!b) return;
+  $('ozel').close(); state.q = b.dataset.goster.split(' (')[0]; $('q').value = state.q; $('qx').hidden = false;
+  state.cat = ''; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === '')); renderList();
+  const el = document.querySelector('.item'); if (el) el.scrollIntoView({ block: 'center' });
+});
+$('ozelBirim').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; ozelBirim = b.dataset.u; ozelBirimBoya(); $('ozelMik').value = qn(fix($('ozelMik').value, ozelBirim) || 1); });
+$('ozelCok').addEventListener('click', () => { $('ozelMik').value = qn(step($('ozelMik').value, 1)); });
+$('ozelAz').addEventListener('click', () => { $('ozelMik').value = qn(Math.max(1, step($('ozelMik').value, -1))); });
+$('ozelKapat').addEventListener('click', () => $('ozel').close());
+$('ozel').addEventListener('click', e => { if (e.target === $('ozel')) $('ozel').close(); });
+$('ozelForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const yazi = $('ozelAd').value.replace(/\s+/g, ' ').trim(), q = fix($('ozelMik').value, ozelBirim);
+  const ad = yazi.charAt(0).toLocaleUpperCase('tr-TR') + yazi.slice(1);
+  const hata = !yazi ? 'Lütfen ürünün adını yazın.' : !q ? 'Lütfen miktarı yazın.' : '';
+  if (hata){ $('ozelHata').textContent = hata; $('ozelHata').hidden = false; (!yazi ? $('ozelAd') : $('ozelMik')).focus(); return; }
+  // Aynı ad ve birimle daha önce eklendiyse miktarı arttır.
+  const var_ = state.cart.find(x => byId[x.id] && byId[x.id].ozel && norm(byId[x.id].n) === norm(ad) && byId[x.id].u === ozelBirim);
+  if (var_) var_.q = Math.round((var_.q + q) * 100) / 100;
+  else { const x = { id: 'x' + Date.now().toString(36), q, ad, u: ozelBirim }; ozelKaydet(x); state.cart.push(x); }
+  save(); renderCart(); $('ozel').close();
+});
 
 let last = null;
 function openCart(){ last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
