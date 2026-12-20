@@ -93,6 +93,25 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
 .ur .bi{width:38px;color:var(--mute);font-size:13px}
 .serbest{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:end}
 @media(max-width:600px){.serbest{grid-template-columns:1fr 90px}.serbest .btn{grid-column:1/-1}}
+dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
+.xl .ic{gap:10px}
+.xl .kont{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.xl .kont input[type=date]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px}
+.xl .secim{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.xl .secim label{display:inline-flex;gap:6px;align-items:center}
+.xl .not{font-size:13px;color:var(--mute);margin:0}
+.kagit{overflow:auto;background:#d9d9d9;border-radius:10px;padding:12px}
+.sayfa{display:flex;gap:18px;background:#fff;color:#000;padding:14px 16px;width:max-content;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sayfa table{border-collapse:collapse;table-layout:fixed;font:9pt Arial,Helvetica,sans-serif}
+.sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre}
+.sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
+.sayfa td.b{font-weight:700}
+.sayfa td[contenteditable]:focus{outline:2px solid #1f7a3d;background:#fffbe6}
+.sayfa .sg td{font-size:10pt}
+.sayfa .sg td.v{text-align:center;border-left:0}
+.sayfa .sg td.t{border-left:2px solid #000}
+.sayfa tr.ilk td{border-top:2px solid #000}
+
 @media(max-width:600px){.ust .btn{min-height:38px;padding:0 12px;font-size:14px}}
 </style>
 </head>
@@ -115,6 +134,7 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
         <div class="meta" id="durumYazi" aria-live="polite">Yükleniyor…</div>
       </div>
       <div class="ust">
+        <button class="btn" id="excelAc" type="button">📄 Excel oluştur</button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
         <button class="btn sade" id="cikis" type="button">Çıkış</button>
@@ -159,10 +179,28 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
     <div class="ea"><span class="top2" id="edTutar"></span><button type="button" class="btn sade" id="edIptal">İptal</button><button type="submit" class="btn dolu" id="edKaydet">Kaydet</button></div>
   </form>
 </dialog>
+
+<dialog class="ed xl" id="xl" aria-labelledby="xlBaslik">
+  <form id="xlForm" method="dialog">
+    <div class="eb"><h2 id="xlBaslik">Günlük sipariş Excel'i</h2><button type="button" class="btn sade" id="xlKapat" aria-label="Kapat">✕</button></div>
+    <div class="ic">
+      <div class="kont">
+        <div class="satir" id="xlGun" role="group" aria-label="Teslimat günü"></div>
+        <label class="meta">Tarih <input type="date" id="xlTarih"></label>
+      </div>
+      <div class="secim" id="xlSecim"></div>
+      <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firma adının altındaki boş kalın satır bakiye içindir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
+      <p class="uyari" id="xlUyari" hidden></p>
+      <div class="kagit"><div class="sayfa" id="xlSayfa"></div></div>
+    </div>
+    <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
+  </form>
+</dialog>
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=1"></script>
+<script src="../urunler.js?v=2"></script>
+<script src="excel.js?v=1"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -389,6 +427,82 @@ $('edForm').addEventListener('submit', async e => {
   }
 });
 $('yeniSiparis').addEventListener('click', () => edAc('yeni'));
+
+// ---- Günlük sipariş Excel'i ----
+let xl = { gun: '', model: null };
+const GENIS = { A: 105, B: 105, C: 106, D: 101, E: 98, G: 75, H: 109, I: 244 };
+function xlSiparisleri(){ return siparisler.filter(s => s.gun === xl.gun && s.durum !== 'İptal'); }
+function xlSecimCiz(){
+  const l = xlSiparisleri();
+  $('xlSecim').innerHTML = l.length ? '<b style="width:100%">Excel\'e girecek siparişler</b>' + l.map(s => `<label><input type="checkbox" data-xno="${esc(s.no)}"${s.durum === 'Teslim edildi' ? '' : ' checked'}> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün${s.durum === 'Teslim edildi' ? ', teslim edildi' : ''})</span></label>`).join('') : `<span class="meta">${esc(xl.gun)} için sipariş yok.</span>`;
+}
+function xlOlustur(){
+  const secili = new Set([...document.querySelectorAll('#xlSecim input:checked')].map(i => i.dataset.xno));
+  const l = xlSiparisleri().filter(s => secili.has(s.no));
+  const t = $('xlTarih').value ? new Date($('xlTarih').value + 'T12:00:00') : ExcelSablon.teslimTarihi(xl.gun);
+  xl.model = ExcelSablon.model(l, xl.gun, t, window.EXCEL_ADLARI || {});
+  xlCiz();
+}
+function xlCiz(){
+  const m = xl.model, sol = ExcelSablon.SUTUN;
+  let h = `<table style="width:${sol.reduce((a, c) => a + GENIS[c], 0)}px"><caption>${esc(m.baslik.sol)}</caption><colgroup>${sol.map(c => `<col style="width:${GENIS[c]}px">`).join('')}</colgroup>`;
+  for (let r = 2; r <= 45; r++){
+    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}">${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
+  }
+  h += '</table>';
+  let g = `<table class="sg" style="width:${GENIS.G + GENIS.H + GENIS.I}px"><caption>${esc(m.baslik.sag)}</caption><colgroup><col style="width:${GENIS.G}px"><col style="width:${GENIS.H}px"><col style="width:${GENIS.I}px"></colgroup>`;
+  for (let r = 2; r <= 45; r++){
+    const x = m.sag[r - 2];
+    g += `<tr${r === 2 ? ' class="ilk"' : ''}><td></td><td class="t" contenteditable="plaintext-only" spellcheck="false" data-sag="${r}" data-k="ad">${esc(x ? x.ad : '')}</td><td class="v" contenteditable="plaintext-only" spellcheck="false" data-sag="${r}" data-k="deger">${esc(x ? x.deger : '')}</td></tr>`;
+  }
+  g += '</table>';
+  $('xlSayfa').innerHTML = h + g;
+  $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
+  $('xlUyari').hidden = !m.tasan.length;
+  if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
+}
+function xlModelOku(){
+  const m = xl.model, sol = {};
+  $('xlSayfa').querySelectorAll('td[data-ref]').forEach(td => { const y = td.textContent.replace(/\s+$/,''); const eski = m.sol[td.dataset.ref]; if (y || (eski && eski.kalin)) sol[td.dataset.ref] = { yazi: y, kalin: !!(eski && eski.kalin) }; });
+  const sag = [];
+  for (let r = 2; r <= 45; r++){
+    const ad = ($('xlSayfa').querySelector(`td[data-sag="${r}"][data-k="ad"]`).textContent || '').trim();
+    const deger = ($('xlSayfa').querySelector(`td[data-sag="${r}"][data-k="deger"]`).textContent || '').trim();
+    if (ad || deger) { while (sag.length < r - 2) sag.push({ ad: '', deger: '' }); sag.push({ ad, deger }); }
+  }
+  return { ...m, sol, sag };
+}
+function xlAc(gun){
+  xl.gun = gun || filtre.gun || ({0:'Pazartesi',1:'Pazartesi',2:'Çarşamba',3:'Çarşamba',4:'Cuma',5:'Cuma',6:'Pazartesi'})[new Date().getDay()];
+  $('xlGun').innerHTML = GUNLER.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${g === xl.gun}">${g}</button>`).join('');
+  const t = ExcelSablon.teslimTarihi(xl.gun);
+  $('xlTarih').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  xlSecimCiz(); xlOlustur();
+  if (!$('xl').open) $('xl').showModal();
+}
+$('excelAc').addEventListener('click', () => xlAc());
+$('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) xlAc(b.dataset.g); });
+$('xlTarih').addEventListener('change', xlOlustur);
+$('xlSecim').addEventListener('change', xlOlustur);
+$('xlYeniden').addEventListener('click', xlOlustur);
+$('xlKapat').addEventListener('click', () => $('xl').close());
+$('xlSayfa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+let jszipYuk = null;
+function jszipAl(){ return jszipYuk || (jszipYuk = new Promise((ok, red) => { if (window.JSZip) return ok(window.JSZip); const s = document.createElement('script'); s.src = 'jszip.min.js'; s.onload = () => ok(window.JSZip); s.onerror = red; document.head.appendChild(s); })); }
+$('xlForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('xlIndir'); btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+  try {
+    const [JSZip, sablon] = await Promise.all([jszipAl(), fetch('sablon.xlsx?v=1').then(r => { if (!r.ok) throw new Error('sablon'); return r.arrayBuffer(); })]);
+    const m = xlModelOku();
+    const blob = await ExcelSablon.yaz(m, sablon, JSZip, 'blob');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = m.baslik.dosya + '.xlsx';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  } catch(x){
+    $('xlUyari').hidden = false; $('xlUyari').textContent = 'Excel hazırlanamadı: ' + (x && x.message || x);
+  } finally { btn.disabled = false; btn.textContent = "⬇ Excel'i indir"; }
+});
+
 
 $('yenile').addEventListener('click', () => yukle());
 $('cikis').addEventListener('click', () => cikis(false));
