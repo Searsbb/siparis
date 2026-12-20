@@ -1,22 +1,27 @@
-// Ürün listesi: [kategori (s=sebzeler, o=otlar, m=meyveler), ad, fiyat (₺, henüz belli değilse null), birim, fotoğraf (img/ klasöründe, yoksa sıra numarası)]
+// Ürün listesi: [kategori (s=sebzeler, o=otlar, m=meyveler), ad, fiyat (₺, henüz belli değilse null), birim, fotoğraf (img/ klasöründeki dosya adı)]
+// Sıra: sayfada her kategori bu sıradadır.
 // Fiyat güncellemesi yalnızca bu dosyada yapılır; sipariş sayfası ve panel buradan okur.
 window.URUNLER = [
-  ['s','Domates (Lüx)',20,'kg'],['s','Domates (Kokteyl)',75,'kg'],['s','Domates (Salkım)',40,'kg'],['s','Domates (II)',15,'kg'],
-  ['s','Biber (Köy)',25,'kg'],['s','Biber (Sivri)',30,'kg'],['s','Biber (Cappy)',50,'kg'],['s','Biber (Çarliston)',25,'kg'],['s','Biber (Dolma)',30,'kg'],
-  ['s','Kabak',25,'kg'],['s','Patlıcan',30,'kg'],['s','Salatalık',30,'kg'],['s','Havuç',20,'kg'],['s','Kırmızı Lahana',25,'kg'],['s','Taze Soğan',40,'kg'],
-  ['s','Ispanak',30,'kg'],['s','Soğan (Kuru)',12,'kg'],['s','Patates',16,'kg'],['s','Patates (Kumpir)',18,'kg'],['s','Kültür Mantar (Paket 400 g)',65,'paket'],
-  ['s','Fasulye',60,'kg'],['s','Sarımsak',170,'kg'],
-  ['o',"Aysberk (Kasa 6'lı)",130,'kasa'],['o',"Kıvırcık (Kasa 6'lı)",130,'kasa'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",130,'kasa'],
-  ['o','Maydanoz (Demet)',9,'adet'],['o','Nane (Demet)',9,'adet'],['o','Dereotu (Demet)',9,'adet'],['o','Roka (Demet)',12,'adet'],['o','Tere (Demet)',9,'adet'],['o','Radika',130,'adet'],
-  ['m','Limon',140,'kg'],['m','Limon (File)',140,'kg'],['m','Limon (Sandık)',2300,'kasa'],['m','Muz (Yerli)',75,'kg'],['m','Muz (İthal)',105,'kg'],
-  ['m','Kivi',185,'kg'],['m','Portakal',58,'kg'],['m','Portakal (II)',48,'kg'],['m','Çilek',180,'kg'],['m','Karpuz',12,'kg'],['m','Kavun',20,'kg'],['m','Ananas',100,'kg'],
-  // 20.12.2026'da eklenenler (fiyatları sonra girilecek)
-  ['s','Domates (Pembe)',null,'kg','y-domates-pembe'],['s','Pırasa',null,'kg','y-pirasa'],['s','Kereviz',null,'kg','y-kereviz'],['s','Karnabahar',null,'kg','y-karnabahar'],
+  // Sebzeler
+  ['s','Domates (Lüx)',20,'kg','00'],['s','Domates (Kokteyl)',75,'kg','01'],['s','Domates (Salkım)',40,'kg','02'],['s','Domates (II)',15,'kg','03'],
+  ['s','Domates (Pembe)',null,'kg','y-domates-pembe'],['s','Biber (Köy)',25,'kg','04'],['s','Biber (Sivri)',30,'kg','05'],['s','Biber (Cappy)',50,'kg','06'],
+  ['s','Biber (Çarliston)',25,'kg','07'],['s','Biber (Dolma)',30,'kg','08'],['s','Kabak',25,'kg','09'],['s','Patlıcan',30,'kg','10'],
+  ['s','Salatalık',30,'kg','11'],['s','Havuç',20,'kg','12'],['s','Kırmızı Lahana',25,'kg','13'],['s','Soğan (Kuru)',12,'kg','16'],
+  ['s','Patates',16,'kg','17'],['s','Patates (Kumpir)',18,'kg','18'],['s','Kültür Mantar (Paket 400 g)',65,'paket','19'],['s','Fasulye',60,'kg','20'],
+  ['s','Sarımsak',170,'kg','21'],['s','Pırasa',null,'kg','y-pirasa'],['s','Kereviz',null,'kg','y-kereviz'],['s','Karnabahar',null,'kg','y-karnabahar'],
   ['s','Brokoli',null,'kg','y-brokoli'],['s','Kabak (Bal)',null,'kg','y-kabak-bal'],['s','Pancar',null,'kg','y-pancar'],['s','Havuç (Kırık)',null,'kg','y-havuc-kirik'],
-  ['s','Soğan (Kırmızı)',null,'kg','y-sogan-kirmizi'],['s','Sarımsak (Soyulmuş)',null,'kg','y-sarimsak-soyulmus'],['s','Turp (Karpuz)',null,'kg','y-turp-karpuz'],
-  ['s','Enginar',null,'adet','y-enginar'],['s','Mantar (İstiridye)',null,'paket','y-mantar-istiridye'],
-  ['o','Semizotu',null,'demet','y-semizotu'],['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],
-  ['o','Fesleğen',null,'demet','y-feslegen'],['o','Biberiye',null,'paket','y-biberiye'],
+  ['s','Soğan (Kırmızı)',null,'kg','y-sogan-kirmizi'],['s','Sarımsak (Soyulmuş)',null,'kg','y-sarimsak-soyulmus'],['s','Turp (Karpuz)',null,'kg','y-turp-karpuz'],['s','Enginar',null,'adet','y-enginar'],
+  ['s','Mantar (İstiridye)',null,'paket','y-mantar-istiridye'],
+  // Otlar
+  ['o',"Aysberk (Kasa 6'lı)",130,'kasa','22'],['o',"Kıvırcık (Kasa 6'lı)",130,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",130,'kasa','24'],['o','Maydanoz (Demet)',9,'adet','25'],
+  ['o','Nane (Demet)',9,'adet','26'],['o','Dereotu (Demet)',9,'adet','27'],['o','Roka (Demet)',12,'adet','28'],['o','Tere (Demet)',9,'adet','29'],
+  ['o','Radika',130,'adet','30'],['o','Ispanak',30,'kg','15'],['o','Taze Soğan',40,'kg','14'],['o','Semizotu',null,'demet','y-semizotu'],
+  ['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
+  ['o','Biberiye',null,'paket','y-biberiye'],
+  // Meyveler
+  ['m','Limon',140,'kg','31'],['m','Limon (File)',140,'kg','32'],['m','Limon (Sandık)',2300,'kasa','33'],['m','Muz (Yerli)',75,'kg','34'],
+  ['m','Muz (İthal)',105,'kg','35'],['m','Kivi',185,'kg','36'],['m','Portakal',58,'kg','37'],['m','Portakal (II)',48,'kg','38'],
+  ['m','Çilek',180,'kg','39'],['m','Karpuz',12,'kg','40'],['m','Kavun',20,'kg','41'],['m','Ananas',100,'kg','42'],
   ['m','Mandalina',null,'kg','y-mandalina'],['m','Elma',null,'kg','y-elma'],['m','Elma (Ekşi)',null,'kg','y-elma-eksi'],['m','Avakado',null,'kg','y-avakado'],
   ['m','Nar',null,'kg','y-nar'],['m','Greyfurt',null,'kg','y-greyfurt'],['m','Üzüm (Siyah)',null,'kg','y-uzum-siyah'],['m','Üzüm (Kardinal)',null,'kg','y-uzum-kardinal'],
   ['m','Dut (Kara)',null,'kg','y-dut-kara']

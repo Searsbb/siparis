@@ -175,6 +175,7 @@ legend{font-weight:700;margin-bottom:6px}
 .gunler{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gunler button{min-height:48px;border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:12px;font-size:16px;font-weight:700}
 .gunler button[aria-pressed=true]{background:var(--g);color:#fff}
+.gunler button small{display:block;font-size:12px;font-weight:600;opacity:.85}
 .foot{padding:14px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#0b3d1d;text-decoration:none;font-weight:700;border-radius:12px;min-height:54px;font-size:17px}
 .wa[aria-disabled=true]{opacity:.45;pointer-events:none}
@@ -210,12 +211,13 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
-<script src="urunler.js?v=4"></script>
+<script src="urunler.js?v=5"></script>
 <script>
 {
 const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
-const P = window.URUNLER.map(([c,n,p,u,img],i)=>({id:'p'+i,c,n,p:(typeof p==='number'?p:null),u,img:img?'img/'+img+'.webp':'img/'+String(i).padStart(2,'0')+'.webp'}));
+// Kimlik fotoğraf adından gelir; sıra değişse de kayıtlı sepetler bozulmaz.
+const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp'}));
 const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
 const ft = x => x.p == null ? 0 : x.p;
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
@@ -288,7 +290,7 @@ function renderCart(){
 function message(){
   const f = state.form, L = ['Merhaba, sipariş vermek istiyorum:', ''];
   state.cart.forEach(x => { const p = byId[x.id]; L.push(`• ${p.n} – ${qn(x.q)} ${p.u}`); });
-  const extra = [['Firma adı',f.firma],['Adres',f.adres],['Vergi dairesi / no',f.vergi],['Teslimat günü',f.gun]].filter(([,v])=>v && v.trim());
+  const extra = [['Firma adı',f.firma],['Adres',f.adres],['Vergi dairesi / no',f.vergi],['Teslimat günü',gunTam(f.gun)]].filter(([,v])=>v && v.trim());
   if (extra.length){ L.push(''); extra.forEach(([k,v]) => L.push(`${k}: ${v.trim()}`)); }
   return L.join('\n');
 }
@@ -344,7 +346,7 @@ function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h 
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
   const f = state.form, sum = state.cart.reduce((t,x)=>t+ft(byId[x.id])*x.q,0);
-  const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: f.gun||'',
+  const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun),
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + byId[x.id].u })), tutar: Math.round(sum*(1+KDV)*100)/100 };
   try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
 }
@@ -352,6 +354,12 @@ $('wa').addEventListener('click', () => { if (state.cart.length) { saveFirma(); 
 const bugun = () => { const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[new Date().getDay()] || ''; }
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
+// Seçilen günün tarihi: bugünden sonraki ilk o gün (bugün Pazartesi ise gelecek Pazartesi).
+function gunTarihi(g){ const no = {Pazartesi:1,'Çarşamba':3,Cuma:5}[g]; if (no == null) return null; const d = new Date(); d.setHours(12,0,0,0); do d.setDate(d.getDate()+1); while (d.getDay() !== no); return d; }
+const iki = n => String(n).padStart(2,'0');
+function gunTam(g){ const d = gunTarihi(g); return d ? `${g} ${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}` : ''; }
+function gunEtiket(){ document.querySelectorAll('#gunler button').forEach(b => { const d = gunTarihi(b.dataset.g); b.innerHTML = `${b.dataset.g}<small>${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}</small>`; }); }
+gunEtiket();
 function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); }
 $('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); });
 

@@ -69,6 +69,12 @@ ul.urun li span:last-child{font-weight:700;white-space:nowrap}
 select.durum{border:2px solid var(--g);background:var(--card);border-radius:10px;min-height:40px;padding:0 10px;font-weight:700;color:var(--g)}
 .sil{border:0;background:transparent;color:var(--r);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
 .sil.emin{background:var(--r);color:#fff;border-radius:10px;padding:0 12px}
+.mv{display:grid;grid-template-columns:1fr 84px 52px auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.mv input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px;text-align:center;font-size:16px;width:100%}
+.mv .bi{color:var(--mute);font-size:13px}
+.mv.deg{background:var(--gsoft)}
+.duz{border:0;background:transparent;color:var(--g);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
+.chip small{font-weight:400;opacity:.85}
 .bos{padding:50px 0;text-align:center;color:var(--mute)}
 .uyari{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--y);color:var(--yink);font-weight:600;font-size:14px}
 .ekle{border:0;background:transparent;color:var(--g);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
@@ -145,11 +151,8 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
   </header>
   <div class="bar">
     <div class="wrap">
-      <div class="satir" id="durumFiltre" role="group" aria-label="Durum"></div>
-      <div class="satir">
-        <div class="satir" id="gunFiltre" role="group" aria-label="Teslimat günü"></div>
-        <input class="ara" id="ara" type="search" placeholder="Firma ara" aria-label="Firma ara">
-      </div>
+      <div class="satir" id="tarihFiltre" role="group" aria-label="Teslimat tarihi"></div>
+      <div class="satir"><input class="ara" id="ara" type="search" placeholder="Firma ara" aria-label="Firma ara"></div>
     </div>
   </div>
   <main class="wrap">
@@ -166,9 +169,10 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
         <label class="f">Firma adı<input class="t" id="eFirma" autocomplete="off"></label>
         <label class="f">Adres<input class="t" id="eAdres" autocomplete="off"></label>
         <label class="f">Vergi dairesi / no<input class="t" id="eVergi" autocomplete="off"></label>
-        <div class="f"><span style="font-weight:600;font-size:14px">Teslimat günü</span><div class="satir" id="eGun"></div></div>
+        <div class="f"><span style="font-weight:600;font-size:14px">Teslimat</span><div class="satir" id="eGun"></div></div>
       </div>
       <div class="mevcut" id="edMevcut" hidden></div>
+      <b style="font-size:14px" id="edEkleBaslik">Ürün ekle</b>
       <input class="t" id="eAra" type="search" placeholder="Ürün ara (örnek: bi, limon)" aria-label="Ürün ara">
       <div class="ul" id="eListe"></div>
       <div class="serbest">
@@ -187,8 +191,7 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
     <div class="eb"><h2 id="xlBaslik">Günlük sipariş Excel'i</h2><button type="button" class="btn sade" id="xlKapat" aria-label="Kapat">✕</button></div>
     <div class="ic">
       <div class="kont">
-        <div class="satir" id="xlGun" role="group" aria-label="Teslimat günü"></div>
-        <label class="meta">Tarih <input type="date" id="xlTarih"></label>
+        <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
       </div>
       <div class="secim" id="xlSecim"></div>
       <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firma adının altındaki boş kalın satır bakiye içindir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
@@ -203,13 +206,12 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=4"></script>
+<script src="../urunler.js?v=5"></script>
 <script src="excel.js?v=3"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
 const SKEY = 'csm-panel-sifre', GKEY = 'csm-panel-gorulen';
-const DURUMLAR = ['Yeni','Hazırlanıyor','Teslim edildi','İptal'];
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +220,7 @@ const norm = s => String(s).toLocaleLowerCase('tr');
 const oku = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const yaz = (k,v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
 
-let sifre = oku(SKEY) || '', siparisler = [], filtre = { durum: 'aktif', gun: '', q: '' }, gorulen = new Set(JSON.parse(oku(GKEY) || '[]')), zamanlayici = null, ilkYukleme = true;
+let sifre = oku(SKEY) || '', siparisler = [], filtre = { tarih: 'yaklasan', q: '' }, gorulen = new Set(JSON.parse(oku(GKEY) || '[]')), zamanlayici = null, ilkYukleme = true;
 
 function zaman(iso){
   const d = new Date(iso); if (isNaN(d)) return '';
@@ -260,34 +262,60 @@ function bildir(n){
   document.title = '(' + n + ' yeni) Sipariş paneli';
 }
 
-function sayilar(){
-  const c = { aktif:0, Yeni:0, 'Hazırlanıyor':0, 'Teslim edildi':0, 'İptal':0, hepsi: siparisler.length };
-  siparisler.forEach(s => { c[s.durum] = (c[s.durum]||0) + 1; if (s.durum === 'Yeni' || s.durum === 'Hazırlanıyor') c.aktif++; });
-  return c;
+// ---- Teslimat tarihleri ----
+const GUN_NO = { 'Pazartesi': 1, 'Çarşamba': 3, 'Cuma': 5 };
+const HAFTA = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const HAFTA_KISA = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const pad = n => String(n).padStart(2, '0');
+const isoT = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const tarihD = k => new Date(k + 'T12:00:00');
+const bugunK = () => isoT(new Date());
+const gunAdi = g => (String(g || '').match(/Pazartesi|Çarşamba|Cuma/) || [''])[0];
+// Siparişin teslim tarihi: sipariş sayfası tarihi yazıyorsa o, yazmıyorsa sipariş verildikten sonraki ilk o gün.
+function teslim(s){
+  const m = String(s.gun || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  const g = GUN_NO[gunAdi(s.gun)]; if (g == null) return '';
+  const d = new Date(s.tarih); if (isNaN(d)) return '';
+  d.setHours(12, 0, 0, 0); do d.setDate(d.getDate() + 1); while (d.getDay() !== g);
+  return isoT(d);
+}
+const tarihUzun = k => { const d = tarihD(k); return `${HAFTA[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
+const tarihKisa = k => { const d = tarihD(k); return `${HAFTA_KISA[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`; };
+const gunYazisi = k => tarihUzun(k); // tabloya yazılan: "Pazartesi 21.12.2026"
+function siradakiTeslimler(n){
+  const l = [], d = new Date(); d.setHours(12, 0, 0, 0);
+  while (l.length < n){ d.setDate(d.getDate() + 1); if ([1, 3, 5].includes(d.getDay())) l.push(isoT(d)); }
+  return l;
 }
 
 function cizFiltre(){
-  const c = sayilar();
-  const d = [['aktif','Bekleyen'],['Yeni','Yeni'],['Hazırlanıyor','Hazırlanıyor'],['Teslim edildi','Teslim edildi'],['İptal','İptal'],['hepsi','Tümü']];
-  $('durumFiltre').innerHTML = d.map(([k,ad]) => `<button type="button" class="chip" data-durum="${k}" aria-pressed="${filtre.durum===k}">${ad}<span class="n">${c[k]||0}</span></button>`).join('');
-  $('gunFiltre').innerHTML = [['','Her gün'], ...GUNLER.map(g=>[g,g])].map(([k,ad]) => `<button type="button" class="chip" data-gun="${k}" aria-pressed="${filtre.gun===k}">${ad}</button>`).join('');
+  const bugun = bugunK();
+  const say = {}; let gecmis = 0, yaklasan = 0, tarihsiz = 0;
+  siparisler.forEach(s => { const t = teslim(s); if (!t) { tarihsiz++; yaklasan++; return; } if (t < bugun) gecmis++; else { yaklasan++; say[t] = (say[t] || 0) + 1; } });
+  const tarihler = [...new Set(Object.keys(say).concat(siradakiTeslimler(3)))].sort();
+  const ch = (k, ad, n) => `<button type="button" class="chip" data-tarih="${k}" aria-pressed="${filtre.tarih === k}">${ad}<span class="n">${n}</span></button>`;
+  $('tarihFiltre').innerHTML = ch('yaklasan', 'Yaklaşan', yaklasan) + tarihler.map(t => ch(t, tarihKisa(t), say[t] || 0)).join('') + ch('gecmis', 'Geçmiş', gecmis);
 }
 
 function ciz(){
   cizFiltre();
-  const q = norm(filtre.q.trim());
-  const goster = siparisler.filter(s =>
-    (filtre.durum === 'hepsi' || (filtre.durum === 'aktif' ? (s.durum === 'Yeni' || s.durum === 'Hazırlanıyor') : s.durum === filtre.durum)) &&
-    (!filtre.gun || s.gun === filtre.gun) &&
-    (!q || norm(s.firma).includes(q) || norm(s.adres).includes(q)));
-  if (!goster.length){ $('liste').innerHTML = `<p class="bos">${siparisler.length ? 'Bu filtreye uyan sipariş yok.' : 'Henüz sipariş yok. Müşteri "WhatsApp\'a gönder"e bastığında burada görünecek.'}</p>`; return; }
-  $('liste').innerHTML = goster.map(s => `
-    <article class="kart${s.no && !gorulen.has(s.no) ? ' taze' : ''}" data-d="${esc(s.durum)}" data-no="${esc(s.no)}">
+  const q = norm(filtre.q.trim()), bugun = bugunK();
+  const goster = siparisler.filter(s => {
+    const t = teslim(s);
+    if (filtre.tarih === 'yaklasan' && t && t < bugun) return false;
+    if (filtre.tarih === 'gecmis' && !(t && t < bugun)) return false;
+    if (/^\d{4}-/.test(filtre.tarih) && t !== filtre.tarih) return false;
+    return !q || norm(s.firma).includes(q) || norm(s.adres).includes(q);
+  }).sort((a, b) => (teslim(a) || '9').localeCompare(teslim(b) || '9') || String(b.tarih).localeCompare(String(a.tarih)));
+  if (!goster.length){ $('liste').innerHTML = `<p class="bos">${siparisler.length ? 'Bu tarihte sipariş yok.' : 'Henüz sipariş yok. Müşteri "WhatsApp\'a gönder"e bastığında burada görünecek.'}</p>`; return; }
+  $('liste').innerHTML = goster.map(s => { const t = teslim(s); return `
+    <article class="kart${s.no && !gorulen.has(s.no) ? ' taze' : ''}" data-no="${esc(s.no)}">
       <div class="bas">
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
       </div>
-      ${s.gun ? `<div><span class="rozet">Teslimat: ${esc(s.gun)}</span></div>` : ''}
+      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span></div>
       <div class="bilgi">
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
@@ -295,31 +323,12 @@ function ciz(){
       <ul class="urun">${s.urunler.map(u => `<li><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
       <div class="alt">
         <div class="tutar">${s.tutar != null ? tl(s.tutar) + ' ₺' : ''}<small>${s.urunler.length} ürün · tahmini, KDV dahil</small></div>
-        <button type="button" class="ekle" data-ekle>+ Ürün ekle</button>
+        <button type="button" class="duz" data-duzenle>✏️ Düzenle</button>
         <button type="button" class="sil" data-sil>Sil</button>
-        <label><span class="meta">Durum </span><select class="durum" aria-label="${esc(s.firma)} siparişinin durumu">${DURUMLAR.map(d => `<option${d===s.durum?' selected':''}>${d}</option>`).join('')}</select></label>
       </div>
-    </article>`).join('');
+    </article>`; }).join('');
 }
 
-async function durumKaydet(no, durum, eski){
-  const s = siparisler.find(x => x.no === no); if (!s) return;
-  s.durum = durum; gorulen.add(no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); ciz();
-  try {
-    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem:'durum', sifre, no, durum }) });
-    const v = await r.json();
-    if (!v.ok) throw new Error(v.hata || 'kayit');
-  } catch(e){
-    s.durum = eski; ciz();
-    $('hataKutu').hidden = false; $('hataKutu').textContent = 'Durum kaydedilemedi, tekrar deneyin.';
-  }
-}
-
-$('liste').addEventListener('change', e => {
-  const sel = e.target.closest('select.durum'); if (!sel) return;
-  const kart = sel.closest('.kart'); const s = siparisler.find(x => x.no === kart.dataset.no);
-  durumKaydet(kart.dataset.no, sel.value, s ? s.durum : 'Yeni');
-});
 let silZaman = null;
 async function siparisSil(no, btn){
   btn.disabled = true; btn.textContent = 'Siliniyor…';
@@ -334,8 +343,8 @@ async function siparisSil(no, btn){
   }
 }
 $('liste').addEventListener('click', e => {
-  const eb = e.target.closest('[data-ekle]');
-  if (eb){ const s = siparisler.find(x => x.no === eb.closest('.kart').dataset.no); if (s) edAc('ekle', s); return; }
+  const db = e.target.closest('[data-duzenle]');
+  if (db){ const s = siparisler.find(x => x.no === db.closest('.kart').dataset.no); if (s){ gorulen.add(s.no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); edAc('duzenle', s); } return; }
   const sb = e.target.closest('[data-sil]');
   if (sb){
     const no = sb.closest('.kart').dataset.no;
@@ -350,34 +359,37 @@ $('liste').addEventListener('click', e => {
   gorulen.add(kart.dataset.no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); kart.classList.remove('taze');
   if (!document.querySelector('.kart.taze')) document.title = 'Sipariş paneli – Çiçek Sebze Meyve';
 });
-$('durumFiltre').addEventListener('click', e => { const b = e.target.closest('[data-durum]'); if (b){ filtre.durum = b.dataset.durum; ciz(); } });
-$('gunFiltre').addEventListener('click', e => { const b = e.target.closest('[data-gun]'); if (b){ filtre.gun = b.dataset.gun; ciz(); } });
+$('tarihFiltre').addEventListener('click', e => { const b = e.target.closest('[data-tarih]'); if (b){ filtre.tarih = b.dataset.tarih; ciz(); } });
 $('ara').addEventListener('input', () => { filtre.q = $('ara').value; ciz(); });
 
-// ---- Elle sipariş / ürün ekleme ----
-const KAT = (window.URUNLER || []).map(([c,n,p,u]) => ({ c, n, p, u }));
+// ---- Sipariş ekleme ve düzenleme ----
+const KAT = (window.URUNLER || []).map(([c,n,p,u]) => ({ c, n, p: typeof p === 'number' ? p : null, u }));
 const KDV = 0.01;
 const sayi = t => { const m = String(t).replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; };
 const birimAl = t => { const m = String(t).trim().match(/[\d.,]+\s*(.*)$/); return m ? m[1].trim() : ''; };
-const fmtMik = (q, u) => (Math.round(q * 100) / 100).toLocaleString('tr-TR') + ' ' + u;
+const fmtMik = (q, u) => (Math.round(q * 100) / 100).toLocaleString('tr-TR') + (u ? ' ' + u : '');
 function tutarHesap(liste){
   let t = 0, bilinmeyen = 0;
-  liste.forEach(x => { const k = KAT.find(p => p.n === x.ad); if (k) t += k.p * sayi(x.miktar); else bilinmeyen++; });
+  liste.forEach(x => { const k = KAT.find(p => p.n === x.ad); if (k && k.p != null) t += k.p * sayi(x.miktar); else bilinmeyen++; });
   return { tutar: Math.round(t * (1 + KDV) * 100) / 100, bilinmeyen };
 }
-let ed = { mod: 'yeni', no: null, mevcut: [], secim: {}, serbest: [], gun: '' };
+let ed = { mod: 'yeni', no: null, mevcut: [], secim: {}, serbest: [], tarih: '' };
 const trN = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
 function edListe(){
   const q = trN($('eAra').value.trim());
   const g = KAT.map((p, i) => ({ p, i })).filter(({ p }) => !q || trN(p.n).split(/[\s()]+/).some(w => w.startsWith(q)) || trN(p.n).includes(q));
-  $('eListe').innerHTML = g.map(({ p, i }) => `<div class="ur${ed.secim[i] ? ' sec' : ''}"><span class="ad">${esc(p.n)}<small>${tl(p.p)} ₺ / ${esc(p.u)}</small></span><input inputmode="decimal" data-i="${i}" value="${ed.secim[i] ? String(ed.secim[i]).replace('.', ',') : ''}" placeholder="0" aria-label="${esc(p.n)} miktarı"><span class="bi">${esc(p.u)}</span></div>`).join('') || '<p class="meta" style="margin:6px">Ürün bulunamadı.</p>';
+  $('eListe').innerHTML = g.map(({ p, i }) => `<div class="ur${ed.secim[i] ? ' sec' : ''}"><span class="ad">${esc(p.n)}<small>${p.p == null ? 'Fiyat girilmemiş' : tl(p.p) + ' ₺ / ' + esc(p.u)}</small></span><input inputmode="decimal" data-i="${i}" value="${ed.secim[i] ? String(ed.secim[i]).replace('.', ',') : ''}" placeholder="0" aria-label="${esc(p.n)} miktarı"><span class="bi">${esc(p.u)}</span></div>`).join('') || '<p class="meta" style="margin:6px">Ürün bulunamadı.</p>';
+}
+function edMevcutCiz(){
+  $('edMevcut').hidden = ed.mod === 'yeni';
+  if (ed.mod === 'yeni') return;
+  $('edMevcut').innerHTML = '<b>Siparişteki ürünler — miktarı değiştirin ya da çıkarın</b>' + (ed.mevcut.length ? ed.mevcut.map((x, k) => `<div class="mv${x.q !== x.ilk ? ' deg' : ''}"><span>${esc(x.ad)}${x.q !== x.ilk ? ` <small class="meta">(önce ${esc(fmtMik(x.ilk, x.birim))})</small>` : ''}</span><input inputmode="decimal" data-mk="${k}" value="${String(x.q).replace('.', ',')}" aria-label="${esc(x.ad)} miktarı"><span class="bi">${esc(x.birim)}</span><button type="button" class="sil" data-mcikar="${k}">Çıkar</button></div>`).join('') : '<div class="meta">Siparişte ürün kalmadı.</div>');
 }
 function edYeniListe(){
   const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, KAT[i].u) })).concat(ed.serbest);
-  if (ed.mod === 'yeni') return yeni;
-  const birlesik = ed.mevcut.map(x => ({ ...x }));
+  const birlesik = ed.mevcut.filter(x => x.q > 0).map(x => ({ ad: x.ad, miktar: fmtMik(x.q, x.birim) }));
   yeni.forEach(y => {
-    const v = birlesik.find(x => x.ad === y.ad && birimAl(x.miktar) === birimAl(y.miktar) && birimAl(y.miktar));
+    const v = birlesik.find(x => x.ad === y.ad && birimAl(x.miktar) === birimAl(y.miktar));
     if (v) v.miktar = fmtMik(sayi(v.miktar) + sayi(y.miktar), birimAl(y.miktar)); else birlesik.push(y);
   });
   return birlesik;
@@ -386,26 +398,34 @@ function edOzet(){
   const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, KAT[i].u) })).concat(ed.serbest);
   $('edSecilen').hidden = !yeni.length;
   $('edSecilen').innerHTML = `<b>${ed.mod === 'yeni' ? 'Siparişteki ürünler' : 'Eklenecek ürünler'} (${yeni.length})</b>` + yeni.map((x, k) => `<div>• ${esc(x.ad)} – ${esc(x.miktar)}${k >= yeni.length - ed.serbest.length ? ` <button type="button" class="sil" data-serbest="${k - (yeni.length - ed.serbest.length)}">Kaldır</button>` : ''}</div>`).join('');
-  const h = tutarHesap(edYeniListe());
-  $('edTutar').textContent = edYeniListe().length ? `Tahmini: ${tl(h.tutar)} ₺${h.bilinmeyen ? ' (+ listede olmayan ' + h.bilinmeyen + ' ürün)' : ''}` : '';
+  const l = edYeniListe(), h = tutarHesap(l);
+  $('edTutar').textContent = l.length ? `Tahmini: ${tl(h.tutar)} ₺${h.bilinmeyen ? ' (+ fiyatı olmayan ' + h.bilinmeyen + ' ürün)' : ''}` : '';
+}
+function edGunCiz(){
+  const secenek = [...new Set(siradakiTeslimler(3).concat(ed.tarih ? [ed.tarih] : []))].sort();
+  $('eGun').innerHTML = secenek.map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === ed.tarih}">${esc(tarihUzun(t))}</button>`).join('');
 }
 function edAc(mod, s){
-  ed = { mod, no: s ? s.no : null, mevcut: s ? s.urunler.map(x => ({ ...x })) : [], secim: {}, serbest: [], gun: s ? s.gun : '' };
-  $('edBaslik').textContent = mod === 'yeni' ? 'Sipariş ekle' : `${s.firma || 'Sipariş'} – ürün ekle`;
-  $('edFirma').hidden = mod !== 'yeni';
-  ['eFirma','eAdres','eVergi','eAra','sAd','sMik'].forEach(k => $(k).value = '');
-  $('eGun').innerHTML = GUNLER.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${g}</button>`).join('');
-  $('edMevcut').hidden = mod === 'yeni';
-  if (mod !== 'yeni') $('edMevcut').innerHTML = '<b>Siparişte olanlar</b>' + ed.mevcut.map(x => `<div>• ${esc(x.ad)} – ${esc(x.miktar)}</div>`).join('');
+  ed = { mod, no: s ? s.no : null, secim: {}, serbest: [],
+    mevcut: s ? s.urunler.map(x => { const q = sayi(x.miktar); return { ad: x.ad, q, ilk: q, birim: birimAl(x.miktar) }; }) : [],
+    tarih: s ? teslim(s) : (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : siradakiTeslimler(1)[0]) };
+  $('edBaslik').textContent = mod === 'yeni' ? 'Sipariş ekle' : `${s.firma || 'Sipariş'} – düzenle`;
+  $('eFirma').value = s ? s.firma : ''; $('eAdres').value = s ? s.adres : ''; $('eVergi').value = s ? s.vergi : '';
+  ['eAra','sAd','sMik'].forEach(k => $(k).value = '');
+  $('edEkleBaslik').textContent = mod === 'yeni' ? 'Ürünler' : 'Ürün ekle';
   $('edKaydet').disabled = false; $('edKaydet').textContent = 'Kaydet';
-  edListe(); edOzet();
+  edGunCiz(); edMevcutCiz(); edListe(); edOzet();
   $('ed').showModal();
-  (mod === 'yeni' ? $('eFirma') : $('eAra')).focus();
+  (mod === 'yeni' ? $('eFirma') : $('eAra')).blur();
 }
+$('edMevcut').addEventListener('input', e => { const k = e.target.dataset.mk; if (k == null) return; ed.mevcut[k].q = sayi(e.target.value); e.target.closest('.mv').classList.toggle('deg', ed.mevcut[k].q !== ed.mevcut[k].ilk); edOzet(); });
+$('edMevcut').addEventListener('change', () => edMevcutCiz());
+$('edMevcut').addEventListener('click', e => { const b = e.target.closest('[data-mcikar]'); if (!b) return; ed.mevcut.splice(+b.dataset.mcikar, 1); edMevcutCiz(); edOzet(); });
+$('edMevcut').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('eListe').addEventListener('input', e => { const i = e.target.dataset.i; if (i == null) return; const q = sayi(e.target.value); if (q > 0) ed.secim[i] = q; else delete ed.secim[i]; e.target.closest('.ur').classList.toggle('sec', q > 0); edOzet(); });
 $('eListe').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('eAra').addEventListener('input', edListe);
-$('eGun').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; ed.gun = ed.gun === b.dataset.g ? '' : b.dataset.g; $('eGun').querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.g === ed.gun))); });
+$('eGun').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; ed.tarih = b.dataset.t; edGunCiz(); });
 $('sEkle').addEventListener('click', () => { const ad = $('sAd').value.trim(), m = $('sMik').value.trim(); if (!ad || !m){ (ad ? $('sMik') : $('sAd')).focus(); return; } ed.serbest.push({ ad, miktar: m }); $('sAd').value = ''; $('sMik').value = ''; $('sAd').focus(); edOzet(); });
 $('edSecilen').addEventListener('click', e => { const b = e.target.closest('[data-serbest]'); if (!b) return; ed.serbest.splice(+b.dataset.serbest, 1); edOzet(); });
 $('edKapat').addEventListener('click', () => $('ed').close());
@@ -413,12 +433,10 @@ $('edIptal').addEventListener('click', () => $('ed').close());
 $('edForm').addEventListener('submit', async e => {
   e.preventDefault();
   const liste = edYeniListe();
-  const eklenen = Object.keys(ed.secim).length + ed.serbest.length;
-  if (!eklenen){ $('eAra').focus(); return; }
+  if (!liste.length){ $('edTutar').textContent = ed.mod === 'yeni' ? 'Önce ürün ekleyin.' : 'Siparişte en az bir ürün kalmalı; siparişi tamamen kaldırmak için kartta “Sil”i kullanın.'; $('eAra').focus(); return; }
   const { tutar } = tutarHesap(liste);
-  const govde = ed.mod === 'yeni'
-    ? { id: 'el-' + Date.now().toString(36), firma: $('eFirma').value.trim(), adres: $('eAdres').value.trim(), vergi: $('eVergi').value.trim(), gun: ed.gun, urunler: liste, tutar }
-    : { islem: 'guncelle', sifre, no: ed.no, urunler: liste, tutar };
+  const bilgi = { firma: $('eFirma').value.trim(), adres: $('eAdres').value.trim(), vergi: $('eVergi').value.trim(), gun: ed.tarih ? gunYazisi(ed.tarih) : '', urunler: liste, tutar };
+  const govde = ed.mod === 'yeni' ? { id: 'el-' + Date.now().toString(36), ...bilgi } : { islem: 'guncelle', sifre, no: ed.no, ...bilgi };
   $('edKaydet').disabled = true; $('edKaydet').textContent = 'Kaydediliyor…';
   try {
     const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(govde) })).json();
@@ -433,18 +451,18 @@ $('edForm').addEventListener('submit', async e => {
 $('yeniSiparis').addEventListener('click', () => edAc('yeni'));
 
 // ---- Günlük sipariş Excel'i ----
-let xl = { gun: '', model: null };
+let xl = { tarih: '', model: null };
 const GENIS = { A: 105, B: 105, C: 106, D: 101, E: 98, G: 75, H: 109, I: 244 };
-function xlSiparisleri(){ return siparisler.filter(s => s.gun === xl.gun && s.durum !== 'İptal'); }
+function xlSiparisleri(){ return siparisler.filter(s => teslim(s) === xl.tarih); }
 function xlSecimCiz(){
   const l = xlSiparisleri();
-  $('xlSecim').innerHTML = l.length ? '<b style="width:100%">Excel\'e girecek siparişler</b>' + l.map(s => `<label><input type="checkbox" data-xno="${esc(s.no)}"${s.durum === 'Teslim edildi' ? '' : ' checked'}> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün${s.durum === 'Teslim edildi' ? ', teslim edildi' : ''})</span></label>`).join('') : `<span class="meta">${esc(xl.gun)} için sipariş yok.</span>`;
+  $('xlSecim').innerHTML = l.length ? '<b style="width:100%">Excel\'e girecek siparişler</b>' + l.map(s => `<label><input type="checkbox" data-xno="${esc(s.no)}" checked> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün)</span></label>`).join('') : `<span class="meta">${esc(tarihUzun(xl.tarih))} için sipariş yok.</span>`;
 }
 function xlOlustur(){
   const secili = new Set([...document.querySelectorAll('#xlSecim input:checked')].map(i => i.dataset.xno));
   const l = xlSiparisleri().filter(s => secili.has(s.no));
-  const t = $('xlTarih').value ? new Date($('xlTarih').value + 'T12:00:00') : ExcelSablon.teslimTarihi(xl.gun);
-  xl.model = ExcelSablon.model(l, xl.gun, t, window.EXCEL_ADLARI || {});
+  const t = tarihD(xl.tarih);
+  xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {});
   xlCiz();
 }
 function xlCiz(){
@@ -480,17 +498,18 @@ function xlModelOku(){
   }
   return { ...m, sol, sag };
 }
-function xlAc(gun){
-  xl.gun = gun || filtre.gun || ({0:'Pazartesi',1:'Pazartesi',2:'Çarşamba',3:'Çarşamba',4:'Cuma',5:'Cuma',6:'Pazartesi'})[new Date().getDay()];
-  $('xlGun').innerHTML = GUNLER.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${g === xl.gun}">${g}</button>`).join('');
-  const t = ExcelSablon.teslimTarihi(xl.gun);
-  $('xlTarih').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+function xlAc(tarih){
+  const bugun = bugunK(), say = {};
+  siparisler.forEach(s => { const t = teslim(s); if (t && t >= bugun) say[t] = (say[t] || 0) + 1; });
+  const tarihler = [...new Set(Object.keys(say).concat(siradakiTeslimler(3)))].sort();
+  xl.tarih = tarih || (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : (tarihler.find(t => say[t]) || tarihler[0]));
+  if (!tarihler.includes(xl.tarih)) tarihler.push(xl.tarih);
+  $('xlGun').innerHTML = tarihler.sort().map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === xl.tarih}">${esc(tarihUzun(t))} <small>(${say[t] || 0})</small></button>`).join('');
   xlSecimCiz(); xlOlustur();
   if (!$('xl').open) $('xl').showModal();
 }
 $('excelAc').addEventListener('click', () => xlAc());
-$('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) xlAc(b.dataset.g); });
-$('xlTarih').addEventListener('change', xlOlustur);
+$('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) xlAc(b.dataset.t); });
 $('xlSecim').addEventListener('change', xlOlustur);
 $('xlYeniden').addEventListener('click', xlOlustur);
 $('xlKapat').addEventListener('click', () => $('xl').close());
