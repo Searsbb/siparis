@@ -114,6 +114,10 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa td.b{font-weight:700}
 .sayfa td[data-not]{background:#fff3c4;position:relative}
 .kasanot{font-size:12px;color:var(--mute);margin:0}
+#xlKasa .kg{min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#xlKasa .kf{font-weight:700;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+#xlKasa ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#xlKasa li span{color:var(--mute);font-size:13px}
 .sayfa td[contenteditable]:focus{outline:2px solid #1f7a3d;background:#fffbe6}
 .sayfa .sg td{font-size:10pt}
 .sayfa .sg td.v{text-align:center;border-left:0}
@@ -482,7 +486,9 @@ function xlCiz(){
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
   const kasalar = Object.entries(m.sol).filter(([, v]) => v.not);
   $('xlKasa').hidden = !kasalar.length;
-  $('xlKasa').innerHTML = '<b style="width:100%">Kasaya çevrilenler</b>' + kasalar.map(([ref, v]) => { const f = xlFirma(m, ref); return `<span>${esc(f)}: <b>${esc(v.yazi)}</b> ← ${esc(v.not.replace('müşteri ', ''))}</span>`; }).join('');
+  const grup = new Map();
+  kasalar.forEach(([ref, v]) => { const f = xlFirma(m, ref) || 'FİRMA ADI YOK'; if (!grup.has(f)) grup.set(f, []); grup.get(f).push(v); });
+  $('xlKasa').innerHTML = '<b style="width:100%">Kasaya çevrilenler</b>' + [...grup].map(([f, l]) => `<div class="kg"><div class="kf">${esc(f)}</div><ul>${l.map(v => `<li><b>${esc(v.yazi)}</b> <span>← ${esc(v.not.replace('müşteri ', ''))}</span></li>`).join('')}</ul></div>`).join('');
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
