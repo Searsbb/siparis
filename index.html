@@ -337,7 +337,7 @@ const FKEY = 'csm-firma-v1', BILGI = ['firma','adres','vergi'];
 function saveFirma(){ try { const o = {}; BILGI.forEach(k => o[k] = (state.form[k]||'').trim()); if (BILGI.some(k => o[k])) localStorage.setItem(FKEY, JSON.stringify(o)); } catch(e){} }
 function loadFirma(){ try { const o = JSON.parse(localStorage.getItem(FKEY)||'null'); if (o) BILGI.forEach(k => { if (!state.form[k] && o[k]) state.form[k] = o[k]; }); } catch(e){} }
 BILGI.forEach(k => { const el = $(k); el.addEventListener('input', () => { state.form[k] = el.value; save(); saveFirma(); renderCart(); }); });
-const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzwZ-zvk5r6mOs62rFL__XZGCUQBOlS04rS5NkkQzoZ6y3q9tLVuJ_0ZPJam5MlPYFfKA/exec';
+const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
