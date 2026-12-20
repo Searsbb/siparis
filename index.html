@@ -98,6 +98,21 @@ main{padding:18px 0 140px}
 .incart{font-size:13px;color:var(--g);font-weight:600}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
+@media(max-width:600px){
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.item{padding:6px;gap:6px;border-radius:12px}
+.ph{margin:0;aspect-ratio:1/1;border-radius:8px}
+.name{font-size:13px;line-height:1.2}
+.price{font-size:12px}
+.item .row{flex-direction:column;align-items:stretch;gap:6px}
+.item .qty{width:100%}
+.item .qty button{width:30px;height:36px;font-size:20px;flex:none}
+.item .qty input{flex:1;min-width:0;width:auto;height:36px;font-size:15px;padding:0}
+.item .unit{display:none}
+.item .add{margin-left:0;width:100%;min-height:38px;padding:0 4px;font-size:13px;border-radius:9px}
+.incart{font-size:11px}
+.sec h2{font-size:21px;margin:18px 0 10px}
+}
 </style>
 <main class="wrap">
   <div id="list" aria-live="polite"></div>
