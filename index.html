@@ -34,6 +34,9 @@ button{cursor:pointer}
 .top p{margin:6px 0 0;color:var(--mute)}
 .top .lead{margin:0;color:var(--ink);font-weight:600;font-size:17px}
 .top a{color:var(--g);font-weight:600;text-decoration:none;white-space:nowrap}
+.top a.marka{display:inline-flex;align-items:center;gap:12px;margin:0 0 10px;white-space:normal}
+.marka img{width:auto;height:clamp(48px,11vw,68px)}
+.marka span{font:700 clamp(24px,6vw,38px)/1.05 "Libre Baskerville",Georgia,serif;color:var(--r)}
 .steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
 .steps li{background:var(--gsoft);border-radius:999px;padding:4px 12px}
 .steps b{color:var(--g)}
@@ -41,6 +44,7 @@ button{cursor:pointer}
 <header class="top">
   <div class="wrap">
     <div>
+      <a class="marka" href="https://ciceksebzemeyve.com" aria-label="Çiçek Sebze Meyve ana sayfa"><img src="logo.webp" alt="" width="216" height="240"><span>Çiçek Sebze Meyve</span></a>
       <p class="lead">Sipariş listenizi hazırlayın, WhatsApp'tan tek mesajla gönderin.</p>
       <ol class="steps">
         <li><b>1</b> Ürünü bulun</li>
@@ -206,21 +210,12 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
+<script src="urunler.js?v=1"></script>
 <script>
 {
 const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
-const P = [
-  ['s','Domates (Lüx)',20,'kg'],['s','Domates (Kokteyl)',75,'kg'],['s','Domates (Salkım)',40,'kg'],['s','Domates (II)',15,'kg'],
-  ['s','Biber (Köy)',25,'kg'],['s','Biber (Sivri)',30,'kg'],['s','Biber (Cappy)',50,'kg'],['s','Biber (Çarliston)',25,'kg'],['s','Biber (Dolma)',30,'kg'],
-  ['s','Kabak',25,'kg'],['s','Patlıcan',30,'kg'],['s','Salatalık',30,'kg'],['s','Havuç',20,'kg'],['s','Kırmızı Lahana',25,'kg'],['s','Taze Soğan',40,'kg'],
-  ['s','Ispanak',30,'kg'],['s','Soğan (Kuru)',12,'kg'],['s','Patates',16,'kg'],['s','Patates (Kumpir)',18,'kg'],['s','Kültür Mantar (Paket 400 g)',65,'kg'],
-  ['s','Fasulye',60,'kg'],['s','Sarımsak',170,'kg'],
-  ['o',"Aysberk (Kasa 6'lı)",130,'kasa'],['o',"Kıvırcık (Kasa 6'lı)",130,'kasa'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",130,'kasa'],
-  ['o','Maydanoz (Demet)',9,'adet'],['o','Nane (Demet)',9,'adet'],['o','Dereotu (Demet)',9,'adet'],['o','Roka (Demet)',12,'adet'],['o','Tere (Demet)',9,'adet'],['o','Radika',130,'adet'],
-  ['m','Limon',140,'kg'],['m','Limon (File)',140,'kg'],['m','Limon (Sandık)',2300,'kasa'],['m','Muz (Yerli)',75,'kg'],['m','Muz (İthal)',105,'kg'],
-  ['m','Kivi',185,'kg'],['m','Portakal',58,'kg'],['m','Portakal (II)',48,'kg'],['m','Çilek',180,'kg'],['m','Karpuz',12,'kg'],['m','Kavun',20,'kg'],['m','Ananas',100,'kg']
-].map(([c,n,p,u],i)=>({id:'p'+i,c,n,p,u,img:'img/'+String(i).padStart(2,'0')+'.webp'}));
+const P = window.URUNLER.map(([c,n,p,u],i)=>({id:'p'+i,c,n,p,u,img:'img/'+String(i).padStart(2,'0')+'.webp'}));
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
 
 const $ = id => document.getElementById(id);
@@ -337,6 +332,10 @@ const FKEY = 'csm-firma-v1', BILGI = ['firma','adres','vergi'];
 function saveFirma(){ try { const o = {}; BILGI.forEach(k => o[k] = (state.form[k]||'').trim()); if (BILGI.some(k => o[k])) localStorage.setItem(FKEY, JSON.stringify(o)); } catch(e){} }
 function loadFirma(){ try { const o = JSON.parse(localStorage.getItem(FKEY)||'null'); if (o) BILGI.forEach(k => { if (!state.form[k] && o[k]) state.form[k] = o[k]; }); } catch(e){} }
 BILGI.forEach(k => { const el = $(k); el.addEventListener('input', () => { state.form[k] = el.value; save(); saveFirma(); renderCart(); }); });
+let yeniOdak = null;
+document.addEventListener('focusin', e => { const i = e.target; if (i.matches && i.matches('.qty input')) { yeniOdak = i; setTimeout(() => { try { i.select(); } catch(x){} }, 0); } });
+document.addEventListener('mouseup', e => { if (yeniOdak && e.target === yeniOdak) e.preventDefault(); yeniOdak = null; }, true);
+document.addEventListener('touchend', () => { const i = yeniOdak; if (i) setTimeout(() => { try { i.select(); } catch(x){} }, 0); yeniOdak = null; }, true);
 const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function siparisKaydet(){
