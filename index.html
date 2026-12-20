@@ -84,7 +84,14 @@ button{cursor:pointer}
 
 <style>
 main{padding:18px 0 140px}
-.sec h2{font:700 24px/1.1 "Libre Baskerville",Georgia,serif;margin:22px 0 12px;color:var(--ink)}
+.sec{--k:var(--g);--ks:var(--gsoft)}
+.sec[data-c="o"]{--k:light-dark(#2f8f2f,#6cc46c);--ks:light-dark(#e8f5e4,#1d331d)}
+.sec[data-c="m"]{--k:light-dark(#c2560f,#f0954a);--ks:light-dark(#fdeee0,#3a2716)}
+.sec + .sec{margin-top:34px}
+.sec h2{display:flex;align-items:center;gap:12px;font:700 24px/1.1 "Libre Baskerville",Georgia,serif;margin:22px 0 14px;padding:10px 16px 10px 10px;color:var(--ink);background:var(--ks);border:1px solid color-mix(in srgb,var(--k) 35%,transparent);border-left:6px solid var(--k);border-radius:14px}
+.sec h2 .ik{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:24px;line-height:1;flex:none;box-shadow:0 0 0 2px var(--k)}
+.sec h2 .em{font-size:20px;letter-spacing:2px;margin-left:auto;font-family:system-ui,sans-serif}
+.sec h2 small{font:600 14px Inter,system-ui,sans-serif;color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
 .ph{margin:-4px -4px 0;aspect-ratio:16/10;background:#fff;border-radius:10px;overflow:hidden}
@@ -115,7 +122,7 @@ main{padding:18px 0 140px}
 .item .unit{display:none}
 .item .add{margin-left:0;width:100%;min-height:38px;padding:0 4px;font-size:13px;border-radius:9px}
 .incart{font-size:11px}
-.sec h2{font-size:21px;margin:18px 0 10px}
+.sec h2{font-size:20px;margin:18px 0 10px;padding:8px 12px 8px 8px;gap:10px}.sec h2 .ik{width:38px;height:38px;font-size:21px}.sec h2 .em{font-size:16px;letter-spacing:1px}
 .chips{flex-wrap:nowrap;width:100%;justify-content:space-between;gap:6px}
 .chip{flex:1 1 auto;padding:0 8px;min-height:40px;font-size:14px}
 .top{padding:14px 0 12px}
@@ -216,6 +223,7 @@ legend{font-weight:700;margin-bottom:6px}
 {
 const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
+const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['🍋', '🍎🍇🍊'] };
 // Kimlik fotoğraf adından gelir; sıra değişse de kayıtlı sepetler bozulmaz.
 const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp'}));
 const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
@@ -248,7 +256,7 @@ function renderList(){
   const show = P.filter(x => (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
   if (!show.length){ $('list').innerHTML = '<p class="empty">Aradığınız ürün bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.</p>'; return; }
   $('list').innerHTML = Object.keys(CAT).filter(c=>show.some(x=>x.c===c)).map(c => `
-    <section class="sec"><h2>${CAT[c]}</h2><div class="grid">
+    <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
       <div class="item${ic?' in':''}" data-id="${x.id}">
         <div class="ph"><img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async"></div>
