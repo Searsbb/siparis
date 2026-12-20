@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Çiçek Sebze Meyve sipariş listesi</title>
+<meta name="description" content="Çiçek Sebze Meyve toptan sipariş: ürünleri seçin, miktarı girin, sepetinizi WhatsApp'tan tek mesajla gönderin. Ankara, Güneşevler.">
+<meta property="og:title" content="Çiçek Sebze Meyve – Sipariş listesi">
+<meta property="og:description" content="Ürünleri seçin, sepetinizi WhatsApp'tan tek mesajla gönderin.">
+<meta property="og:image" content="https://siparis.ciceksebzemeyve.com/img/00.webp">
+<meta name="theme-color" content="#1f7a3d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%85%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf5e9,#141712);--card:light-dark(#ffffff,#1e231c);--ink:light-dark(#1c2b21,#eef2ea);--mute:light-dark(#5b6a5f,#a9b6ab);--line:light-dark(#e6dcc3,#33402f);--g:light-dark(#1f7a3d,#3fa564);--gsoft:light-dark(#e6f2e1,#1f3424);--r:light-dark(#b3241d,#e86b62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:4px solid var(--g);padding:22px 0 18px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px}
+.top h1{font:700 clamp(30px,6vw,46px)/1.05 "Libre Baskerville",Georgia,serif;color:var(--r);margin:0}
+.top p{margin:6px 0 0;color:var(--mute)}
+.top .lead{margin:0;color:var(--ink);font-weight:600;font-size:17px}
+.top a{color:var(--g);font-weight:600;text-decoration:none;white-space:nowrap}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.steps li{background:var(--gsoft);border-radius:999px;padding:4px 12px}
+.steps b{color:var(--g)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="lead">Sipariş listenizi hazırlayın, WhatsApp'tan tek mesajla gönderin.</p>
+      <ol class="steps">
+        <li><b>1</b> Ürünü bulun</li>
+        <li><b>2</b> Miktarı girip ekleyin</li>
+        <li><b>3</b> Sepetten WhatsApp'a gönderin</li>
+      </ol>
+    </div>
+    <a href="https://ciceksebzemeyve.com">← Siteye dön</a>
+  </div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--g);border-radius:999px;padding:0 6px 0 16px;min-height:48px}
+.search input{flex:1;border:0;background:transparent;font-size:16px;padding:10px 0;outline:none}
+.search button{border:0;background:transparent;color:var(--mute);width:36px;height:36px;border-radius:50%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:0 16px;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--g);color:#fff}
+</style>
+<div class="bar">
+  <div class="wrap">
+    <label class="search" for="q">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="color:var(--g)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Ürün ara (örnek: bi, limon)" autocomplete="off" aria-label="Ürün ara">
+      <button type="button" id="qx" aria-label="Aramayı temizle" hidden>✕</button>
+    </label>
+    <div class="chips" role="group" aria-label="Kategori">
+      <button class="chip" data-c="" aria-pressed="true">Tümü</button>
+      <button class="chip" data-c="s" aria-pressed="false">Sebzeler</button>
+      <button class="chip" data-c="o" aria-pressed="false">Ot</button>
+      <button class="chip" data-c="m" aria-pressed="false">Meyve</button>
+    </div>
+  </div>
+</div>
+
+<style>
+main{padding:18px 0 140px}
+.sec h2{font:700 24px/1.1 "Libre Baskerville",Georgia,serif;margin:22px 0 12px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.ph{margin:-4px -4px 0;aspect-ratio:16/10;background:#fff;border-radius:10px;overflow:hidden}
+.ph img{display:block;width:100%;height:100%;object-fit:contain}
+.item.in{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g)}
+.name{font-weight:700;font-size:17px;line-height:1.25}
+.price{color:var(--g);font-weight:700;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.qty button{width:44px;height:44px;border:0;background:transparent;font-size:22px;color:var(--g)}
+.qty input{width:56px;height:44px;border:0;background:transparent;text-align:center;font-size:16px;font-weight:700;-moz-appearance:textfield}
+.qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.unit{color:var(--mute);font-size:14px;min-width:34px}
+.add{margin-left:auto;border:0;background:var(--g);color:#fff;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+.incart{font-size:13px;color:var(--g);font-weight:600}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+</style>
+<main class="wrap">
+  <div id="list" aria-live="polite"></div>
+  <p class="note">Fiyatlar günlük değişebilir. Kesin tutar siparişiniz onaylanırken bildirilir.</p>
+</main>
+
+<style>
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.stack{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pill{pointer-events:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pop .25s ease-out}
+.pill b{color:var(--g)}
+.pill.more{color:var(--mute)}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.cartbtn{pointer-events:auto;position:relative;width:68px;height:68px;border-radius:50%;border:0;background:var(--g);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.25);display:grid;place-items:center}
+.badge{position:absolute;top:-2px;right:-2px;min-width:26px;height:26px;border-radius:13px;background:var(--r);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center;padding:0 6px;border:2px solid var(--bg)}
+</style>
+<div class="fab">
+  <div class="stack" id="stack"></div>
+  <button class="cartbtn" id="open" aria-label="Sepeti aç">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+    <span class="badge" id="count" hidden>0</span>
+  </button>
+</div>
+
+<style>
+[hidden]{display:none!important}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50}
+.sheet{position:fixed;z-index:60;background:var(--bg);display:flex;flex-direction:column;right:0;top:0;bottom:0;width:min(440px,100%);box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+@media(max-width:600px){.sheet{top:auto;left:0;width:100%;max-height:92vh;border-radius:18px 18px 0 0}}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sheet h2{font:700 22px/1.1 "Libre Baskerville",Georgia,serif;margin:0;color:var(--r)}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+.body{overflow:auto;padding:8px 18px 18px;flex:1}
+.ci{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ci .name{font-size:16px}
+.ci .th{width:52px;height:52px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid var(--line)}
+.ci .sub{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rm{border:0;background:transparent;color:var(--r);font-weight:600;min-height:44px;padding:0 6px}
+.tot{display:flex;justify-content:space-between;padding:14px 0 4px;font-weight:700}
+.tot small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+fieldset{border:0;padding:0;margin:14px 0 0;display:grid;gap:10px}
+legend{font-weight:700;margin-bottom:6px}
+.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f input,.f textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink)}
+.gunler{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gunler button{min-height:48px;border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:12px;font-size:16px;font-weight:700}
+.gunler button[aria-pressed=true]{background:var(--g);color:#fff}
+.foot{padding:14px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
+.wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#0b3d1d;text-decoration:none;font-weight:700;border-radius:12px;min-height:54px;font-size:17px}
+.wa[aria-disabled=true]{opacity:.45;pointer-events:none}
+.clear{border:0;background:transparent;color:var(--mute);min-height:44px}
+.clear.sure{color:var(--r);font-weight:700}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
+</style>
+<div class="shade" id="shade" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden>
+  <header><h2 id="st">Sepetiniz</h2><button class="x" id="close" aria-label="Kapat">✕</button></header>
+  <div class="body">
+    <div id="items"></div>
+    <div class="tot" id="tot"></div>
+    <fieldset>
+      <legend>Sipariş bilgileri</legend>
+      <label class="f">Ad soyad<input id="ad" autocomplete="name"></label>
+      <label class="f">Adres<textarea id="adres" rows="2" autocomplete="street-address"></textarea></label>
+      <label class="f">Vergi dairesi ve numarası<input id="vergi"></label>
+      <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü</span>
+        <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
+      </div>
+    </fieldset>
+  </div>
+  <div class="foot">
+    <a class="wa" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>
+      <span id="walabel">WhatsApp'a gönder</span>
+    </a>
+    <p class="hint">WhatsApp açılınca mesajı kontrol edip gönder tuşuna basın.</p>
+    <button class="clear" id="clear" type="button">Sepeti temizle</button>
+  </div>
+</section>
+
+<script>
+{
+const TEL = '905075493949';
+const CAT = { s: 'Sebzeler', o: 'Ot', m: 'Meyve' };
+const P = [
+  ['s','Domates (Lüx)',20,'kg'],['s','Domates (Kokteyl)',75,'kg'],['s','Domates (Salkım)',40,'kg'],['s','Domates (II)',15,'kg'],
+  ['s','Biber (Köy)',25,'kg'],['s','Biber (Sivri)',30,'kg'],['s','Biber (Cappy)',50,'kg'],['s','Biber (Çarliston)',25,'kg'],['s','Biber (Dolma)',30,'kg'],
+  ['s','Kabak',25,'kg'],['s','Patlıcan',30,'kg'],['s','Salatalık',30,'kg'],['s','Havuç',20,'kg'],['s','Kırmızı Lahana',25,'kg'],['s','Taze Soğan',40,'kg'],
+  ['s','Ispanak',30,'kg'],['s','Soğan (Kuru)',12,'kg'],['s','Patates',16,'kg'],['s','Patates (Kumpir)',18,'kg'],['s','Kültür Mantar (Paket 400 g)',65,'kg'],
+  ['s','Fasulye',60,'kg'],['s','Sarımsak',170,'kg'],
+  ['o',"Aysberk (Kasa 6'lı)",130,'kasa'],['o',"Kıvırcık (Kasa 6'lı)",130,'kasa'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",130,'kasa'],
+  ['o','Maydanoz (Demet)',9,'adet'],['o','Nane (Demet)',9,'adet'],['o','Dereotu (Demet)',9,'adet'],['o','Roka (Demet)',12,'adet'],['o','Tere (Demet)',9,'adet'],['o','Radika',130,'adet'],
+  ['m','Limon',140,'kg'],['m','Limon (File)',140,'kg'],['m','Limon (Sandık)',2300,'kasa'],['m','Muz (Yerli)',75,'kg'],['m','Muz (İthal)',105,'kg'],
+  ['m','Kivi',185,'kg'],['m','Portakal',58,'kg'],['m','Portakal (II)',48,'kg'],['m','Çilek',180,'kg'],['m','Karpuz',12,'kg'],['m','Kavun',20,'kg'],['m','Ananas',100,'kg']
+].map(([c,n,p,u],i)=>({id:'p'+i,c,n,p,u,img:'img/'+String(i).padStart(2,'0')+'.webp'}));
+const byId = Object.fromEntries(P.map(x=>[x.id,x]));
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const norm = s => String(s).toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/i̇/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u');
+const tl = n => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qn = n => n.toLocaleString('tr-TR',{maximumFractionDigits:2});
+const toNum = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) && n > 0 ? Math.round(n*100)/100 : 0; };
+const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
+
+const KEY = 'csm-sepet-v1';
+let state = { cart: [], form: {}, cat: '', q: '' };
+function load(d){
+  if (d && Array.isArray(d.cart)) state = Object.assign(state, d);
+  else { try { const s = JSON.parse(localStorage.getItem(KEY)||'null'); if (s && Array.isArray(s.cart)) state.cart = s.cart, state.form = s.form||{}; } catch(e){} }
+  state.cart = state.cart.filter(x => byId[x.id] && toNum(x.q) > 0);
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({cart:state.cart, form:state.form})); } catch(e){} }
+const draft = {};
+
+function inCart(id){ return state.cart.find(x=>x.id===id); }
+
+function renderList(){
+  const q = norm(state.q.trim());
+  const show = P.filter(x => (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
+  if (!show.length){ $('list').innerHTML = '<p class="empty">Aradığınız ürün bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.</p>'; return; }
+  $('list').innerHTML = Object.keys(CAT).filter(c=>show.some(x=>x.c===c)).map(c => `
+    <section class="sec"><h2>${CAT[c]}</h2><div class="grid">
+    ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
+      <div class="item${ic?' in':''}" data-id="${x.id}">
+        <div class="ph"><img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async"></div>
+        <div><div class="name">${esc(x.n)}</div><div class="price">${tl(x.p)} ₺ / ${x.u}</div></div>
+        <div class="row">
+          <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${x.u==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${x.u})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
+          <span class="unit">${x.u}</span>
+          <button type="button" class="add" data-a="add">${ic?'Güncelle':'Sepete ekle'}</button>
+        </div>
+        ${ic?`<div class="incart">Sepette: ${qn(ic.q)} ${x.u}</div>`:''}
+      </div>`; }).join('')}
+    </div></section>`).join('');
+}
+
+function renderCart(){
+  const n = state.cart.length;
+  $('count').hidden = !n; $('count').textContent = n;
+  $('open').setAttribute('aria-label', n ? `Sepeti aç, ${n} ürün` : 'Sepeti aç, sepet boş');
+  const recent = state.cart.slice(-4).reverse();
+  $('stack').innerHTML = (n > 4 ? `<button type="button" class="pill more" data-open>+${n-4} ürün daha</button>` : '') +
+    recent.slice().reverse().map(x => { const p = byId[x.id]; return `<button type="button" class="pill" data-open>${esc(p.n)} · <b>${qn(x.q)} ${p.u}</b></button>`; }).join('');
+  $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
+    <div class="ci" data-id="${x.id}">
+      <img class="th" src="${p.img}" alt="" width="52" height="52">
+      <div><div class="name">${esc(p.n)}</div><div class="price">${tl(p.p)} ₺ / ${p.u}</div></div>
+      <strong>${tl(p.p*x.q)} ₺</strong>
+      <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
+    </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
+  const sum = state.cart.reduce((a,x)=>a+byId[x.id].p*x.q,0);
+  $('tot').innerHTML = n ? `<span>Tahmini tutar<small>Fiyatlar günlük değişebilir</small></span><span>${tl(sum)} ₺</span>` : '';
+  const wa = $('wa');
+  wa.setAttribute('aria-disabled', n ? 'false' : 'true');
+  wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
+  $('walabel').textContent = n ? `WhatsApp'a gönder (${n} ürün)` : "WhatsApp'a gönder";
+}
+
+function message(){
+  const f = state.form, L = ['Merhaba, sipariş vermek istiyorum:', ''];
+  state.cart.forEach(x => { const p = byId[x.id]; L.push(`• ${p.n} – ${qn(x.q)} ${p.u}`); });
+  const extra = [['Ad soyad',f.ad],['Adres',f.adres],['Vergi dairesi / no',f.vergi],['Teslimat günü',f.gun]].filter(([,v])=>v && v.trim());
+  if (extra.length){ L.push(''); extra.forEach(([k,v]) => L.push(`${k}: ${v.trim()}`)); }
+  return L.join('\n');
+}
+
+function setQty(id, q){
+  q = fix(q, byId[id].u);
+  const i = state.cart.findIndex(x=>x.id===id);
+  if (!q){ if (i>-1) state.cart.splice(i,1); }
+  else if (i>-1) state.cart[i].q = q;
+  else state.cart.push({id, q});
+  save(); renderList(); renderCart();
+}
+
+const step = (v, d) => Math.max(0, Math.round((toNum(v) + d)*100)/100);
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('.item').dataset.id, inp = $('q-'+id);
+  if (b.dataset.a === 'inc') inp.value = qn(step(inp.value, 1));
+  if (b.dataset.a === 'dec') inp.value = qn(Math.max(1, step(inp.value, -1)));
+  draft[id] = toNum(inp.value);
+  if (b.dataset.a === 'add'){
+    const q = fix(inp.value, byId[id].u); if (!q){ inp.value = '1'; inp.focus(); return; }
+    delete draft[id];
+    const pos = state.cart.findIndex(x=>x.id===id);
+    if (pos > -1) state.cart.splice(pos,1);
+    state.cart.push({id, q});
+    save(); renderList(); renderCart();
+    const again = document.querySelector(`.item[data-id="${id}"] .add`); if (again) again.focus();
+  }
+});
+$('list').addEventListener('input', e => { if (e.target.id?.startsWith('q-')) draft[e.target.id.slice(2)] = e.target.value; });
+
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('.ci').dataset.id, cur = inCart(id); if (!cur) return;
+  if (b.dataset.a === 'rm') setQty(id, 0);
+  if (b.dataset.a === 'cinc') setQty(id, step(cur.q, 1));
+  if (b.dataset.a === 'cdec') setQty(id, step(cur.q, -1));
+});
+$('items').addEventListener('change', e => { if (e.target.id?.startsWith('c-')) setQty(e.target.id.slice(2), e.target.value); });
+
+['ad','adres','vergi'].forEach(k => { const el = $(k); el.value = state.form[k] || ''; el.addEventListener('input', () => { state.form[k] = el.value; save(); renderCart(); }); });
+const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
+function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); }
+$('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; save(); paintGun(); renderCart(); });
+
+let last = null;
+function openCart(){ last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
+function closeCart(){ $('shade').hidden = true; $('sheet').hidden = true; resetClear(); if (last) last.focus(); }
+$('open').addEventListener('click', openCart);
+$('stack').addEventListener('click', e => { if (e.target.closest('[data-open]')) openCart(); });
+$('close').addEventListener('click', closeCart);
+$('shade').addEventListener('click', closeCart);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeCart(); });
+
+let sure = false;
+function resetClear(){ sure = false; $('clear').textContent = 'Sepeti temizle'; $('clear').classList.remove('sure'); }
+$('clear').addEventListener('click', () => {
+  if (!state.cart.length) return;
+  if (!sure){ sure = true; $('clear').textContent = 'Emin misiniz? Tekrar dokunun'; $('clear').classList.add('sure'); setTimeout(resetClear, 4000); return; }
+  state.cart = []; save(); resetClear(); renderList(); renderCart();
+});
+
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  state.cat = c.dataset.c;
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+  renderList();
+}));
+$('q').addEventListener('input', () => { state.q = $('q').value; $('qx').hidden = !state.q; renderList(); });
+$('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').hidden = true; renderList(); $('q').focus(); });
+
+addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Fiyat': `${tl(x.p)} ₺ / ${x.u}`, 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
+
+function start(d){
+  load(d);
+  $('q').value = state.q || ''; $('qx').hidden = !state.q;
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === (state.cat||'')));
+  if (!GUNLER.includes(state.form.gun)) state.form.gun = '';
+  delete state.form.not;
+  ['ad','adres','vergi'].forEach(k => $(k).value = state.form[k] || '');
+  paintGun();
+  renderList(); renderCart();
+}
+window.claude?.hot?.snapshot?.(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+}
+</script>
+</body>
+</html>
