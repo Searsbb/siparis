@@ -156,6 +156,7 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .ozel .oneri button{justify-self:start;border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:6px 12px;font-weight:600}
 .ozel .hata{margin:0;color:var(--r);font-weight:600;font-size:14px}
 .ozel .ekle{border:0;background:var(--g);color:#fff;border-radius:12px;min-height:52px;font-weight:700;font-size:17px}
+.ph .fotoyok{display:grid;place-items:center;width:100%;height:100%;font-size:56px;background:linear-gradient(135deg,#f3f7ef,#e3eedb)}
 .th.yok{display:grid;place-items:center;font-size:24px;background:var(--gsoft)}
 .etk{display:inline-block;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:2px}
 </style>
@@ -282,6 +283,17 @@ const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number
 const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
 const ft = x => x.p == null ? 0 : x.p;
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
+// Panelden eklenen ürünler (Google tablosundaki "Ek ürünler" sayfası). Önce bu tarayıcıdaki kopya, sonra güncel liste gelir.
+const EKEY = 'csm-ek-urun-v1';
+function ekUygula(liste){
+  for (let i = P.length - 1; i >= 0; i--) if (P[i].ek){ delete byId[P[i].id]; P.splice(i, 1); }
+  (Array.isArray(liste) ? liste : []).forEach(r => {
+    if (!Array.isArray(r) || !r[1] || !/^e[0-9a-z]+$/.test(String(r[4]))) return;
+    const x = { id: String(r[4]), c: ['s','o','m'].includes(r[0]) ? r[0] : 's', n: String(r[1]), p: typeof r[2] === 'number' && r[2] > 0 ? r[2] : null, u: String(r[3] || 'kg'), img: '', ek: true };
+    P.push(x); byId[x.id] = x;
+  });
+}
+try { ekUygula(JSON.parse(localStorage.getItem(EKEY) || '[]')); } catch(e){}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -316,7 +328,7 @@ function renderList(){
     <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
       <div class="item${ic?' in':''}" data-id="${x.id}">
-        <div class="ph"><img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async"></div>
+        <div class="ph">${x.img ? `<img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async">` : `<span class="fotoyok" aria-hidden="true">${SIMGE[x.c][0]}</span>`}</div>
         <div><div class="name">${esc(x.n)}</div><div class="price">${fiyat(x)}</div></div>
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${x.u==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${x.u})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
@@ -337,7 +349,7 @@ function renderCart(){
     recent.slice().reverse().map(x => { const p = byId[x.id]; return `<button type="button" class="pill" data-open>${esc(p.n)} · <b>${qn(x.q)} ${p.u}</b></button>`; }).join('');
   $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
     <div class="ci" data-id="${x.id}">
-      ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : `<img class="th" src="${p.img}" alt="" width="52" height="52">`}
+      ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : p.img ? `<img class="th" src="${p.img}" alt="" width="52" height="52">` : `<span class="th yok" aria-hidden="true">${SIMGE[p.c][0]}</span>`}
       <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div><div class="price">${fiyat(p)}</div></div>
       <strong>${p.p == null ? '–' : tl(p.p*x.q) + ' ₺'}</strong>
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
@@ -509,6 +521,16 @@ function start(d){
   paintGun();
   renderList(); renderCart();
 }
+// Güncel ek ürün listesini al; değiştiyse listeyi yeniden çiz, artık olmayan ürünleri sepetten çıkar.
+fetch(KAYIT_URL + '?urunler=1').then(r => r.json()).then(v => {
+  if (!v || !v.ok || !Array.isArray(v.urunler)) return;
+  const yeni = JSON.stringify(v.urunler);
+  if (yeni === (localStorage.getItem(EKEY) || '[]')) return;
+  try { localStorage.setItem(EKEY, yeni); } catch(e){}
+  ekUygula(v.urunler);
+  const once = state.cart.length; state.cart = state.cart.filter(x => byId[x.id]); if (state.cart.length !== once) save();
+  renderList(); renderCart();
+}).catch(() => {});
 window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }

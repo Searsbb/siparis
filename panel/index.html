@@ -148,6 +148,19 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .ks .oto{border:0;background:transparent;color:var(--g);font-size:17px;cursor:pointer;padding:0}
 .ks.oto,.ks.elle{background:color-mix(in srgb,#fff3c4 14%,transparent)}
 .ks.karar{background:color-mix(in srgb,#f0954a 22%,transparent);box-shadow:inset 3px 0 0 #f0954a}
+.yeniurun{border:2px solid #f0954a;background:color-mix(in srgb,#f0954a 12%,var(--card));border-radius:14px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
+.yeniurun .yb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.yeniurun .yb b{font-size:16px}
+.yu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.yu .yi{flex:1 1 220px;min-width:0}
+.yu .yi b{font-size:16px}
+.yu .yi small{display:block;color:var(--mute);font-size:13px}
+.urun li.yok span:first-child::after{content:"listede yok";margin-left:6px;font-size:11px;font-weight:700;color:#f0954a;border:1px solid #f0954a;border-radius:999px;padding:0 6px;vertical-align:1px}
+dialog.uk{width:min(620px,100vw - 16px)}
+@media (min-width:900px){dialog.uk{height:auto;max-height:calc(100dvh - 24px)}}
+.ukl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.ukl span{flex:1;min-width:0}
+.ukl small{color:var(--mute)}
 .bakiye{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
 .bakiye .bb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bakiye .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
@@ -190,6 +203,7 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
       <div class="ust">
         <button class="btn" id="excelAc" type="button">📄 Excel oluştur</button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
+        <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
         <button class="btn sade" id="cikis" type="button">Çıkış</button>
       </div>
@@ -203,10 +217,26 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
   </div>
   <main class="wrap">
     <p class="uyari" id="hataKutu" hidden></p>
+    <section class="yeniurun" id="yeniUrun" aria-live="polite" hidden></section>
     <div class="liste" id="liste"></div>
   </main>
 </div>
 
+<dialog class="ed uk" id="uk" aria-labelledby="ukBaslik">
+  <form id="ukForm" method="dialog" novalidate>
+    <div class="eb"><h2 id="ukBaslik">Ürünler</h2><button type="button" class="btn sade" id="ukKapat" aria-label="Kapat">✕</button></div>
+    <div class="ic">
+      <p class="meta" style="margin:0">Buradan eklediğiniz ürün sipariş sayfasında hemen görünür ve müşteriler sepete ekleyebilir. Fotoğrafı yoksa yerinde kategorisinin simgesi durur.</p>
+      <label class="f">Ürün adı<input class="t" id="ukAd" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane"></label>
+      <div class="f"><span style="font-weight:600;font-size:14px">Kategori</span><div class="satir" id="ukKat"><button type="button" class="chip" data-k="s" aria-pressed="true">🍅 Sebzeler</button><button type="button" class="chip" data-k="o" aria-pressed="false">🌿 Otlar</button><button type="button" class="chip" data-k="m" aria-pressed="false">🍋 Meyveler</button></div></div>
+      <div class="f"><span style="font-weight:600;font-size:14px">Birim</span><div class="satir" id="ukBirim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button></div></div>
+      <label class="f">Fiyat (₺, isteğe bağlı)<input class="t" id="ukFiyat" inputmode="decimal" autocomplete="off" placeholder="Boş bırakılırsa “Fiyat sorunuz” yazar"></label>
+      <p class="uyari" id="ukHata" hidden></p>
+      <div class="mevcut" id="ukListe"></div>
+    </div>
+    <div class="ea"><span class="top2" id="ukDurum"></span><button type="button" class="btn sade" id="ukIptal">Kapat</button><button type="submit" class="btn dolu" id="ukKaydet">Ürünü ekle</button></div>
+  </form>
+</dialog>
 <dialog class="ed" id="ed" aria-labelledby="edBaslik">
   <form id="edForm" method="dialog">
     <div class="eb"><h2 id="edBaslik">Sipariş ekle</h2><button type="button" class="btn sade" id="edKapat" aria-label="Kapat">✕</button></div>
@@ -265,7 +295,7 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 </div>
 
 <script src="../urunler.js?v=5"></script>
-<script src="excel.js?v=5"></script>
+<script src="excel.js?v=6"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -302,6 +332,7 @@ async function yukle(sessiz){
     if (!v.ok || !Array.isArray(v.siparisler)) throw new Error('cevap');
     const yeniGelen = ilkYukleme ? [] : v.siparisler.filter(s => s.no && !siparisler.some(x => x.no === s.no));
     siparisler = v.siparisler;
+    ekKatalog(v.ekUrunler);
     if (ilkYukleme && !gorulen.size) { siparisler.forEach(s => gorulen.add(s.no)); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); }
     ilkYukleme = false;
     $('hataKutu').hidden = true;
@@ -357,7 +388,7 @@ function cizFiltre(){
 }
 
 function ciz(){
-  cizFiltre();
+  cizFiltre(); cizYeniUrun();
   const q = norm(filtre.q.trim()), bugun = bugunK();
   const goster = siparisler.filter(s => {
     const t = teslim(s);
@@ -378,7 +409,7 @@ function ciz(){
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
       </div>
-      <ul class="urun">${s.urunler.map(u => `<li><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
+      <ul class="urun">${s.urunler.map(u => `<li${listedeYok(u.ad) ? ' class="yok"' : ''}><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
       <div class="alt">
         <div class="tutar">${s.tutar != null ? tl(s.tutar) + ' ₺' : ''}<small>${s.urunler.length} ürün · tahmini, KDV dahil</small></div>
         <button type="button" class="duz" data-duzenle>✏️ Düzenle</button>
@@ -386,6 +417,85 @@ function ciz(){
       </div>
     </article>`; }).join('');
 }
+
+// ---- Listede olmayan ürünler ----
+const YGKEY = 'csm-yeni-urun-gizle-v1';
+const katAdlari = () => new Set(KAT.map(k => trN(k.n).trim()));
+const listedeYok = ad => !katAdlari().has(trN(ad).trim());
+function yeniUrunler(){
+  const var_ = katAdlari(); let gizli; try { gizli = new Set(JSON.parse(oku(YGKEY) || '[]')); } catch(e){ gizli = new Set(); }
+  const g = new Map();
+  siparisler.forEach(s => {
+    if (String(s.no).startsWith('el-')) return; // panelden elle girilen siparişler sayılmaz
+    if (teslim(s) && teslim(s) < isoT(new Date(Date.now() - 14 * 864e5))) return; // iki haftadan eski siparişler
+    s.urunler.forEach(u => {
+      const k = trN(u.ad).trim(); if (!k || var_.has(k) || gizli.has(k)) return;
+      if (!g.has(k)) g.set(k, { anahtar: k, ad: u.ad, istekler: [] });
+      g.get(k).istekler.push({ firma: s.firma || 'Firma adı yok', miktar: u.miktar });
+    });
+  });
+  return [...g.values()];
+}
+function cizYeniUrun(){
+  const l = yeniUrunler();
+  $('yeniUrun').hidden = !l.length;
+  $('yeniUrun').innerHTML = l.length ? `<div class="yb"><b>🆕 Müşteriler listede olmayan ürün istedi (${l.length})</b><span class="meta">İsterseniz ürünlere ekleyin; sipariş sayfasında herkes görür.</span></div>`
+    + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">Ürünlere ekle</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button></div>`).join('') : '';
+  const n = l.length; if (n && document.title.indexOf('yeni ürün') === -1 && !document.title.startsWith('(')) document.title = `(${n} yeni ürün isteği) Sipariş paneli`;
+}
+$('yeniUrun').addEventListener('click', e => {
+  const ek = e.target.closest('[data-yekle]');
+  if (ek){ const x = yeniUrunler().find(y => y.anahtar === ek.dataset.yekle); if (x) ukAc(x.ad, x.istekler[0] && x.istekler[0].miktar); return; }
+  const gz = e.target.closest('[data-ygizle]');
+  if (gz){ let l; try { l = JSON.parse(oku(YGKEY) || '[]'); } catch(x){ l = []; } l.push(gz.dataset.ygizle); yaz(YGKEY, JSON.stringify(l.slice(-300))); cizYeniUrun(); }
+});
+// ---- Ürünler penceresi (ekle / kaldır) ----
+const KAT_AD = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
+let uk = { k: 's', u: 'kg' };
+function ukBoya(){ document.querySelectorAll('#ukKat [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === uk.k))); document.querySelectorAll('#ukBirim [data-u]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === uk.u))); }
+function ukListeCiz(){
+  $('ukListe').innerHTML = '<b>Eklediğiniz ürünler (' + ekListe.length + ')</b>' + (ekListe.length ? ekListe.map(([c, n, p, u, id]) => `<div class="ukl"><span>${esc(n)} <small>· ${KAT_AD[c] || ''} · ${esc(u)}${p ? ' · ' + tl(p) + ' ₺' : ' · fiyat yok'}</small></span><button type="button" class="sil" data-usil="${esc(id)}">Kaldır</button></div>`).join('') : '<div class="meta">Henüz eklenmiş ürün yok.</div>');
+}
+function ukAc(ad, ornekMiktar){
+  const a = String(ad || '').trim();
+  $('ukAd').value = a ? a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1) : '';
+  const b = String(ornekMiktar || '').replace(/^[\s\d.,]+/, '').trim().toLocaleLowerCase('tr-TR');
+  uk = { k: 's', u: ['kg','adet','paket','kasa','demet'].includes(b) ? b : 'kg' };
+  $('ukFiyat').value = ''; $('ukHata').hidden = true; $('ukDurum').textContent = '';
+  $('ukKaydet').disabled = false; $('ukKaydet').textContent = 'Ürünü ekle';
+  ukBoya(); ukListeCiz(); $('uk').showModal(); if (!a) $('ukAd').focus();
+}
+$('urunlerAc').addEventListener('click', () => ukAc(''));
+$('ukKat').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b){ uk.k = b.dataset.k; ukBoya(); } });
+$('ukBirim').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (b){ uk.u = b.dataset.u; ukBoya(); } });
+$('ukKapat').addEventListener('click', () => $('uk').close());
+$('ukIptal').addEventListener('click', () => $('uk').close());
+async function ukGonder(govde){
+  const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ sifre, ...govde }) })).json();
+  if (v.ok){ ekKatalog(v.urunler); ciz(); ukListeCiz(); }
+  return v;
+}
+$('ukForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const ad = $('ukAd').value.replace(/\s+/g, ' ').trim();
+  const hata = m => { $('ukHata').textContent = m; $('ukHata').hidden = false; };
+  if (!ad){ hata('Ürünün adını yazın.'); $('ukAd').focus(); return; }
+  if (KAT.some(k => trN(k.n).trim() === trN(ad))){ hata('Bu adla bir ürün zaten listede var.'); return; }
+  $('ukHata').hidden = true; $('ukKaydet').disabled = true; $('ukKaydet').textContent = 'Ekleniyor…';
+  try {
+    const v = await ukGonder({ islem: 'urunEkle', ad, c: uk.k, u: uk.u, p: $('ukFiyat').value.trim() });
+    if (!v.ok) hata(v.hata === 'var' ? 'Bu ürün zaten eklenmiş.' : 'Eklenemedi, tekrar deneyin.');
+    else { $('ukDurum').textContent = `✓ ${ad} eklendi, sipariş sayfasında görünüyor.`; $('ukAd').value = ''; $('ukFiyat').value = ''; }
+  } catch(x){ hata('Bağlantı hatası, tekrar deneyin.'); }
+  $('ukKaydet').disabled = false; $('ukKaydet').textContent = 'Ürünü ekle';
+});
+$('ukListe').addEventListener('click', async e => {
+  const b = e.target.closest('[data-usil]'); if (!b) return;
+  if (!b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = 'Emin misiniz?'; setTimeout(() => { b.classList.remove('emin'); b.textContent = 'Kaldır'; }, 4000); return; }
+  b.disabled = true; b.textContent = 'Kaldırılıyor…';
+  try { const v = await ukGonder({ islem: 'urunSil', id: b.dataset.usil }); if (!v.ok) throw 0; $('ukDurum').textContent = 'Ürün kaldırıldı.'; }
+  catch(x){ b.disabled = false; b.textContent = 'Kaldır'; $('ukHata').textContent = 'Kaldırılamadı, tekrar deneyin.'; $('ukHata').hidden = false; }
+});
 
 let silZaman = null;
 async function siparisSil(no, btn){
@@ -421,7 +531,16 @@ $('tarihFiltre').addEventListener('click', e => { const b = e.target.closest('[d
 $('ara').addEventListener('input', () => { filtre.q = $('ara').value; ciz(); });
 
 // ---- Sipariş ekleme ve düzenleme ----
-const KAT = (window.URUNLER || []).map(([c,n,p,u]) => ({ c, n, p: typeof p === 'number' ? p : null, u }));
+const KAT_TEMEL = (window.URUNLER || []).map(([c,n,p,u]) => ({ c, n, p: typeof p === 'number' ? p : null, u }));
+const KAT = KAT_TEMEL.slice();
+let ekListe = [];
+// Panelden eklenen ürünleri kataloğa katar. Sipariş düzenlenirken sıra kaymasın diye o sırada beklenir.
+function ekKatalog(liste){
+  if (!Array.isArray(liste)) return;
+  ekListe = liste;
+  if ($('ed').open) return;
+  KAT.length = 0; KAT.push(...KAT_TEMEL, ...liste.map(([c, n, p, u, id]) => ({ c, n, p: typeof p === 'number' ? p : null, u, ek: true, id })));
+}
 const KDV = 0.01;
 const sayi = t => { const m = String(t).replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; };
 const birimAl = t => { const m = String(t).trim().match(/[\d.,]+\s*(.*)$/); return m ? m[1].trim() : ''; };
@@ -582,13 +701,13 @@ function kasaYaz(anahtar, deger){
 function kasaSatir(a){
   const durum = a.karar ? 'karar' : a.elle ? 'elle' : a.kasa > 0 ? 'oto' : '';
   const ipucu = a.karar ? 'kasayı siz belirleyin' : a.elle ? (a.oneri > 0 ? `öneri ${a.oneri} kasa` : 'elle') : a.kasa > 0 ? 'otomatik' : '';
-  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}</small></span><input inputmode="numeric" data-kasa="${esc(a.anahtar)}" value="${a.kasa > 0 ? a.kasa : ''}" placeholder="${/adet$/.test(a.musteri) ? 'adet' : 'kg'}" aria-label="${esc(a.ad)} kasa sayısı" autocomplete="off"><span class="kb">kasa</span>${a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>'}</div>`;
+  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}</small></span><input inputmode="numeric" data-kasa="${esc(a.anahtar)}" value="${a.kasa > 0 ? a.kasa : ''}" placeholder="" aria-label="${esc(a.ad)} kasa sayısı" autocomplete="off"><span class="kb">kasa</span>${a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>'}</div>`;
 }
 function kasaListeCiz(m){
   const fl = (m.ayarlar || []).filter(f => f.liste.length);
   $('xlKasa').hidden = !fl.length;
   const sira = a => a.karar ? 0 : a.kasa > 0 ? 1 : 2;
-  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Kutu boşsa kilo yazılır (otlarda adet). Sayı yazarsanız o kadar kasa yazılır. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
+  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Kutuyu boş bırakırsanız müşterinin yazdığı gibi kalır (kilo ya da adet). Sayı yazarsanız o kadar kasa yazılır. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
     + fl.map(f => `<div class="kg"><div class="kf">${esc(f.firma)}</div>${f.liste.slice().sort((x, y) => sira(x) - sira(y)).map(kasaSatir).join('')}</div>`).join('');
 }
 $('xlKasa').addEventListener('change', e => {

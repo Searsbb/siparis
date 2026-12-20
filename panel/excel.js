@@ -55,7 +55,9 @@
     else if (/^(pk|paket)/.test(birim)) tur = 'pk';
     else if (/^(bğ|bag|bağ|demet)/.test(birim)) tur = 'bag';
     else if (/^(adt|adet|tane)/.test(birim)) tur = 'adt';
-    return { tur, ad: u.ad, q };
+    // Müşterinin yazdığı ad: aynı ürün farklı yazılsa da (kestane / Kestane) toplamda tek satır olsun.
+    const ad = String(u.ad).replace(/\s+/g, ' ').trim();
+    return { tur, ad: ad.charAt(0).toLocaleUpperCase('tr-TR') + ad.slice(1), q };
   }
 
   function satirYazi(x) {
