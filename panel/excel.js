@@ -162,6 +162,7 @@
       koy(f.ad, true);
       f.satirlar.forEach(y => koy(y.yazi, false, y.not));
       koy('', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
+      if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
     });
     const sag = toplamlar(siparisler, adlar).slice(0, SON - ILK + 1);
     return { baslik: tarihBaslik(tarih, gun), sol, sag, firmaSayisi: fl.length, tasan };

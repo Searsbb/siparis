@@ -78,7 +78,22 @@ select.durum{border:2px solid var(--g);background:var(--card);border-radius:10px
 .bos{padding:50px 0;text-align:center;color:var(--mute)}
 .uyari{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--y);color:var(--yink);font-weight:600;font-size:14px}
 .ekle{border:0;background:transparent;color:var(--g);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
-dialog.ed{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(680px,100vw - 16px);max-height:calc(100dvh - 16px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.ed{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(1240px,100vw - 16px);max-height:calc(100dvh - 16px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ed .ic.iki{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden;min-height:0;flex:1}
+.ed .kol{overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.ed .kol.sag{border-left:1px solid var(--line);background:color-mix(in srgb,var(--bg) 55%,var(--card))}
+.ed .kol.sag .ul{flex:1;max-height:none;min-height:240px;background:var(--card)}
+.ed .firma3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ed .firma3 .fa{grid-column:1 / -1}
+.ed .siparis{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;flex:1 0 auto}
+.ed .siparis .sb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ed .siparis .sb b{font-size:15px}
+.ed .siparis .n{display:inline-block;min-width:22px;text-align:center;background:var(--g);color:#fff;border-radius:999px;padding:0 7px;font-size:13px;margin-left:4px}
+.ed .bosu{color:var(--mute);margin:14px 0;text-align:center}
+.mv .etiket{display:inline-block;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.mv input.genis{text-align:left}
+@media (min-width:900px){dialog.ed{height:calc(100dvh - 24px)}.ed form{height:100%}}
+@media (max-width:899px){.ed .ic.iki{display:block;overflow:auto}.ed .kol{overflow:visible}.ed .kol.sag{border-left:0;border-top:1px solid var(--line)}.ed .kol.sag .ul{max-height:50vh;min-height:0}.ed .firma3{grid-template-columns:1fr}}
 dialog.ed::backdrop{background:rgba(0,0,0,.45)}
 .ed form{display:flex;flex-direction:column;max-height:calc(100dvh - 16px)}
 .ed .eb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -113,6 +128,13 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
 .sayfa td.b{font-weight:700}
 .sayfa td[data-not]{background:#fff3c4;position:relative}
+.bakiye{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.bakiye .bb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bakiye .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.bakiye label{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;font-weight:700;font-size:14px}
+.bakiye label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bakiye input{width:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font-size:16px;text-align:right;font-weight:700}
+.bakiye input:focus{border-color:var(--g);outline:none}
 .kasanot{font-size:12px;color:var(--mute);margin:0}
 #xlKasa .kg{min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 #xlKasa .kf{font-weight:700;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
@@ -168,23 +190,31 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 <dialog class="ed" id="ed" aria-labelledby="edBaslik">
   <form id="edForm" method="dialog">
     <div class="eb"><h2 id="edBaslik">Sipariş ekle</h2><button type="button" class="btn sade" id="edKapat" aria-label="Kapat">✕</button></div>
-    <div class="ic">
-      <div id="edFirma" class="ic" style="padding:0">
-        <label class="f">Firma adı<input class="t" id="eFirma" autocomplete="off"></label>
-        <label class="f">Adres<input class="t" id="eAdres" autocomplete="off"></label>
-        <label class="f">Vergi dairesi / no<input class="t" id="eVergi" autocomplete="off"></label>
+    <div class="ic iki">
+      <section class="kol sol" aria-label="Sipariş">
+        <div id="edFirma" class="firma3">
+          <label class="f fa">Firma adı<input class="t" id="eFirma" autocomplete="off"></label>
+          <label class="f">Adres<input class="t" id="eAdres" autocomplete="off"></label>
+          <label class="f">Vergi dairesi / no<input class="t" id="eVergi" autocomplete="off"></label>
+        </div>
         <div class="f"><span style="font-weight:600;font-size:14px">Teslimat</span><div class="satir" id="eGun"></div></div>
-      </div>
-      <div class="mevcut" id="edMevcut" hidden></div>
-      <b style="font-size:14px" id="edEkleBaslik">Ürün ekle</b>
-      <input class="t" id="eAra" type="search" placeholder="Ürün ara (örnek: bi, limon)" aria-label="Ürün ara">
-      <div class="ul" id="eListe"></div>
-      <div class="serbest">
-        <label class="f">Listede olmayan ürün<input class="t" id="sAd" placeholder="Ürün adı"></label>
-        <label class="f">Miktar<input class="t" id="sMik" placeholder="2 kg"></label>
-        <button type="button" class="btn" id="sEkle">Ekle</button>
-      </div>
-      <div class="mevcut" id="edSecilen" hidden></div>
+        <div class="siparis">
+          <div class="sb"><b>Siparişteki ürünler <span class="n" id="edSayi">0</span></b><span class="meta" id="edIpucu"></span></div>
+          <div id="edMevcut"></div>
+          <div id="edSecilen"></div>
+          <p class="bosu" id="edBos">Henüz ürün yok. Sağdaki listeden miktar yazarak ekleyin.</p>
+        </div>
+      </section>
+      <section class="kol sag" aria-label="Ürün ekle">
+        <b style="font-size:15px">Ürün ekle</b>
+        <input class="t" id="eAra" type="search" placeholder="Ürün ara (örnek: bi, limon)" aria-label="Ürün ara">
+        <div class="ul" id="eListe"></div>
+        <div class="serbest">
+          <label class="f">Listede olmayan ürün<input class="t" id="sAd" placeholder="Ürün adı"></label>
+          <label class="f">Miktar<input class="t" id="sMik" placeholder="2 kg"></label>
+          <button type="button" class="btn" id="sEkle">Ekle</button>
+        </div>
+      </section>
     </div>
     <div class="ea"><span class="top2" id="edTutar"></span><button type="button" class="btn sade" id="edIptal">İptal</button><button type="submit" class="btn dolu" id="edKaydet">Kaydet</button></div>
   </form>
@@ -198,10 +228,11 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
         <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
       </div>
       <div class="secim" id="xlSecim"></div>
-      <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firma adının altındaki boş kalın satır bakiye içindir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
+      <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firmaların bakiyelerini aşağıdaki “Bakiyeler” kutularına yazın, Excel'de firmanın altındaki kalın satıra geçer. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
       <p class="uyari" id="xlUyari" hidden></p>
       <p class="kasanot">Sarı hücreler: müşteri 7 kilonun üstünde yazdığı için kasaya çevrildi (1 kasa = 12,5 kg). Üzerine gelince müşterinin yazdığı kilo görünür; aşağıdaki listede de var.</p>
       <div class="secim" id="xlKasa" hidden></div>
+      <div class="bakiye" id="xlBakiye" hidden></div>
       <div class="kagit"><div class="sayfa" id="xlSayfa"></div></div>
     </div>
     <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
@@ -211,7 +242,7 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 </div>
 
 <script src="../urunler.js?v=5"></script>
-<script src="excel.js?v=3"></script>
+<script src="excel.js?v=4"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -385,9 +416,7 @@ function edListe(){
   $('eListe').innerHTML = g.map(({ p, i }) => `<div class="ur${ed.secim[i] ? ' sec' : ''}"><span class="ad">${esc(p.n)}<small>${p.p == null ? 'Fiyat girilmemiş' : tl(p.p) + ' ₺ / ' + esc(p.u)}</small></span><input inputmode="decimal" data-i="${i}" value="${ed.secim[i] ? String(ed.secim[i]).replace('.', ',') : ''}" placeholder="0" aria-label="${esc(p.n)} miktarı"><span class="bi">${esc(p.u)}</span></div>`).join('') || '<p class="meta" style="margin:6px">Ürün bulunamadı.</p>';
 }
 function edMevcutCiz(){
-  $('edMevcut').hidden = ed.mod === 'yeni';
-  if (ed.mod === 'yeni') return;
-  $('edMevcut').innerHTML = '<b>Siparişteki ürünler — miktarı değiştirin ya da çıkarın</b>' + (ed.mevcut.length ? ed.mevcut.map((x, k) => `<div class="mv${x.q !== x.ilk ? ' deg' : ''}"><span>${esc(x.ad)}${x.q !== x.ilk ? ` <small class="meta">(önce ${esc(fmtMik(x.ilk, x.birim))})</small>` : ''}</span><input inputmode="decimal" data-mk="${k}" value="${String(x.q).replace('.', ',')}" aria-label="${esc(x.ad)} miktarı"><span class="bi">${esc(x.birim)}</span><button type="button" class="sil" data-mcikar="${k}">Çıkar</button></div>`).join('') : '<div class="meta">Siparişte ürün kalmadı.</div>');
+  $('edMevcut').innerHTML = ed.mevcut.map((x, k) => `<div class="mv${x.q !== x.ilk ? ' deg' : ''}"><span>${esc(x.ad)}${x.q !== x.ilk ? ` <small class="meta">(önce ${esc(fmtMik(x.ilk, x.birim))})</small>` : ''}</span><input inputmode="decimal" data-mk="${k}" value="${String(x.q).replace('.', ',')}" aria-label="${esc(x.ad)} miktarı"><span class="bi">${esc(x.birim)}</span><button type="button" class="sil" data-mcikar="${k}">Çıkar</button></div>`).join('');
 }
 function edYeniListe(){
   const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, KAT[i].u) })).concat(ed.serbest);
@@ -398,13 +427,18 @@ function edYeniListe(){
   });
   return birlesik;
 }
-function edOzet(){
-  const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, KAT[i].u) })).concat(ed.serbest);
-  $('edSecilen').hidden = !yeni.length;
-  $('edSecilen').innerHTML = `<b>${ed.mod === 'yeni' ? 'Siparişteki ürünler' : 'Eklenecek ürünler'} (${yeni.length})</b>` + yeni.map((x, k) => `<div>• ${esc(x.ad)} – ${esc(x.miktar)}${k >= yeni.length - ed.serbest.length ? ` <button type="button" class="sil" data-serbest="${k - (yeni.length - ed.serbest.length)}">Kaldır</button>` : ''}</div>`).join('');
+function edSecilenCiz(){
+  const et = ed.mod === 'yeni' ? '' : ' <small class="etiket">yeni</small>';
+  $('edSecilen').innerHTML = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => `<div class="mv"><span>${esc(KAT[i].n)}${et}</span><input inputmode="decimal" data-sk="${i}" value="${String(q).replace('.', ',')}" aria-label="${esc(KAT[i].n)} miktarı"><span class="bi">${esc(KAT[i].u)}</span><button type="button" class="sil" data-skal="${i}">Çıkar</button></div>`).join('')
+    + ed.serbest.map((x, k) => `<div class="mv"><span>${esc(x.ad)}${et} <small class="meta">listede yok</small></span><input class="genis" data-sf="${k}" value="${esc(x.miktar)}" aria-label="${esc(x.ad)} miktarı"><span class="bi"></span><button type="button" class="sil" data-serbest="${k}">Çıkar</button></div>`).join('');
+}
+function edTutarYaz(){
   const l = edYeniListe(), h = tutarHesap(l);
+  $('edSayi').textContent = l.length;
+  $('edBos').hidden = !!l.length;
   $('edTutar').textContent = l.length ? `Tahmini: ${tl(h.tutar)} ₺${h.bilinmeyen ? ' (+ fiyatı olmayan ' + h.bilinmeyen + ' ürün)' : ''}` : '';
 }
+function edOzet(){ edSecilenCiz(); edTutarYaz(); }
 function edGunCiz(){
   const secenek = [...new Set(siradakiTeslimler(3).concat(ed.tarih ? [ed.tarih] : []))].sort();
   $('eGun').innerHTML = secenek.map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === ed.tarih}">${esc(tarihUzun(t))}</button>`).join('');
@@ -416,14 +450,20 @@ function edAc(mod, s){
   $('edBaslik').textContent = mod === 'yeni' ? 'Sipariş ekle' : `${s.firma || 'Sipariş'} – düzenle`;
   $('eFirma').value = s ? s.firma : ''; $('eAdres').value = s ? s.adres : ''; $('eVergi').value = s ? s.vergi : '';
   ['eAra','sAd','sMik'].forEach(k => $(k).value = '');
-  $('edEkleBaslik').textContent = mod === 'yeni' ? 'Ürünler' : 'Ürün ekle';
+  $('edIpucu').textContent = mod === 'yeni' ? 'Sağdan seçtikleriniz buraya gelir' : 'Miktarı değiştirin ya da çıkarın';
   $('edKaydet').disabled = false; $('edKaydet').textContent = 'Kaydet';
   edGunCiz(); edMevcutCiz(); edListe(); edOzet();
   $('ed').showModal();
   (mod === 'yeni' ? $('eFirma') : $('eAra')).blur();
 }
-$('edMevcut').addEventListener('input', e => { const k = e.target.dataset.mk; if (k == null) return; ed.mevcut[k].q = sayi(e.target.value); e.target.closest('.mv').classList.toggle('deg', ed.mevcut[k].q !== ed.mevcut[k].ilk); edOzet(); });
-$('edMevcut').addEventListener('change', () => edMevcutCiz());
+$('edMevcut').addEventListener('input', e => {
+  const k = e.target.dataset.mk; if (k == null) return;
+  const x = ed.mevcut[k], satir = e.target.closest('.mv'); x.q = sayi(e.target.value);
+  const fark = x.q !== x.ilk; satir.classList.toggle('deg', fark);
+  let n = satir.querySelector('span small'); if (fark && !n){ n = document.createElement('small'); n.className = 'meta'; satir.querySelector('span').append(' ', n); }
+  if (n) n.textContent = fark ? `(önce ${fmtMik(x.ilk, x.birim)})` : '';
+  edTutarYaz();
+});
 $('edMevcut').addEventListener('click', e => { const b = e.target.closest('[data-mcikar]'); if (!b) return; ed.mevcut.splice(+b.dataset.mcikar, 1); edMevcutCiz(); edOzet(); });
 $('edMevcut').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('eListe').addEventListener('input', e => { const i = e.target.dataset.i; if (i == null) return; const q = sayi(e.target.value); if (q > 0) ed.secim[i] = q; else delete ed.secim[i]; e.target.closest('.ur').classList.toggle('sec', q > 0); edOzet(); });
@@ -431,7 +471,19 @@ $('eListe').addEventListener('focusin', e => { if (e.target.matches('input')) se
 $('eAra').addEventListener('input', edListe);
 $('eGun').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; ed.tarih = b.dataset.t; edGunCiz(); });
 $('sEkle').addEventListener('click', () => { const ad = $('sAd').value.trim(), m = $('sMik').value.trim(); if (!ad || !m){ (ad ? $('sMik') : $('sAd')).focus(); return; } ed.serbest.push({ ad, miktar: m }); $('sAd').value = ''; $('sMik').value = ''; $('sAd').focus(); edOzet(); });
-$('edSecilen').addEventListener('click', e => { const b = e.target.closest('[data-serbest]'); if (!b) return; ed.serbest.splice(+b.dataset.serbest, 1); edOzet(); });
+$('edSecilen').addEventListener('click', e => {
+  const b = e.target.closest('[data-serbest]'); if (b){ ed.serbest.splice(+b.dataset.serbest, 1); edOzet(); return; }
+  const k = e.target.closest('[data-skal]'); if (k){ delete ed.secim[k.dataset.skal]; edListe(); edOzet(); }
+});
+$('edSecilen').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.sk != null){ ed.secim[t.dataset.sk] = sayi(t.value); const r = $('eListe').querySelector(`input[data-i="${t.dataset.sk}"]`); if (r){ r.value = t.value; r.closest('.ur').classList.toggle('sec', sayi(t.value) > 0); } }
+  else if (t.dataset.sf != null) ed.serbest[t.dataset.sf].miktar = t.value;
+  edTutarYaz();
+});
+// Yalnızca 0'a inen satır kalkar; başka durumda listeyi yeniden çizmeyiz ki hemen ardından basılan “Çıkar” kaybolmasın.
+$('edSecilen').addEventListener('change', e => { const i = e.target.dataset.sk; if (i != null && !(ed.secim[i] > 0)){ delete ed.secim[i]; edListe(); edOzet(); } });
+$('edSecilen').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('edKapat').addEventListener('click', () => $('ed').close());
 $('edIptal').addEventListener('click', () => $('ed').close());
 $('edForm').addEventListener('submit', async e => {
@@ -489,10 +541,28 @@ function xlCiz(){
   const grup = new Map();
   kasalar.forEach(([ref, v]) => { const f = xlFirma(m, ref) || 'FİRMA ADI YOK'; if (!grup.has(f)) grup.set(f, []); grup.get(f).push(v); });
   $('xlKasa').innerHTML = '<b style="width:100%">Kasaya çevrilenler</b>' + [...grup].map(([f, l]) => `<div class="kg"><div class="kf">${esc(f)}</div><ul>${l.map(v => `<li><b>${esc(v.yazi)}</b> <span>← ${esc(v.not.replace('müşteri ', ''))}</span></li>`).join('')}</ul></div>`).join('');
+  const bak = Object.entries(m.sol).filter(([, v]) => v.bakiye);
+  $('xlBakiye').hidden = !bak.length;
+  $('xlBakiye').innerHTML = `<div class="bb"><b>Bakiyeler</b><span class="meta">Excel'de firmanın altındaki kalın satıra yazılır. Boş bırakılan satır boş kalır.</span></div><div class="bl">` + bak.map(([ref, v]) => { const d = bakiyeOku(v.bakiye); if (d) xlHucre(ref).textContent = d; return `<label><span title="${esc(v.bakiye)}">${esc(v.bakiye)}</span><input inputmode="decimal" data-bref="${ref}" data-bfirma="${esc(v.bakiye)}" value="${esc(d)}" placeholder="₺" aria-label="${esc(v.bakiye)} bakiyesi" autocomplete="off"></label>`; }).join('') + '</div>';
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
 function xlFirma(m, ref){ const c = ref[0], r = +ref.slice(1); for (let i = r; i >= 2; i--){ const v = m.sol[c + i]; if (v && v.kalin && v.yazi) return v.yazi; } const ci = ExcelSablon.SUTUN.indexOf(c); if (ci > 0) { for (let i = 44; i >= 2; i--){ const v = m.sol[ExcelSablon.SUTUN[ci-1] + i]; if (v && v.kalin && v.yazi) return v.yazi; } } return ''; }
+// Bakiyeler o teslim tarihi için bu tarayıcıda saklanır; pencere kapanıp açılsa da kaybolmaz.
+const BKEY = 'csm-bakiye-v1';
+const bakiyeler = () => { try { return JSON.parse(oku(BKEY) || '{}') || {}; } catch(e){ return {}; } };
+const bakiyeOku = f => bakiyeler()[xl.tarih + '|' + f] || '';
+function bakiyeYaz(f, d){
+  const b = bakiyeler(), k = xl.tarih + '|' + f;
+  if (d) b[k] = d; else delete b[k];
+  const sinir = isoT(new Date(Date.now() - 30 * 864e5)); // 30 günden eski bakiyeleri at
+  Object.keys(b).forEach(x => { if (x.slice(0, 10) < sinir) delete b[x]; });
+  yaz(BKEY, JSON.stringify(b));
+}
+const xlHucre = ref => $('xlSayfa').querySelector(`td[data-ref="${ref}"]`);
+$('xlBakiye').addEventListener('input', e => { const i = e.target.closest('[data-bref]'); if (!i) return; const d = i.value.trim(); xlHucre(i.dataset.bref).textContent = d; bakiyeYaz(i.dataset.bfirma, d); });
+$('xlBakiye').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
+$('xlSayfa').addEventListener('input', e => { const td = e.target.closest('td[data-ref]'); if (!td) return; const i = $('xlBakiye').querySelector(`[data-bref="${td.dataset.ref}"]`); if (i){ i.value = td.textContent.trim(); bakiyeYaz(i.dataset.bfirma, i.value); } });
 function xlModelOku(){
   const m = xl.model, sol = {};
   $('xlSayfa').querySelectorAll('td[data-ref]').forEach(td => { const y = td.textContent.replace(/\s+$/,''); const eski = m.sol[td.dataset.ref]; if (y || (eski && eski.kalin)) sol[td.dataset.ref] = { yazi: y, kalin: !!(eski && eski.kalin) }; });
