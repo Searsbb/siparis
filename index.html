@@ -225,7 +225,7 @@ const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
 const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['🍋', '🍎🍇🍊'] };
 // Kimlik fotoğraf adından gelir; sıra değişse de kayıtlı sepetler bozulmaz.
-const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp'}));
+const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp?v=5'}));
 const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
 const ft = x => x.p == null ? 0 : x.p;
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
