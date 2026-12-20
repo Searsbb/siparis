@@ -123,7 +123,7 @@ main{padding:18px 0 140px}
 </style>
 <main class="wrap">
   <div id="list" aria-live="polite"></div>
-  <p class="note">Fiyatlar günlük değişebilir. Kesin tutar siparişiniz onaylanırken bildirilir.</p>
+  <p class="note">Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir. Fiyatlara %1 KDV eklenir. Kesin tutar siparişiniz onaylanırken bildirilir.</p>
 </main>
 
 <style>
@@ -158,7 +158,11 @@ main{padding:18px 0 140px}
 .ci .th{width:52px;height:52px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid var(--line)}
 .ci .sub{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rm{border:0;background:transparent;color:var(--r);font-weight:600;min-height:44px;padding:0 6px}
-.tot{display:flex;justify-content:space-between;padding:14px 0 4px;font-weight:700}
+.tot{display:grid;gap:4px;padding:14px 0 4px}
+.tot .tr{display:flex;justify-content:space-between;color:var(--mute);font-size:15px}
+.tot .tr span:last-child{white-space:nowrap;padding-left:12px}
+.tot .tr span:first-child{flex:1;min-width:0}
+.tot .tr.big{color:var(--ink);font-weight:700;font-size:17px;padding-top:6px;border-top:1px dashed var(--line)}
 .tot small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 fieldset{border:0;padding:0;margin:14px 0 0;display:grid;gap:10px}
 legend{font-weight:700;margin-bottom:6px}
@@ -228,6 +232,7 @@ const toNum = v => { const n = parseFloat(String(v).replace(',','.')); return is
 const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
 
 const KEY = 'csm-sepet-v1';
+const KDV = 0.01;
 let state = { cart: [], form: {}, cat: '', q: '' };
 function load(d){
   if (d && Array.isArray(d.cart)) state = Object.assign(state, d);
@@ -274,7 +279,8 @@ function renderCart(){
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
   const sum = state.cart.reduce((a,x)=>a+byId[x.id].p*x.q,0);
-  $('tot').innerHTML = n ? `<span>Tahmini tutar<small>Fiyatlar günlük değişebilir</small></span><span>${tl(sum)} ₺</span>` : '';
+  const kdv = Math.round(sum * KDV * 100) / 100;
+  $('tot').innerHTML = n ? `<div class="tr"><span>Ara toplam</span><span>${tl(sum)} ₺</span></div><div class="tr"><span>KDV (%1)</span><span>${tl(kdv)} ₺</span></div><div class="tr big"><span>Tahmini tutar<small>KDV dahil · Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir</small></span><span>${tl(sum + kdv)} ₺</span></div>` : '';
   const wa = $('wa');
   wa.setAttribute('aria-disabled', n ? 'false' : 'true');
   wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
