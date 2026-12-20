@@ -125,8 +125,6 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .xl .kol.sag{padding:0;background:#d9d9d9}
 .xl .kol.sag .kagit{flex:1;border-radius:0;min-height:0}
 .xl .kol.sol .secim{flex-direction:column;flex-wrap:nowrap}
-.xl #xlKasa{flex-direction:row;flex-wrap:wrap}
-.xl #xlKasa .kg{flex:1 1 150px}
 .xl .bakiye .bl{grid-template-columns:1fr}
 .xl .bakiye label span{white-space:normal}
 .xl .bakiye .bb{display:grid;gap:2px}
@@ -137,6 +135,19 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
 .sayfa td.b{font-weight:700}
 .sayfa td[data-not]{background:#fff3c4;position:relative}
+.sayfa td[data-karar]{background:#ffd9b3}
+.xl #xlKasa{display:grid;gap:10px}
+.xl #xlKasa .bb{display:grid;gap:2px}
+.xl #xlKasa .kg{display:grid;gap:2px;padding:8px 10px}
+.ks{display:grid;grid-template-columns:1fr 64px 34px 28px;gap:6px;align-items:center;padding:3px 4px;border-radius:8px}
+.ks .ka{font-weight:700;font-size:14px;line-height:1.2}
+.ks .ka small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.ks input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px;text-align:center;font-size:16px;font-weight:700}
+.ks input:focus{border-color:var(--g);outline:none}
+.ks .kb{font-size:12px;color:var(--mute)}
+.ks .oto{border:0;background:transparent;color:var(--g);font-size:17px;cursor:pointer;padding:0}
+.ks.oto,.ks.elle{background:color-mix(in srgb,#fff3c4 14%,transparent)}
+.ks.karar{background:color-mix(in srgb,#f0954a 22%,transparent);box-shadow:inset 3px 0 0 #f0954a}
 .bakiye{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
 .bakiye .bb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bakiye .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
@@ -239,9 +250,9 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
         </div>
         <div class="secim" id="xlSecim"></div>
         <p class="uyari" id="xlUyari" hidden></p>
-        <div class="bakiye" id="xlBakiye" hidden></div>
         <div class="secim" id="xlKasa" hidden></div>
-        <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Sarı hücreler müşteri 7 kilonun üstünde yazdığı için kasaya çevrildi (1 kasa = 12,5 kg). Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
+        <div class="bakiye" id="xlBakiye" hidden></div>
+        <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Sarı hücreler kasaya çevrildi, turuncular kasa kararınızı bekliyor; ikisi de soldaki “Kilo / kasa” listesinden değiştirilir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
       </section>
       <section class="kol sag" aria-label="Excel önizlemesi">
         <div class="kagit" id="xlKagit"><div class="sayfa" id="xlSayfa"></div></div>
@@ -254,7 +265,7 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 </div>
 
 <script src="../urunler.js?v=5"></script>
-<script src="excel.js?v=4"></script>
+<script src="excel.js?v=5"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -530,14 +541,14 @@ function xlOlustur(){
   const secili = new Set([...document.querySelectorAll('#xlSecim input:checked')].map(i => i.dataset.xno));
   const l = xlSiparisleri().filter(s => secili.has(s.no));
   const t = tarihD(xl.tarih);
-  xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {});
+  xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {}, kasaAyar());
   xlCiz();
 }
 function xlCiz(){
   const m = xl.model, sol = ExcelSablon.SUTUN;
   let h = `<table style="width:${sol.reduce((a, c) => a + GENIS[c], 0)}px"><caption>${esc(m.baslik.sol)}</caption><colgroup>${sol.map(c => `<col style="width:${GENIS[c]}px">`).join('')}</colgroup>`;
   for (let r = 2; r <= 45; r++){
-    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}"${v && v.not ? ` data-not="${esc(v.not)}" title="${esc(v.not)}"` : ''}>${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
+    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}"${v && v.not ? ` data-not="${esc(v.not)}" title="${esc(v.not)}"` : ''}${v && v.karar ? ' data-karar' : ''}>${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
   }
   h += '</table>';
   let g = `<table class="sg" style="width:${GENIS.G + GENIS.H + GENIS.I}px"><caption>${esc(m.baslik.sag)}</caption><colgroup><col style="width:${GENIS.G}px"><col style="width:${GENIS.H}px"><col style="width:${GENIS.I}px"></colgroup>`;
@@ -549,17 +560,51 @@ function xlCiz(){
   $('xlSayfa').innerHTML = h + g;
   requestAnimationFrame(xlSigdir);
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
-  const kasalar = Object.entries(m.sol).filter(([, v]) => v.not);
-  $('xlKasa').hidden = !kasalar.length;
-  const grup = new Map();
-  kasalar.forEach(([ref, v]) => { const f = xlFirma(m, ref) || 'FİRMA ADI YOK'; if (!grup.has(f)) grup.set(f, []); grup.get(f).push(v); });
-  $('xlKasa').innerHTML = '<b style="width:100%">Kasaya çevrilenler</b>' + [...grup].map(([f, l]) => `<div class="kg"><div class="kf">${esc(f)}</div><ul>${l.map(v => `<li><b>${esc(v.yazi)}</b> <span>← ${esc(v.not.replace('müşteri ', ''))}</span></li>`).join('')}</ul></div>`).join('');
+  if (!xl.listeKoru) kasaListeCiz(m);
   const bak = Object.entries(m.sol).filter(([, v]) => v.bakiye);
   $('xlBakiye').hidden = !bak.length;
   $('xlBakiye').innerHTML = `<div class="bb"><b>Bakiyeler</b><span class="meta">Excel'de firmanın altındaki kalın satıra yazılır. Boş bırakılan satır boş kalır.</span></div><div class="bl">` + bak.map(([ref, v]) => { const d = bakiyeOku(v.bakiye); if (d) xlHucre(ref).textContent = d; return `<label><span title="${esc(v.bakiye)}">${esc(v.bakiye)}</span><input inputmode="decimal" data-bref="${ref}" data-bfirma="${esc(v.bakiye)}" value="${esc(d)}" placeholder="₺" aria-label="${esc(v.bakiye)} bakiyesi" autocomplete="off"></label>`; }).join('') + '</div>';
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
+// Kilo / kasa: her firmanın kilo ile istenen ürünleri ve kasaya çevrilebilen otları. Kutu boşsa kilo (otlarda adet) yazılır,
+// sayı yazılırsa o kadar kasa. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
+const KKEY = 'csm-kasa-v1';
+const kasaTum = () => { try { return JSON.parse(oku(KKEY) || '{}') || {}; } catch(e){ return {}; } };
+function kasaAyar(){ const t = kasaTum(), on = xl.tarih + '|', a = {}; Object.keys(t).forEach(k => { if (k.startsWith(on)) a[k.slice(on.length)] = t[k]; }); return a; }
+function kasaYaz(anahtar, deger){
+  const t = kasaTum(), k = xl.tarih + '|' + anahtar;
+  if (deger === undefined) delete t[k]; else t[k] = deger;
+  const sinir = isoT(new Date(Date.now() - 30 * 864e5));
+  Object.keys(t).forEach(x => { if (x.slice(0, 10) < sinir) delete t[x]; });
+  yaz(KKEY, JSON.stringify(t));
+}
+function kasaSatir(a){
+  const durum = a.karar ? 'karar' : a.elle ? 'elle' : a.kasa > 0 ? 'oto' : '';
+  const ipucu = a.karar ? 'kasayı siz belirleyin' : a.elle ? (a.oneri > 0 ? `öneri ${a.oneri} kasa` : 'elle') : a.kasa > 0 ? 'otomatik' : '';
+  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}</small></span><input inputmode="numeric" data-kasa="${esc(a.anahtar)}" value="${a.kasa > 0 ? a.kasa : ''}" placeholder="${/adet$/.test(a.musteri) ? 'adet' : 'kg'}" aria-label="${esc(a.ad)} kasa sayısı" autocomplete="off"><span class="kb">kasa</span>${a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>'}</div>`;
+}
+function kasaListeCiz(m){
+  const fl = (m.ayarlar || []).filter(f => f.liste.length);
+  $('xlKasa').hidden = !fl.length;
+  const sira = a => a.karar ? 0 : a.kasa > 0 ? 1 : 2;
+  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Kutu boşsa kilo yazılır (otlarda adet). Sayı yazarsanız o kadar kasa yazılır. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
+    + fl.map(f => `<div class="kg"><div class="kf">${esc(f.firma)}</div>${f.liste.slice().sort((x, y) => sira(x) - sira(y)).map(kasaSatir).join('')}</div>`).join('');
+}
+$('xlKasa').addEventListener('change', e => {
+  const i = e.target.closest('[data-kasa]'); if (!i) return;
+  const v = i.value.trim() === '' ? 0 : Math.max(0, Math.round(sayi(i.value)));
+  kasaYaz(i.dataset.kasa, v);
+  // Listeyi yeniden çizmeden sayfayı güncelle: hemen ardından tıklanan kutu kaybolmasın.
+  xl.listeKoru = true; xlOlustur(); xl.listeKoru = false;
+  const a = xl.model.ayarlar.flatMap(f => f.liste).find(x => x.anahtar === i.dataset.kasa);
+  if (a){ const yeni = document.createElement('div'); yeni.innerHTML = kasaSatir(a); const satir = i.closest('.ks'), y = yeni.firstChild;
+    satir.className = y.className; satir.querySelector('.ka').innerHTML = y.querySelector('.ka').innerHTML; satir.querySelector('.oto').replaceWith(y.querySelector('.oto'));
+    if (document.activeElement !== i) i.value = a.kasa > 0 ? a.kasa : ''; }
+});
+$('xlKasa').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-kasa]')) { e.preventDefault(); e.target.blur(); } });
+$('xlKasa').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
+$('xlKasa').addEventListener('click', e => { const b = e.target.closest('[data-oto]'); if (!b) return; kasaYaz(b.dataset.oto, undefined); xlOlustur(); });
 // Önizleme sayfası sağdaki alana sığmıyorsa küçültülür; Excel dosyası etkilenmez.
 function xlSigdir(){
   const k = $('xlKagit'), p = $('xlSayfa'); if (!k || !p.firstChild || !k.clientWidth) return;

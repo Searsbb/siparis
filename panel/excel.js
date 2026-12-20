@@ -7,7 +7,7 @@
   // Sağ sayfadaki toplam listesinin sırası (dükkânın son bir aylık dosyalarından çıkarıldı).
   const SIRA = ['Domates', 'Pembe Domates', 'Salkım Domates', 'Domates II', 'Kokteyl', 'Aysberk', 'Kıvırcık', 'Kır Kıvırcık', 'Semizotu', 'Radika',
     'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kırık Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'Fesleğen', 'K.Bahar', 'Brokoli', 'Kişniş',
-    'Enginar', 'T.Soğan', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
+    'Enginar', 'T.Soğan', 'Roka#kasa', 'Maydanoz#kasa', 'Dereotu#kasa', 'Tere#kasa', 'Kuzu Kulak#kasa', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
     'Portakal', 'Portakal II', 'Greyfurt', 'Avakado', 'Nar', 'Mandalina', 'Çilek', 'Karpuz', 'Kavun', 'Ananas', 'Siyah Üzüm', 'Kardinal', 'Kara Dut',
     'Ekşi Elma', 'Elma', 'İstiridye Mantar', 'Mantar', 'Hıyar', 'Fasulye', 'Dolma', 'Kabak', 'Kıl Biber', 'Çarliston', 'Patlıcan', 'Köy', 'Kır Biber'];
   const OT_TOPLAM_SIRA = ['Maydanoz', 'Dereotu', 'Nane', 'Roka', 'Reyhan', 'Tere', 'Kuzu Kulak'];
@@ -23,6 +23,11 @@
 
   // Kasa ile gelen ürünler: 7 kilonun üstündeki siparişler kasaya çevrilir (1 kasa = 12,5 kg: 10→1, 15→1, 25→2, 30→2, 40→3 kasa).
   const KASA_ESIK = 7, KASA_KG = 12.5;
+  // Bu ürünler kendiliğinden kasaya çevrilmez: kilosu yazılır, kasa sayısını dükkân panelden belirler.
+  const ELLE_KASA = new Set(['Çilek', 'Patates', 'Kumpir', 'Soğan', 'Kır Soğan']);
+  // Otlar: 20 adet (demet) 1 kasadır. Tam kasalar kasa olarak, artanı adet olarak yazılır.
+  const OT_KASA = { R: 20, Ku: 20, T: 20, D: 20, M: 20 };
+  const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function kasaya(x, kasaKg) {
     if (!kasaKg || x.q <= KASA_ESIK) return x;
     return { tur: 'adet', ad: x.ad, q: Math.max(1, Math.round(x.q / kasaKg)), kg: x.q };
@@ -70,7 +75,9 @@
   }
 
   // Siparişleri firmaya göre birleştirir (aynı gün aynı firmadan gelen siparişler tek blok olur).
-  function firmalar(siparisler, adlar) {
+  // ayar: panelde elle seçilen kasa sayıları, "FİRMA|Ürün" (otlar için "FİRMA|ot:R") -> kasa sayısı (0 = kilo/adet kalsın).
+  function firmalar(siparisler, adlar, ayar) {
+    ayar = ayar || {};
     const liste = [];
     siparisler.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))).forEach(s => {
       const ad = (s.firma || '').trim() || 'FİRMA ADI YOK';
@@ -86,11 +93,31 @@
       });
     });
     liste.forEach(f => {
-      f.kalemler = f.kalemler.map(k => k.tur === 'kg' && k.kasaKg ? kasaya(k, k.kasaKg) : k);
+      f.ayarlar = []; // panelde gösterilen kilo/kasa satırları
+      f.kalemler = f.kalemler.map(k => {
+        if (k.tur !== 'kg') return k;
+        const anahtar = f.anahtar + '|' + k.ad, elle = var_(ayar, anahtar);
+        const sor = ELLE_KASA.has(k.ad) || !k.kasaKg;
+        const oneri = sor ? 0 : (kasaya(k, k.kasaKg).tur === 'adet' ? kasaya(k, k.kasaKg).q : 0);
+        const kasa = elle ? ayar[anahtar] : oneri;
+        const karar = sor && k.q > KASA_ESIK && !elle; // kasa sayısına dükkân karar verecek
+        f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' kg', oneri, kasa, elle, karar });
+        return kasa > 0 ? { tur: 'adet', ad: k.ad, q: kasa, kg: k.q } : { ...k, karar };
+      });
+      Object.keys(f.otlar).forEach(kod => {
+        const her = OT_KASA[kod], q = f.otlar[kod];
+        if (!her || !(q > 0)) return;
+        const anahtar = f.anahtar + '|ot:' + kod, elle = var_(ayar, anahtar);
+        const oneri = Math.floor(q / her), kasa = elle ? ayar[anahtar] : oneri;
+        f.ayarlar.push({ anahtar, ad: OTLAR[kod], musteri: yaziSayi(q) + ' adet', oneri, kasa, elle, karar: false });
+        if (kasa > 0) { f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q }); f.otlar[kod] = Math.max(0, q - kasa * her); }
+      });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
-      f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k), not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : '' }));
+      f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
+        not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : k.ot ? `müşteri ${yaziSayi(k.otAdet)} adet yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
+        karar: !!k.karar }));
       const kod = otKodu(f.otlar);
       if (kod) f.satirlar.push({ yazi: kod, not: '' });
     });
@@ -98,12 +125,12 @@
   }
 
   // Sağ sayfadaki ürün toplamları
-  function toplamlar(siparisler, adlar) {
+  function toplamlar(siparisler, adlar, ayar) {
     const t = {};
     const ekle = (ad, tur, q) => { const k = OZET_AD[ad] || ad; (t[k] = t[k] || { U: [], K: [], A: [], P: [], B: [], O: [] })[tur].push(q); };
     // Aynı firmanın aynı gün verdiği siparişler toplanmış haliyle sayılır (dükkânın listesinde her firma bir kez geçer).
-    firmalar(siparisler, adlar).forEach(f => {
-      f.kalemler.forEach(x => ekle(x.ad, { adet: 'U', kg: 'K', adt: 'A', pk: 'P', bag: 'B' }[x.tur], x.q));
+    firmalar(siparisler, adlar, ayar).forEach(f => {
+      f.kalemler.forEach(x => ekle(x.ot ? x.ad + '#kasa' : x.ad, { adet: 'U', kg: 'K', adt: 'A', pk: 'P', bag: 'B' }[x.tur], x.q));
       Object.entries(f.otlar).forEach(([kod, q]) => { if (q > 0) ekle(OTLAR[kod] || kod, 'O', q); });
     });
     const sira = ad => { const i = SIRA.indexOf(ad); if (i > -1) return i; const j = OT_TOPLAM_SIRA.indexOf(ad); return j > -1 ? 1000 + j : 900; };
@@ -128,7 +155,7 @@
           deger = U ? `${yaziSayi(U)} + ( ${parca.join('+')} )` : `( ${parca.join('+')} )`;
         }
       }
-      return { ad, deger };
+      return { ad: ad.replace('#kasa', ''), deger };
     });
   }
 
@@ -147,25 +174,26 @@
   }
 
   // Sayfa modeli: sol sayfa hücreleri ve sağ sayfa satırları. Önizleme bu modeli gösterir ve düzenler.
-  function model(siparisler, gun, tarih, adlar) {
-    const fl = firmalar(siparisler, adlar);
+  function model(siparisler, gun, tarih, adlar, ayar) {
+    const fl = firmalar(siparisler, adlar, ayar);
     const sol = {}; // "A5" -> {yazi, kalin}
     let s = 0, r = ILK, tasan = [];
-    const koy = (yazi, kalin, not) => {
+    const koy = (yazi, kalin, not, karar) => {
       if (r > SON) { s++; r = ILK; }
       if (s >= SUTUN.length) { tasan.push(yazi); return; }
-      sol[SUTUN[s] + r] = not ? { yazi, kalin, not } : { yazi, kalin }; r++;
+      const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true;
+      sol[SUTUN[s] + r] = h; r++;
     };
     fl.forEach((f, i) => {
       if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
       if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
       koy(f.ad, true);
-      f.satirlar.forEach(y => koy(y.yazi, false, y.not));
+      f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar));
       koy('', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
       if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
     });
-    const sag = toplamlar(siparisler, adlar).slice(0, SON - ILK + 1);
-    return { baslik: tarihBaslik(tarih, gun), sol, sag, firmaSayisi: fl.length, tasan };
+    const sag = toplamlar(siparisler, adlar, ayar).slice(0, SON - ILK + 1);
+    return { baslik: tarihBaslik(tarih, gun), sol, sag, firmaSayisi: fl.length, tasan, ayarlar: fl.map(f => ({ firma: f.ad, liste: f.ayarlar })) };
   }
 
   const xmlKac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
