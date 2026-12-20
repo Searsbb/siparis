@@ -164,6 +164,9 @@ dialog.uk{width:min(620px,100vw - 16px)}
 @media (min-width:900px){dialog.uk{height:auto;max-height:calc(100dvh - 24px)}}
 .ukl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .ukl span{flex:1;min-width:0}
+.ukf{width:40px;height:40px;border-radius:8px;background:#fff;object-fit:contain;flex:none;display:grid;place-items:center}
+.ukl .ukf.bos{flex:none;background:var(--bg);font-size:18px}
+.ukl .ukd{display:block;font-size:12px}
 .ukl small{color:var(--mute)}
 .bakiye{background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
 .bakiye .bb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -230,7 +233,7 @@ dialog.uk{width:min(620px,100vw - 16px)}
   <form id="ukForm" method="dialog" novalidate>
     <div class="eb"><h2 id="ukBaslik">Ürünler</h2><button type="button" class="btn sade" id="ukKapat" aria-label="Kapat">✕</button></div>
     <div class="ic">
-      <p class="meta" style="margin:0">Buradan eklediğiniz ürün sipariş sayfasında hemen görünür ve müşteriler sepete ekleyebilir. Fotoğrafı yoksa yerinde kategorisinin simgesi durur.</p>
+      <p class="meta" style="margin:0">Buradan eklediğiniz ürün sipariş sayfasında hemen görünür. Beyaz arka planlı fotoğrafı hazırlanıp ana siteye (ciceksebzemeyve.com) de eklenir; bu genellikle 1 saat içinde olur, o zamana kadar yerinde kategorisinin simgesi durur.</p>
       <label class="f">Ürün adı<input class="t" id="ukAd" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane"></label>
       <div class="f"><span style="font-weight:600;font-size:14px">Kategori</span><div class="satir" id="ukKat"><button type="button" class="chip" data-k="s" aria-pressed="true">🍅 Sebzeler</button><button type="button" class="chip" data-k="o" aria-pressed="false">🌿 Otlar</button><button type="button" class="chip" data-k="m" aria-pressed="false">🍋 Meyveler</button></div></div>
       <div class="f"><span style="font-weight:600;font-size:14px">Birim</span><div class="satir" id="ukBirim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button></div></div>
@@ -457,8 +460,26 @@ $('yeniUrun').addEventListener('click', e => {
 const KAT_AD = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
 let uk = { k: 's', u: 'kg' };
 function ukBoya(){ document.querySelectorAll('#ukKat [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === uk.k))); document.querySelectorAll('#ukBirim [data-u]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === uk.u))); }
-function ukListeCiz(){
-  $('ukListe').innerHTML = '<b>Eklediğiniz ürünler (' + ekListe.length + ')</b>' + (ekListe.length ? ekListe.map(([c, n, p, u, id]) => `<div class="ukl"><span>${esc(n)} <small>· ${KAT_AD[c] || ''} · ${esc(u)}${p ? ' · ' + tl(p) + ' ₺' : ' · fiyat yok'}</small></span><button type="button" class="sil" data-usil="${esc(id)}">Kaldır</button></div>`).join('') : '<div class="meta">Henüz eklenmiş ürün yok.</div>');
+// Fotoğraf ve ana site kaydı otomatik görevle hazırlanır; hazır olup olmadığı ana siteden aynı adlı ürüne bakılarak anlaşılır.
+const WP_API = 'https://public-api.wordpress.com/wp/v2/sites/236159723/posts';
+const siteFoto = {};
+const htmlCoz = t => { const a = document.createElement('textarea'); a.innerHTML = t; return a.value; };
+const adAnah = t => trN(String(t)).replace(/\s+/g, ' ').trim();
+async function siteDurumAra(){
+  const eksik = ekListe.filter(r => !siteFoto[adAnah(r[1])]);
+  let degisti = false;
+  for (const r of eksik.slice(0, 15)){
+    try {
+      const l = await (await fetch(`${WP_API}?search=${encodeURIComponent(r[1])}&per_page=10&_fields=title,jetpack_featured_media_url`)).json();
+      const p = Array.isArray(l) && l.find(p => p.jetpack_featured_media_url && adAnah(htmlCoz(p.title.rendered)) === adAnah(r[1]));
+      if (p){ siteFoto[adAnah(r[1])] = p.jetpack_featured_media_url; degisti = true; }
+    } catch(e){}
+  }
+  if (degisti && $('uk').open) ukListeCiz(true);
+}
+function ukListeCiz(araBitti){
+  $('ukListe').innerHTML = '<b>Eklediğiniz ürünler (' + ekListe.length + ')</b>' + (ekListe.length ? ekListe.map(([c, n, p, u, id]) => { const f = siteFoto[adAnah(n)]; return `<div class="ukl">${f ? `<img class="ukf" src="${esc(f)}?w=96" alt="" width="40" height="40">` : '<span class="ukf bos" aria-hidden="true">⏳</span>'}<span>${esc(n)} <small>· ${KAT_AD[c] || ''} · ${esc(u)}${p ? ' · ' + tl(p) + ' ₺' : ' · fiyat yok'}</small><small class="ukd">${f ? '✓ Fotoğrafı ve ana sitedeki kaydı hazır' : 'Fotoğrafı ve ana site kaydı hazırlanıyor (genellikle 1 saat içinde)'}</small></span><button type="button" class="sil" data-usil="${esc(id)}">Kaldır</button></div>`; }).join('') : '<div class="meta">Henüz eklenmiş ürün yok.</div>');
+  if (!araBitti) siteDurumAra();
 }
 function ukAc(ad, ornekMiktar){
   const a = String(ad || '').trim();

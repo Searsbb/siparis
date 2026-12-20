@@ -214,6 +214,9 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 fieldset{border:0;padding:0;margin:14px 0 0;display:grid;gap:10px}
 legend{font-weight:700;margin-bottom:6px}
 .f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.zorunlu{color:var(--r)}
+.firma-hata{margin:-4px 0 0;color:var(--r);font-weight:700;font-size:14px}
+.f input.hatali{border:2px solid var(--r);background:color-mix(in srgb,var(--r) 8%,var(--card))}
 .f input,.f textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink)}
 .gunler{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gunler button{min-height:48px;border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:12px;font-size:16px;font-weight:700}
@@ -253,7 +256,8 @@ legend{font-weight:700;margin-bottom:6px}
     <div class="tot" id="tot"></div>
     <fieldset>
       <legend>Sipariş bilgileri</legend>
-      <label class="f">Firma adı<input id="firma" autocomplete="organization"></label>
+      <label class="f"><span>Firma adı <b class="zorunlu" aria-hidden="true">*</b></span><input id="firma" autocomplete="organization" required aria-required="true" aria-describedby="firmaHata"></label>
+      <p class="firma-hata" id="firmaHata" role="alert" hidden>Lütfen firma adınızı giriniz.</p>
       <label class="f">Adres<textarea id="adres" rows="2" autocomplete="street-address"></textarea></label>
       <label class="f">Vergi dairesi ve numarası<input id="vergi"></label>
       <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü</span>
@@ -292,8 +296,8 @@ function ekUygula(liste){
     const x = { id: String(r[4]), c: ['s','o','m'].includes(r[0]) ? r[0] : 's', n: String(r[1]), p: typeof r[2] === 'number' && r[2] > 0 ? r[2] : null, u: String(r[3] || 'kg'), img: '', ek: true };
     P.push(x); byId[x.id] = x;
   });
+  fotoUygula();
 }
-try { ekUygula(JSON.parse(localStorage.getItem(EKEY) || '[]')); } catch(e){}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -306,6 +310,27 @@ const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
 const KEY = 'csm-sepet-v1';
 const KDV = 0.01;
 let state = { cart: [], form: {}, cat: '', q: '' };
+// Ek ürünlerin fotoğrafı ana sitedeki (ciceksebzemeyve.com) aynı adlı üründen gelir; fotoğraf orada hazırlanır.
+const FOTOKEY = 'csm-foto-v1';
+const WP_API = 'https://public-api.wordpress.com/wp/v2/sites/236159723/posts';
+let fotolar = {}; try { fotolar = JSON.parse(localStorage.getItem(FOTOKEY) || '{}') || {}; } catch(e){}
+const adAnahtar = s => norm(String(s)).replace(/\s+/g, ' ').trim();
+function fotoUygula(){ P.forEach(x => { if (x.ek){ const u = fotolar[adAnahtar(x.n)]; x.img = u ? u + '?w=360' : ''; } }); }
+const htmlCoz = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+async function fotoAra(){
+  const eksik = P.filter(x => x.ek && !fotolar[adAnahtar(x.n)]);
+  let degisti = false;
+  for (const x of eksik.slice(0, 10)){
+    try {
+      const l = await (await fetch(`${WP_API}?search=${encodeURIComponent(x.n)}&per_page=10&_fields=title,jetpack_featured_media_url`)).json();
+      const p = Array.isArray(l) && l.find(p => p.jetpack_featured_media_url && adAnahtar(htmlCoz(p.title.rendered)) === adAnahtar(x.n));
+      if (p){ fotolar[adAnahtar(x.n)] = p.jetpack_featured_media_url; degisti = true; }
+    } catch(e){}
+  }
+  if (degisti){ try { localStorage.setItem(FOTOKEY, JSON.stringify(fotolar)); } catch(e){} fotoUygula(); renderList(); renderCart(); }
+}
+try { ekUygula(JSON.parse(localStorage.getItem(EKEY) || '[]')); } catch(e){}
+
 // Müşterinin kendi yazdığı ürünler: sepette {id:'x…', q, ad, u} olarak durur, katalogdaki gibi görünür.
 const BIRIMLER = ['kg','adet','paket','kasa','demet'];
 function ozelKaydet(x){ if (!byId[x.id]) byId[x.id] = { id: x.id, c: 'x', n: x.ad, p: null, u: x.u, img: '', ozel: true }; return byId[x.id]; }
@@ -427,7 +452,18 @@ function siparisKaydet(){
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + byId[x.id].u })), tutar: Math.round(sum*(1+KDV)*100)/100 };
   try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
 }
-$('wa').addEventListener('click', () => { if (state.cart.length) { saveFirma(); siparisKaydet(); } });
+// Firma adı zorunlu: yazılmadan WhatsApp açılmaz, alan kırmızı olur ve oraya gidilir.
+function firmaHata(goster){ $('firmaHata').hidden = !goster; $('firma').classList.toggle('hatali', goster); $('firma').setAttribute('aria-invalid', String(goster)); }
+$('wa').addEventListener('click', e => {
+  if (!state.cart.length) return;
+  if (!(state.form.firma || '').trim()){
+    e.preventDefault(); firmaHata(true);
+    $('firma').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('firma').focus({ preventScroll: true });
+    return;
+  }
+  saveFirma(); siparisKaydet();
+});
+$('firma').addEventListener('input', () => { if ($('firma').value.trim()) firmaHata(false); });
 const bugun = () => { const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[new Date().getDay()] || ''; }
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
@@ -522,14 +558,16 @@ function start(d){
   renderList(); renderCart();
 }
 // Güncel ek ürün listesini al; değiştiyse listeyi yeniden çiz, artık olmayan ürünleri sepetten çıkar.
-fetch(KAYIT_URL + '?urunler=1').then(r => r.json()).then(v => {
+if (typeof fetch === 'function') fetch(KAYIT_URL + '?urunler=1').then(r => r.json()).then(v => {
   if (!v || !v.ok || !Array.isArray(v.urunler)) return;
   const yeni = JSON.stringify(v.urunler);
-  if (yeni === (localStorage.getItem(EKEY) || '[]')) return;
-  try { localStorage.setItem(EKEY, yeni); } catch(e){}
-  ekUygula(v.urunler);
-  const once = state.cart.length; state.cart = state.cart.filter(x => byId[x.id]); if (state.cart.length !== once) save();
-  renderList(); renderCart();
+  if (yeni !== (localStorage.getItem(EKEY) || '[]')){
+    try { localStorage.setItem(EKEY, yeni); } catch(e){}
+    ekUygula(v.urunler);
+    const once = state.cart.length; state.cart = state.cart.filter(x => byId[x.id]); if (state.cart.length !== once) save();
+    renderList(); renderCart();
+  }
+  fotoAra();
 }).catch(() => {});
 window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
