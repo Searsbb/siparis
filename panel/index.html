@@ -69,7 +69,7 @@ ul.urun li span:last-child{font-weight:700;white-space:nowrap}
 select.durum{border:2px solid var(--g);background:var(--card);border-radius:10px;min-height:40px;padding:0 10px;font-weight:700;color:var(--g)}
 .sil{border:0;background:transparent;color:var(--r);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
 .sil.emin{background:var(--r);color:#fff;border-radius:10px;padding:0 12px}
-.mv{display:grid;grid-template-columns:1fr 84px 52px auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.mv{display:grid;grid-template-columns:1fr 84px 92px auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
 .mv input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px;text-align:center;font-size:16px;width:100%}
 .mv .bi{color:var(--mute);font-size:13px}
 .mv.deg{background:var(--gsoft)}
@@ -105,13 +105,17 @@ dialog.ed::backdrop{background:rgba(0,0,0,.45)}
 .ed input.t{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
 .ed .mevcut{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}
 .ed .mevcut b{display:block;margin-bottom:4px}
-.ul{display:grid;gap:4px;max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.ul{display:grid;gap:4px;align-content:start;max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .ur{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}
 .ur.sec{background:var(--gsoft)}
 .ur .ad{font-size:15px}
 .ur .ad small{display:block;color:var(--mute);font-size:12px}
 .ur input{width:76px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px;text-align:center;font-size:16px}
 .ur .bi{width:38px;color:var(--mute);font-size:13px}
+select.bs{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 6px;font-size:15px;font-weight:600;width:100%;min-height:40px;cursor:pointer}
+select.bs:focus{border-color:var(--g);outline:none}
+.ur select.bs{width:92px}
+.mv.deg select.bs,.ur.sec select.bs{border-color:var(--g)}
 .serbest{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:end}
 @media(max-width:600px){.serbest{grid-template-columns:1fr 90px}.serbest .btn{grid-column:1/-1}}
 dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
@@ -295,7 +299,7 @@ dialog.uk{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=5"></script>
-<script src="excel.js?v=6"></script>
+<script src="excel.js?v=7"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -545,9 +549,13 @@ const KDV = 0.01;
 const sayi = t => { const m = String(t).replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; };
 const birimAl = t => { const m = String(t).trim().match(/[\d.,]+\s*(.*)$/); return m ? m[1].trim() : ''; };
 const fmtMik = (q, u) => (Math.round(q * 100) / 100).toLocaleString('tr-TR') + (u ? ' ' + u : '');
+// Birim her satırda değiştirilebilir. Fiyat yalnızca ürünün kendi birimindeyse hesaba katılır (kasa fiyatı bilinmez).
+const BIRIM_SEC = ['kg', 'kasa', 'adet', 'paket', 'demet'];
+const birimSec = (deger, nitelik, ad) => `<select class="bs" ${nitelik} aria-label="${esc(ad)} birimi">${[...new Set([...BIRIM_SEC, deger].filter(Boolean))].map(b => `<option${b === deger ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+const secBirim = i => ed.secimBirim[i] || KAT[i].u;
 function tutarHesap(liste){
   let t = 0, bilinmeyen = 0;
-  liste.forEach(x => { const k = KAT.find(p => p.n === x.ad); if (k && k.p != null) t += k.p * sayi(x.miktar); else bilinmeyen++; });
+  liste.forEach(x => { const k = KAT.find(p => p.n === x.ad); if (k && k.p != null && birimAl(x.miktar) === k.u) t += k.p * sayi(x.miktar); else bilinmeyen++; });
   return { tutar: Math.round(t * (1 + KDV) * 100) / 100, bilinmeyen };
 }
 let ed = { mod: 'yeni', no: null, mevcut: [], secim: {}, serbest: [], tarih: '' };
@@ -555,13 +563,14 @@ const trN = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u
 function edListe(){
   const q = trN($('eAra').value.trim());
   const g = KAT.map((p, i) => ({ p, i })).filter(({ p }) => !q || trN(p.n).split(/[\s()]+/).some(w => w.startsWith(q)) || trN(p.n).includes(q));
-  $('eListe').innerHTML = g.map(({ p, i }) => `<div class="ur${ed.secim[i] ? ' sec' : ''}"><span class="ad">${esc(p.n)}<small>${p.p == null ? 'Fiyat girilmemiş' : tl(p.p) + ' ₺ / ' + esc(p.u)}</small></span><input inputmode="decimal" data-i="${i}" value="${ed.secim[i] ? String(ed.secim[i]).replace('.', ',') : ''}" placeholder="0" aria-label="${esc(p.n)} miktarı"><span class="bi">${esc(p.u)}</span></div>`).join('') || '<p class="meta" style="margin:6px">Ürün bulunamadı.</p>';
+  $('eListe').innerHTML = g.map(({ p, i }) => `<div class="ur${ed.secim[i] ? ' sec' : ''}"><span class="ad">${esc(p.n)}<small>${p.p == null ? 'Fiyat girilmemiş' : tl(p.p) + ' ₺ / ' + esc(p.u)}</small></span><input inputmode="decimal" data-i="${i}" value="${ed.secim[i] ? String(ed.secim[i]).replace('.', ',') : ''}" placeholder="0" aria-label="${esc(p.n)} miktarı">${birimSec(secBirim(i), `data-ib="${i}"`, p.n)}</div>`).join('') || '<p class="meta" style="margin:6px">Ürün bulunamadı.</p>';
 }
+const mvFark = x => x.q !== x.ilk || x.birim !== x.ilkBirim;
 function edMevcutCiz(){
-  $('edMevcut').innerHTML = ed.mevcut.map((x, k) => `<div class="mv${x.q !== x.ilk ? ' deg' : ''}"><span>${esc(x.ad)}${x.q !== x.ilk ? ` <small class="meta">(önce ${esc(fmtMik(x.ilk, x.birim))})</small>` : ''}</span><input inputmode="decimal" data-mk="${k}" value="${String(x.q).replace('.', ',')}" aria-label="${esc(x.ad)} miktarı"><span class="bi">${esc(x.birim)}</span><button type="button" class="sil" data-mcikar="${k}">Çıkar</button></div>`).join('');
+  $('edMevcut').innerHTML = ed.mevcut.map((x, k) => `<div class="mv${mvFark(x) ? ' deg' : ''}"><span>${esc(x.ad)}${mvFark(x) ? ` <small class="meta">(önce ${esc(fmtMik(x.ilk, x.ilkBirim))})</small>` : ''}</span><input inputmode="decimal" data-mk="${k}" value="${String(x.q).replace('.', ',')}" aria-label="${esc(x.ad)} miktarı">${birimSec(x.birim, `data-mb="${k}"`, x.ad)}<button type="button" class="sil" data-mcikar="${k}">Çıkar</button></div>`).join('');
 }
 function edYeniListe(){
-  const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, KAT[i].u) })).concat(ed.serbest);
+  const yeni = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => ({ ad: KAT[i].n, miktar: fmtMik(q, secBirim(i)) })).concat(ed.serbest);
   const birlesik = ed.mevcut.filter(x => x.q > 0).map(x => ({ ad: x.ad, miktar: fmtMik(x.q, x.birim) }));
   yeni.forEach(y => {
     const v = birlesik.find(x => x.ad === y.ad && birimAl(x.miktar) === birimAl(y.miktar));
@@ -571,7 +580,7 @@ function edYeniListe(){
 }
 function edSecilenCiz(){
   const et = ed.mod === 'yeni' ? '' : ' <small class="etiket">yeni</small>';
-  $('edSecilen').innerHTML = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => `<div class="mv"><span>${esc(KAT[i].n)}${et}</span><input inputmode="decimal" data-sk="${i}" value="${String(q).replace('.', ',')}" aria-label="${esc(KAT[i].n)} miktarı"><span class="bi">${esc(KAT[i].u)}</span><button type="button" class="sil" data-skal="${i}">Çıkar</button></div>`).join('')
+  $('edSecilen').innerHTML = Object.entries(ed.secim).filter(([, q]) => q > 0).map(([i, q]) => `<div class="mv"><span>${esc(KAT[i].n)}${et}</span><input inputmode="decimal" data-sk="${i}" value="${String(q).replace('.', ',')}" aria-label="${esc(KAT[i].n)} miktarı">${birimSec(secBirim(i), `data-sb="${i}"`, KAT[i].n)}<button type="button" class="sil" data-skal="${i}">Çıkar</button></div>`).join('')
     + ed.serbest.map((x, k) => `<div class="mv"><span>${esc(x.ad)}${et} <small class="meta">listede yok</small></span><input class="genis" data-sf="${k}" value="${esc(x.miktar)}" aria-label="${esc(x.ad)} miktarı"><span class="bi"></span><button type="button" class="sil" data-serbest="${k}">Çıkar</button></div>`).join('');
 }
 function edTutarYaz(){
@@ -586,11 +595,11 @@ function edGunCiz(){
   $('eGun').innerHTML = secenek.map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === ed.tarih}">${esc(tarihUzun(t))}</button>`).join('');
 }
 function edAc(mod, s){
-  ed = { mod, no: s ? s.no : null, secim: {}, serbest: [],
-    mevcut: s ? s.urunler.map(x => { const q = sayi(x.miktar); return { ad: x.ad, q, ilk: q, birim: birimAl(x.miktar) }; }) : [],
+  ed = { mod, no: s ? s.no : null, secim: {}, secimBirim: {}, serbest: [],
+    mevcut: s ? s.urunler.map(x => { const q = sayi(x.miktar), b = birimAl(x.miktar); return { ad: x.ad, q, ilk: q, birim: b, ilkBirim: b }; }) : [],
     tarih: s ? teslim(s) : (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : siradakiTeslimler(1)[0]) };
   $('edBaslik').textContent = mod === 'yeni' ? 'Sipariş ekle' : `${s.firma || 'Sipariş'} – düzenle`;
-  $('eFirma').value = s ? s.firma : ''; $('eAdres').value = s ? s.adres : ''; $('eVergi').value = s ? s.vergi : '';
+  $('eFirma').value = (s && s.firma) || ''; $('eAdres').value = (s && s.adres) || ''; $('eVergi').value = (s && s.vergi) || '';
   ['eAra','sAd','sMik'].forEach(k => $(k).value = '');
   $('edIpucu').textContent = mod === 'yeni' ? 'Sağdan seçtikleriniz buraya gelir' : 'Miktarı değiştirin ya da çıkarın';
   $('edKaydet').disabled = false; $('edKaydet').textContent = 'Kaydet';
@@ -601,11 +610,16 @@ function edAc(mod, s){
 $('edMevcut').addEventListener('input', e => {
   const k = e.target.dataset.mk; if (k == null) return;
   const x = ed.mevcut[k], satir = e.target.closest('.mv'); x.q = sayi(e.target.value);
-  const fark = x.q !== x.ilk; satir.classList.toggle('deg', fark);
-  let n = satir.querySelector('span small'); if (fark && !n){ n = document.createElement('small'); n.className = 'meta'; satir.querySelector('span').append(' ', n); }
-  if (n) n.textContent = fark ? `(önce ${fmtMik(x.ilk, x.birim)})` : '';
-  edTutarYaz();
+  mvIsaret(satir, x); edTutarYaz();
 });
+function mvIsaret(satir, x){
+  const fark = mvFark(x); satir.classList.toggle('deg', fark);
+  let n = satir.querySelector('span small'); if (fark && !n){ n = document.createElement('small'); n.className = 'meta'; satir.querySelector('span').append(' ', n); }
+  if (n) n.textContent = fark ? `(önce ${fmtMik(x.ilk, x.ilkBirim)})` : '';
+}
+$('edMevcut').addEventListener('change', e => { const k = e.target.dataset.mb; if (k == null) return; const x = ed.mevcut[k]; x.birim = e.target.value; mvIsaret(e.target.closest('.mv'), x); edTutarYaz(); });
+$('eListe').addEventListener('change', e => { const i = e.target.dataset.ib; if (i == null) return; ed.secimBirim[i] = e.target.value; if (ed.secim[i] > 0) edOzet(); });
+$('edSecilen').addEventListener('change', e => { const i = e.target.dataset.sb; if (i == null) return; ed.secimBirim[i] = e.target.value; const r = $('eListe').querySelector(`select[data-ib="${i}"]`); if (r) r.value = e.target.value; edTutarYaz(); });
 $('edMevcut').addEventListener('click', e => { const b = e.target.closest('[data-mcikar]'); if (!b) return; ed.mevcut.splice(+b.dataset.mcikar, 1); edMevcutCiz(); edOzet(); });
 $('edMevcut').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('eListe').addEventListener('input', e => { const i = e.target.dataset.i; if (i == null) return; const q = sayi(e.target.value); if (q > 0) ed.secim[i] = q; else delete ed.secim[i]; e.target.closest('.ur').classList.toggle('sec', q > 0); edOzet(); });

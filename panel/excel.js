@@ -40,12 +40,13 @@
     const birim = String(u.miktar).replace(/^[\s\d.,]+/, '').trim().toLocaleLowerCase('tr-TR');
     if (harita) {
       const [kisa, tur] = harita;
-      if (tur === 'ot') return { tur: 'ot', kod: kisa, q };
+      if (tur === 'ot') return /^(kasa|sandık|sandik)/.test(birim) ? { tur: 'adet', ad: OTLAR[kisa] || kisa, q, ot: true } : { tur: 'ot', kod: kisa, q };
       // Miktarda başka bir birim açıkça yazılmışsa (elle eklenen siparişlerde olabilir) onu kullan.
       if (/^(bğ|bag|bağ|demet)/.test(birim) && tur !== 'adet') return { tur: 'bag', ad: kisa, q };
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
-      if (/^(adt|adet|tane)/.test(birim) && tur === 'kg') return { tur: 'adt', ad: kisa, q };
+      // Kasayla satılan üründe (Kıvırcık (Kasa 6'lı), Limon (Sandık)) birim adet seçildiyse tek tek sayılır: "3 Adt Kıvırcık".
+      if (/^(adt|adet|tane)/.test(birim) && (tur === 'kg' || /kasa|sandık/i.test(u.ad))) return { tur: 'adt', ad: kisa, q };
       if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] };
       return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] } : { tur, ad: kisa, q };
     }
@@ -112,13 +113,17 @@
         const anahtar = f.anahtar + '|ot:' + kod, elle = var_(ayar, anahtar);
         const oneri = Math.floor(q / her), kasa = elle ? ayar[anahtar] : oneri;
         f.ayarlar.push({ anahtar, ad: OTLAR[kod], musteri: yaziSayi(q) + ' adet', oneri, kasa, elle, karar: false });
-        if (kasa > 0) { f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q }); f.otlar[kod] = Math.max(0, q - kasa * her); }
+        if (kasa > 0) {
+          const v = f.kalemler.find(k => k.ot && k.ad === OTLAR[kod] && k.tur === 'adet');
+          if (v) { v.q += kasa; v.otAdet = q; } else f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q });
+          f.otlar[kod] = Math.max(0, q - kasa * her);
+        }
       });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
       f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
-        not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : k.ot ? `müşteri ${yaziSayi(k.otAdet)} adet yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
+        not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : k.ot && k.otAdet != null ? `müşteri ${yaziSayi(k.otAdet)} adet yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
         karar: !!k.karar }));
       const kod = otKodu(f.otlar);
       if (kod) f.satirlar.push({ yazi: kod, not: '' });
