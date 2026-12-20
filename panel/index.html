@@ -121,6 +121,15 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .xl .secim{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px}
 .xl .secim label{display:inline-flex;gap:6px;align-items:center}
 .xl .not{font-size:13px;color:var(--mute);margin:0}
+.xl .ic.iki{grid-template-columns:minmax(320px,400px) minmax(0,1fr)}
+.xl .kol.sag{padding:0;background:#d9d9d9}
+.xl .kol.sag .kagit{flex:1;border-radius:0;min-height:0}
+.xl .kol.sol .secim{flex-direction:column;flex-wrap:nowrap}
+.xl #xlKasa{flex-direction:row;flex-wrap:wrap}
+.xl #xlKasa .kg{flex:1 1 150px}
+.xl .bakiye .bl{grid-template-columns:1fr}
+.xl .bakiye label span{white-space:normal}
+.xl .bakiye .bb{display:grid;gap:2px}
 .kagit{overflow:auto;background:#d9d9d9;border-radius:10px;padding:12px}
 .sayfa{display:flex;gap:18px;background:#fff;color:#000;padding:14px 16px;width:max-content;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .sayfa table{border-collapse:collapse;table-layout:fixed;font:9pt Arial,Helvetica,sans-serif}
@@ -223,17 +232,20 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 <dialog class="ed xl" id="xl" aria-labelledby="xlBaslik">
   <form id="xlForm" method="dialog">
     <div class="eb"><h2 id="xlBaslik">Günlük sipariş Excel'i</h2><button type="button" class="btn sade" id="xlKapat" aria-label="Kapat">✕</button></div>
-    <div class="ic">
-      <div class="kont">
-        <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
-      </div>
-      <div class="secim" id="xlSecim"></div>
-      <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firmaların bakiyelerini aşağıdaki “Bakiyeler” kutularına yazın, Excel'de firmanın altındaki kalın satıra geçer. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
-      <p class="uyari" id="xlUyari" hidden></p>
-      <p class="kasanot">Sarı hücreler: müşteri 7 kilonun üstünde yazdığı için kasaya çevrildi (1 kasa = 12,5 kg). Üzerine gelince müşterinin yazdığı kilo görünür; aşağıdaki listede de var.</p>
-      <div class="secim" id="xlKasa" hidden></div>
-      <div class="bakiye" id="xlBakiye" hidden></div>
-      <div class="kagit"><div class="sayfa" id="xlSayfa"></div></div>
+    <div class="ic iki">
+      <section class="kol sol" aria-label="Seçenekler">
+        <div class="kont">
+          <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
+        </div>
+        <div class="secim" id="xlSecim"></div>
+        <p class="uyari" id="xlUyari" hidden></p>
+        <div class="bakiye" id="xlBakiye" hidden></div>
+        <div class="secim" id="xlKasa" hidden></div>
+        <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Sarı hücreler müşteri 7 kilonun üstünde yazdığı için kasaya çevrildi (1 kasa = 12,5 kg). Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
+      </section>
+      <section class="kol sag" aria-label="Excel önizlemesi">
+        <div class="kagit" id="xlKagit"><div class="sayfa" id="xlSayfa"></div></div>
+      </section>
     </div>
     <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
   </form>
@@ -535,6 +547,7 @@ function xlCiz(){
   }
   g += '</table>';
   $('xlSayfa').innerHTML = h + g;
+  requestAnimationFrame(xlSigdir);
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
   const kasalar = Object.entries(m.sol).filter(([, v]) => v.not);
   $('xlKasa').hidden = !kasalar.length;
@@ -547,6 +560,14 @@ function xlCiz(){
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
+// Önizleme sayfası sağdaki alana sığmıyorsa küçültülür; Excel dosyası etkilenmez.
+function xlSigdir(){
+  const k = $('xlKagit'), p = $('xlSayfa'); if (!k || !p.firstChild || !k.clientWidth) return;
+  p.style.zoom = '';
+  const z = Math.min(1, (k.clientWidth - 24) / p.offsetWidth);
+  if (z < 1) p.style.zoom = Math.max(z, 0.5);
+}
+addEventListener('resize', () => { if ($('xl').open) xlSigdir(); });
 function xlFirma(m, ref){ const c = ref[0], r = +ref.slice(1); for (let i = r; i >= 2; i--){ const v = m.sol[c + i]; if (v && v.kalin && v.yazi) return v.yazi; } const ci = ExcelSablon.SUTUN.indexOf(c); if (ci > 0) { for (let i = 44; i >= 2; i--){ const v = m.sol[ExcelSablon.SUTUN[ci-1] + i]; if (v && v.kalin && v.yazi) return v.yazi; } } return ''; }
 // Bakiyeler o teslim tarihi için bu tarayıcıda saklanır; pencere kapanıp açılsa da kaybolmaz.
 const BKEY = 'csm-bakiye-v1';
@@ -583,6 +604,7 @@ function xlAc(tarih){
   $('xlGun').innerHTML = tarihler.sort().map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === xl.tarih}">${esc(tarihUzun(t))} <small>(${say[t] || 0})</small></button>`).join('');
   xlSecimCiz(); xlOlustur();
   if (!$('xl').open) $('xl').showModal();
+  requestAnimationFrame(xlSigdir);
 }
 $('excelAc').addEventListener('click', () => xlAc());
 $('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) xlAc(b.dataset.t); });
