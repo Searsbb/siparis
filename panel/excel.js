@@ -21,6 +21,13 @@
   const yaziSayi = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
   const trBuyuk = s => String(s).toLocaleUpperCase('tr-TR');
 
+  // Kasa ile gelen ürünler: 7 kilonun üstündeki siparişler kasaya çevrilir (örnek, kasa 15 kg: 10→1, 25→2, 35→2, 40→3 kasa).
+  const KASA_ESIK = 7;
+  function kasaya(x, kasaKg) {
+    if (!kasaKg || x.q <= KASA_ESIK) return x;
+    return { tur: 'adet', ad: x.ad, q: Math.max(1, Math.round(x.q / kasaKg)), kg: x.q };
+  }
+
   // Bir sipariş satırını Excel'deki yazıma çevirir.
   function cevir(u, adlar) {
     const harita = adlar[u.ad];
@@ -34,8 +41,8 @@
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
       if (/^(adt|adet|tane)/.test(birim) && tur === 'kg') return { tur: 'adt', ad: kisa, q };
-      if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q };
-      return { tur, ad: kisa, q };
+      if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] };
+      return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] } : { tur, ad: kisa, q };
     }
     // Listede olmayan, elle yazılmış ürün
     let tur = 'adet';
@@ -79,6 +86,7 @@
       });
     });
     liste.forEach(f => {
+      f.kalemler = f.kalemler.map(k => k.tur === 'kg' && k.kasaKg ? kasaya(k, k.kasaKg) : k);
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
