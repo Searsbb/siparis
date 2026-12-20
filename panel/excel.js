@@ -6,7 +6,7 @@
   const OT_SIRA = ['Re', 'N', 'Ku', 'T', 'D', 'R', 'M'];
   // Sağ sayfadaki toplam listesinin sırası (dükkânın son bir aylık dosyalarından çıkarıldı).
   const SIRA = ['Domates', 'Pembe Domates', 'Salkım Domates', 'Domates II', 'Kokteyl', 'Aysberk', 'Kıvırcık', 'Kır Kıvırcık', 'Semizotu', 'Radika',
-    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'Fesleğen', 'K.Bahar', 'Brokoli', 'Kişniş',
+    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kırık Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'Fesleğen', 'K.Bahar', 'Brokoli', 'Kişniş',
     'Enginar', 'T.Soğan', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
     'Portakal', 'Portakal II', 'Greyfurt', 'Avakado', 'Nar', 'Mandalina', 'Çilek', 'Karpuz', 'Kavun', 'Ananas', 'Siyah Üzüm', 'Kardinal', 'Kara Dut',
     'Ekşi Elma', 'Elma', 'İstiridye Mantar', 'Mantar', 'Hıyar', 'Fasulye', 'Dolma', 'Kabak', 'Kıl Biber', 'Çarliston', 'Patlıcan', 'Köy', 'Kır Biber'];
@@ -21,8 +21,8 @@
   const yaziSayi = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
   const trBuyuk = s => String(s).toLocaleUpperCase('tr-TR');
 
-  // Kasa ile gelen ürünler: 7 kilonun üstündeki siparişler kasaya çevrilir (örnek, kasa 15 kg: 10→1, 25→2, 35→2, 40→3 kasa).
-  const KASA_ESIK = 7;
+  // Kasa ile gelen ürünler: 7 kilonun üstündeki siparişler kasaya çevrilir (1 kasa = 12,5 kg: 10→1, 15→1, 25→2, 30→2, 40→3 kasa).
+  const KASA_ESIK = 7, KASA_KG = 12.5;
   function kasaya(x, kasaKg) {
     if (!kasaKg || x.q <= KASA_ESIK) return x;
     return { tur: 'adet', ad: x.ad, q: Math.max(1, Math.round(x.q / kasaKg)), kg: x.q };
@@ -41,8 +41,8 @@
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
       if (/^(adt|adet|tane)/.test(birim) && tur === 'kg') return { tur: 'adt', ad: kisa, q };
-      if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] };
-      return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] } : { tur, ad: kisa, q };
+      if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] };
+      return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] } : { tur, ad: kisa, q };
     }
     // Listede olmayan, elle yazılmış ürün
     let tur = 'adet';
@@ -90,9 +90,9 @@
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
-      f.satirlar = birimsiz.concat(digeri).map(satirYazi);
+      f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k), not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : '' }));
       const kod = otKodu(f.otlar);
-      if (kod) f.satirlar.push(kod);
+      if (kod) f.satirlar.push({ yazi: kod, not: '' });
     });
     return liste;
   }
@@ -151,16 +151,16 @@
     const fl = firmalar(siparisler, adlar);
     const sol = {}; // "A5" -> {yazi, kalin}
     let s = 0, r = ILK, tasan = [];
-    const koy = (yazi, kalin) => {
+    const koy = (yazi, kalin, not) => {
       if (r > SON) { s++; r = ILK; }
       if (s >= SUTUN.length) { tasan.push(yazi); return; }
-      sol[SUTUN[s] + r] = { yazi, kalin }; r++;
+      sol[SUTUN[s] + r] = not ? { yazi, kalin, not } : { yazi, kalin }; r++;
     };
     fl.forEach((f, i) => {
       if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
       if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
       koy(f.ad, true);
-      f.satirlar.forEach(y => koy(y, false));
+      f.satirlar.forEach(y => koy(y.yazi, false, y.not));
       koy('', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
     });
     const sag = toplamlar(siparisler, adlar).slice(0, SON - ILK + 1);

@@ -210,12 +210,14 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
-<script src="urunler.js?v=3"></script>
+<script src="urunler.js?v=4"></script>
 <script>
 {
 const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
-const P = window.URUNLER.map(([c,n,p,u],i)=>({id:'p'+i,c,n,p,u,img:'img/'+String(i).padStart(2,'0')+'.webp'}));
+const P = window.URUNLER.map(([c,n,p,u,img],i)=>({id:'p'+i,c,n,p:(typeof p==='number'?p:null),u,img:img?'img/'+img+'.webp':'img/'+String(i).padStart(2,'0')+'.webp'}));
+const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
+const ft = x => x.p == null ? 0 : x.p;
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
 
 const $ = id => document.getElementById(id);
@@ -248,7 +250,7 @@ function renderList(){
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
       <div class="item${ic?' in':''}" data-id="${x.id}">
         <div class="ph"><img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async"></div>
-        <div><div class="name">${esc(x.n)}</div><div class="price">${tl(x.p)} ₺ / ${x.u}</div></div>
+        <div><div class="name">${esc(x.n)}</div><div class="price">${fiyat(x)}</div></div>
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${x.u==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${x.u})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
           <span class="unit">${x.u}</span>
@@ -269,13 +271,14 @@ function renderCart(){
   $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
     <div class="ci" data-id="${x.id}">
       <img class="th" src="${p.img}" alt="" width="52" height="52">
-      <div><div class="name">${esc(p.n)}</div><div class="price">${tl(p.p)} ₺ / ${p.u}</div></div>
-      <strong>${tl(p.p*x.q)} ₺</strong>
+      <div><div class="name">${esc(p.n)}</div><div class="price">${fiyat(p)}</div></div>
+      <strong>${p.p == null ? '–' : tl(p.p*x.q) + ' ₺'}</strong>
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
-  const sum = state.cart.reduce((a,x)=>a+byId[x.id].p*x.q,0);
+  const sum = state.cart.reduce((a,x)=>a+ft(byId[x.id])*x.q,0);
+  const fiyatsiz = state.cart.filter(x => byId[x.id].p == null).length;
   const kdv = Math.round(sum * KDV * 100) / 100;
-  $('tot').innerHTML = n ? `<div class="tr"><span>Ara toplam</span><span>${tl(sum)} ₺</span></div><div class="tr"><span>KDV (%1)</span><span>${tl(kdv)} ₺</span></div><div class="tr big"><span>Tahmini tutar<small>KDV dahil · Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir</small></span><span>${tl(sum + kdv)} ₺</span></div>` : '';
+  $('tot').innerHTML = n ? `<div class="tr"><span>Ara toplam</span><span>${tl(sum)} ₺</span></div><div class="tr"><span>KDV (%1)</span><span>${tl(kdv)} ₺</span></div><div class="tr big"><span>Tahmini tutar<small>KDV dahil · Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir${fiyatsiz ? ` · fiyatı belli olmayan ${fiyatsiz} ürün hariç` : ''}</small></span><span>${tl(sum + kdv)} ₺</span></div>` : '';
   const wa = $('wa');
   wa.setAttribute('aria-disabled', n ? 'false' : 'true');
   wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
@@ -340,7 +343,7 @@ const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6x
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
-  const f = state.form, sum = state.cart.reduce((t,x)=>t+byId[x.id].p*x.q,0);
+  const f = state.form, sum = state.cart.reduce((t,x)=>t+ft(byId[x.id])*x.q,0);
   const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: f.gun||'',
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + byId[x.id].u })), tutar: Math.round(sum*(1+KDV)*100)/100 };
   try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
@@ -377,7 +380,7 @@ document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () =
 $('q').addEventListener('input', () => { state.q = $('q').value; $('qx').hidden = !state.q; renderList(); });
 $('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').hidden = true; renderList(); $('q').focus(); });
 
-addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Fiyat': `${tl(x.p)} ₺ / ${x.u}`, 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
+addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Fiyat': fiyat(x), 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
 
 function start(d){
   load(d);

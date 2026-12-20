@@ -106,6 +106,8 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
 .sayfa td.b{font-weight:700}
+.sayfa td[data-not]{background:#fff3c4;position:relative}
+.kasanot{font-size:12px;color:var(--mute);margin:0}
 .sayfa td[contenteditable]:focus{outline:2px solid #1f7a3d;background:#fffbe6}
 .sayfa .sg td{font-size:10pt}
 .sayfa .sg td.v{text-align:center;border-left:0}
@@ -191,6 +193,8 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
       <div class="secim" id="xlSecim"></div>
       <p class="not">Aşağıdaki sayfa Excel'e aynen yazılacak. Hücrelere tıklayıp düzeltebilirsiniz; firma adının altındaki boş kalın satır bakiye içindir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
       <p class="uyari" id="xlUyari" hidden></p>
+      <p class="kasanot">Sarı hücreler: müşteri 7 kilonun üstünde yazdığı için kasaya çevrildi (1 kasa = 12,5 kg). Üzerine gelince müşterinin yazdığı kilo görünür; aşağıdaki listede de var.</p>
+      <div class="secim" id="xlKasa" hidden></div>
       <div class="kagit"><div class="sayfa" id="xlSayfa"></div></div>
     </div>
     <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
@@ -199,8 +203,8 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=3"></script>
-<script src="excel.js?v=2"></script>
+<script src="../urunler.js?v=4"></script>
+<script src="excel.js?v=3"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -447,7 +451,7 @@ function xlCiz(){
   const m = xl.model, sol = ExcelSablon.SUTUN;
   let h = `<table style="width:${sol.reduce((a, c) => a + GENIS[c], 0)}px"><caption>${esc(m.baslik.sol)}</caption><colgroup>${sol.map(c => `<col style="width:${GENIS[c]}px">`).join('')}</colgroup>`;
   for (let r = 2; r <= 45; r++){
-    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}">${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
+    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}"${v && v.not ? ` data-not="${esc(v.not)}" title="${esc(v.not)}"` : ''}>${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
   }
   h += '</table>';
   let g = `<table class="sg" style="width:${GENIS.G + GENIS.H + GENIS.I}px"><caption>${esc(m.baslik.sag)}</caption><colgroup><col style="width:${GENIS.G}px"><col style="width:${GENIS.H}px"><col style="width:${GENIS.I}px"></colgroup>`;
@@ -458,9 +462,13 @@ function xlCiz(){
   g += '</table>';
   $('xlSayfa').innerHTML = h + g;
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
+  const kasalar = Object.entries(m.sol).filter(([, v]) => v.not);
+  $('xlKasa').hidden = !kasalar.length;
+  $('xlKasa').innerHTML = '<b style="width:100%">Kasaya çevrilenler</b>' + kasalar.map(([ref, v]) => { const f = xlFirma(m, ref); return `<span>${esc(f)}: <b>${esc(v.yazi)}</b> ← ${esc(v.not.replace('müşteri ', ''))}</span>`; }).join('');
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
+function xlFirma(m, ref){ const c = ref[0], r = +ref.slice(1); for (let i = r; i >= 2; i--){ const v = m.sol[c + i]; if (v && v.kalin && v.yazi) return v.yazi; } const ci = ExcelSablon.SUTUN.indexOf(c); if (ci > 0) { for (let i = 44; i >= 2; i--){ const v = m.sol[ExcelSablon.SUTUN[ci-1] + i]; if (v && v.kalin && v.yazi) return v.yazi; } } return ''; }
 function xlModelOku(){
   const m = xl.model, sol = {};
   $('xlSayfa').querySelectorAll('td[data-ref]').forEach(td => { const y = td.textContent.replace(/\s+$/,''); const eski = m.sol[td.dataset.ref]; if (y || (eski && eski.kalin)) sol[td.dataset.ref] = { yazi: y, kalin: !!(eski && eski.kalin) }; });
