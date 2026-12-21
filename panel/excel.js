@@ -52,9 +52,33 @@
     return null;
   }
 
+  // Ürün adını bulur. Ad birebir aynı yazılmasa da tanınır: kıvrık kesme işareti (’), görünmez boşluk, büyük/küçük harf
+  // farkı; parantez içi değişmiş olsa bile ("Kırmızı Kıvırcık (Kasa 6'lı)" → "Kırmızı Kıvırcık (Kasa 8'li)") parantezden
+  // önceki ad tek bir ürüne çıkıyorsa o ürün kabul edilir.
+  const adNorm = t => String(t).replace(/&nbsp;|&#160;|\u00a0/g, ' ').replace(/&#8217;|&#8216;|&#039;|&#39;|[’‘`´]/g, "'")
+    .replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr-TR');
+  const adKok = t => adNorm(t).replace(/\s*\(.*\)\s*$/, '').trim();
+  const dizinler = new WeakMap();
+  function adBul(ad, adlar) {
+    if (!adlar) return null;
+    if (adlar[ad]) return adlar[ad];
+    let d = dizinler.get(adlar);
+    if (!d) {
+      d = { tam: new Map(), kok: new Map() };
+      Object.keys(adlar).forEach(k => {
+        d.tam.set(adNorm(k), adlar[k]);
+        const kk = adKok(k), h = adlar[k], v = d.kok.get(kk);
+        if (v === undefined) d.kok.set(kk, h);
+        else if (v && (v[0] !== h[0] || v[1] !== h[1])) d.kok.set(kk, null); // birden fazla farklı ürün: tahmin yapılmaz
+      });
+      dizinler.set(adlar, d);
+    }
+    return d.tam.get(adNorm(ad)) || d.kok.get(adKok(ad)) || null;
+  }
+
   // Bir sipariş satırını Excel'deki yazıma çevirir.
   function cevir(u, adlar) {
-    const harita = adlar[u.ad];
+    const harita = adBul(u.ad, adlar);
     const q = sayi(u.miktar);
     const birim = String(u.miktar).replace(/^[\s\d.,]+/, '').trim().toLocaleLowerCase('tr-TR');
     if (harita) {
@@ -276,6 +300,6 @@
     return zip.generateAsync({ type: cikti || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   }
 
-  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, ILK, SON, SUTUN };
+  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ILK, SON, SUTUN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.ExcelSablon = api;
 })(typeof window !== 'undefined' ? window : globalThis);

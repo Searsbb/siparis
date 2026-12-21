@@ -400,7 +400,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=13"></script>
-<script src="excel.js?v=14"></script>
+<script src="excel.js?v=15"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -659,7 +659,13 @@ $('ayniFirma').addEventListener('click', e => {
 const YGKEY = 'csm-yeni-urun-gizle-v1';
 // Ürünlerin eski adları da tanınır (adı değişen ürünle verilmiş eski siparişler "listede yok" sayılmasın)
 const katAdlari = () => new Set(KAT.map(k => trN(k.n).trim()).concat(Object.keys(window.ESKI_ADLAR || {}).map(a => trN(a).trim())));
-const listedeYok = ad => !katAdlari().has(trN(ad).trim());
+// Excel'in tanıdığı (adı biraz farklı yazılmış ya da değişmiş) ürünler de listede sayılır.
+const exTanir = ad => {
+  const A = window.EXCEL_ADLARI || {}, h = window.ExcelSablon && window.ExcelSablon.adBul(ad, A); if (!h) return false;
+  // Yalnızca listede görünen bir ürüne denk geliyorsa: kaldırılmış ürün istenirse “Geri ekle” bildirimi yine çıkar.
+  return KAT.some(k => { const kh = A[k.n]; return kh && kh[0] === h[0] && kh[1] === h[1]; });
+};
+const listedeYok = ad => !katAdlari().has(trN(ad).trim()) && !exTanir(ad);
 function yeniUrunler(){
   const var_ = katAdlari(); let gizli; try { gizli = new Set(JSON.parse(oku(YGKEY) || '[]')); } catch(e){ gizli = new Set(); }
   const g = new Map();
@@ -667,7 +673,7 @@ function yeniUrunler(){
     if (String(s.no).startsWith('el-')) return; // panelden elle girilen siparişler sayılmaz
     if (teslim(s) && teslim(s) < isoT(new Date(Date.now() - 14 * 864e5))) return; // iki haftadan eski siparişler
     s.urunler.forEach(u => {
-      const k = trN(u.ad).trim(); if (!k || var_.has(k) || gizli.has(k)) return;
+      const k = trN(u.ad).trim(); if (!k || var_.has(k) || gizli.has(k) || exTanir(u.ad)) return;
       if (!g.has(k)) g.set(k, { anahtar: k, ad: u.ad, istekler: [] });
       g.get(k).istekler.push({ firma: s.firma || 'Firma adı yok', miktar: u.miktar });
     });
