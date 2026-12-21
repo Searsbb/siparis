@@ -215,6 +215,7 @@ legend{font-weight:700;margin-bottom:6px}
 .f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .zorunlu{color:var(--r)}
 .firma-hata{margin:-4px 0 0;color:var(--r);font-weight:700;font-size:14px}
+.gunler.hatali button{border-color:var(--r);box-shadow:0 0 0 1px var(--r)}
 .f input.hatali{border:2px solid var(--r);background:color-mix(in srgb,var(--r) 8%,var(--card))}
 .f input,.f textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink)}
 .gunler{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -259,8 +260,9 @@ legend{font-weight:700;margin-bottom:6px}
       <p class="firma-hata" id="firmaHata" role="alert" hidden>Lütfen firma adınızı giriniz.</p>
       <label class="f">Adres<textarea id="adres" rows="2" autocomplete="street-address"></textarea></label>
       <label class="f">Vergi dairesi ve numarası<input id="vergi"></label>
-      <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü</span>
+      <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü <b class="zorunlu" aria-hidden="true">*</b></span>
         <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
+        <p class="firma-hata" id="gunHata" role="alert" hidden>Lütfen teslimat gününü seçiniz.</p>
       </div>
     </fieldset>
   </div>
@@ -445,11 +447,15 @@ function siparisKaydet(){
 }
 // Firma adı zorunlu: yazılmadan WhatsApp açılmaz, alan kırmızı olur ve oraya gidilir.
 function firmaHata(goster){ $('firmaHata').hidden = !goster; $('firma').classList.toggle('hatali', goster); $('firma').setAttribute('aria-invalid', String(goster)); }
+// Teslimat günü de zorunlu: seçilmeden gönderilemez.
+function gunHata(goster){ $('gunHata').hidden = !goster; $('gunler').classList.toggle('hatali', goster); }
 $('wa').addEventListener('click', e => {
   if (!state.cart.length) return;
-  if (!(state.form.firma || '').trim()){
-    e.preventDefault(); firmaHata(true);
-    $('firma').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('firma').focus({ preventScroll: true });
+  const firmaYok = !(state.form.firma || '').trim(), gunYok = !GUNLER.includes(state.form.gun);
+  if (firmaYok || gunYok){
+    e.preventDefault(); firmaHata(firmaYok); gunHata(gunYok);
+    const ilk = firmaYok ? $('firma') : $('gunler').querySelector('button');
+    if (ilk.scrollIntoView) ilk.scrollIntoView({ block: 'center', behavior: 'smooth' }); ilk.focus({ preventScroll: true });
     return;
   }
   saveFirma(); siparisKaydet();
@@ -462,7 +468,10 @@ const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
 function gunTarihi(g){ const no = {Pazartesi:1,'Çarşamba':3,Cuma:5}[g]; if (no == null) return null; const d = new Date(); d.setHours(12,0,0,0); do d.setDate(d.getDate()+1); while (d.getDay() !== no); return d; }
 const iki = n => String(n).padStart(2,'0');
 function gunTam(g){ const d = gunTarihi(g); return d ? `${g} ${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}` : ''; }
-function gunEtiket(){ document.querySelectorAll('#gunler button').forEach(b => { const d = gunTarihi(b.dataset.g); b.innerHTML = `${b.dataset.g}<small>${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}</small>`; }); }
+function gunEtiket(){
+  // Düğmeler en yakın teslim gününden başlayarak dizilir (pazartesi günü önce Çarşamba gelir).
+  [...document.querySelectorAll('#gunler button')].sort((a, b) => gunTarihi(a.dataset.g) - gunTarihi(b.dataset.g)).forEach(b => $('gunler').appendChild(b));
+  document.querySelectorAll('#gunler button').forEach(b => { const d = gunTarihi(b.dataset.g); b.innerHTML = `${b.dataset.g}<small>${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}</small>`; }); }
 gunEtiket();
 function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); }
 // Sayfa gece açık kalırsa: gün değişince tarihler ve seçilen gün yenilenir (geçmiş bir tarih seçili kalmasın).
@@ -472,7 +481,7 @@ function gunYenile(){
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gunYenile(); });
 setInterval(gunYenile, 10 * 60 * 1000);
-$('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); });
+$('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); if (state.form.gun) gunHata(false); });
 
 // ---- Listede olmayan ürün ----
 let ozelBirim = 'kg';
