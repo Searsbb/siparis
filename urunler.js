@@ -11,12 +11,12 @@ window.URUNLER = [
   ['s','Sarımsak',null,'kg','21'],['s','Pırasa',null,'kg','y-pirasa'],['s','Kereviz',null,'kg','y-kereviz'],['s','Karnabahar',null,'kg','y-karnabahar'],
   ['s','Brokoli',null,'kg','y-brokoli'],['s','Kabak (Bal)',null,'kg','y-kabak-bal'],['s','Pancar',null,'kg','y-pancar'],['s','Havuç (Kırık)',null,'kg','y-havuc-kirik'],
   ['s','Soğan (Kırmızı)',null,'kg','y-sogan-kirmizi'],['s','Sarımsak (Soyulmuş)',null,'kg','y-sarimsak-soyulmus'],['s','Turp (Karpuz)',null,'kg','y-turp-karpuz'],['s','Enginar',null,'adet','y-enginar'],
-  ['s','Mantar (İstiridye)',null,'paket','y-mantar-istiridye'],
+  ['s','Mantar (İstiridye)',null,'kg','y-mantar-istiridye'],
   // Otlar
-  ['o',"Aysberk (Kasa 6-9'lu)",null,'kasa','22'],['o','Kıvırcık',null,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 8'li)",null,'kasa','24'],['o','Maydanoz',null,'demet','25'],
+  ['o',"Aysberk (Kasa 6-9'lu)",null,'kasa','22'],['o',"Kıvırcık (Kasa 6'lı)",null,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 8'li)",null,'kasa','24'],['o','Maydanoz',null,'demet','25'],
   ['o','Nane',null,'demet','26'],['o','Dereotu',null,'demet','27'],['o','Roka',null,'demet','28'],['o','Tere',null,'demet','29'],
   ['o','Radika',null,'demet','30'],['o','Ispanak',null,'kg','15'],['o','Taze Soğan',null,'kg','14'],['o','Semizotu',null,'demet','y-semizotu'],
-  ['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
+  ['o','Kişniş',null,'demet','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
   ['o','Biberiye',null,'paket','y-biberiye'],
   // Meyveler
   ['m','Limon',null,'kg','31'],['m','Limon (File)',null,'adet','32'],['m','Limon (Sandık)',null,'kasa','33'],['m','Muz (Yerli)',null,'kg','34'],
@@ -38,7 +38,7 @@ window.EXCEL_ADLARI = {
   'Kabak': ['Kabak','kg'], 'Patlıcan': ['Patlıcan','kg'], 'Salatalık': ['Hıyar','kg'], 'Havuç': ['Havuç','kg'], 'Kırmızı Lahana': ['K.Lahana','kg'], 'Taze Soğan': ['T.Soğan','kg'],
   'Ispanak': ['Ispanak','kg'], 'Soğan (Kuru)': ['Soğan','kg'], 'Patates': ['Patates','kg'], 'Patates (Kumpir)': ['Kumpir','kg'], 'Kültür Mantar (Paket 400 g)': ['Mantar','pk'],
   'Fasulye': ['Fasulye','kg'], 'Sarımsak': ['Sarımsak','kg'],
-  "Aysberk (Kasa 6-9'lu)": ['Aysberk','adet'], 'Kıvırcık': ['Kıvırcık','adet'], "Kırmızı Kıvırcık (Kasa 8'li)": ['Kır Kıvırcık','adet'],
+  "Aysberk (Kasa 6-9'lu)": ['Aysberk','adet'], "Kıvırcık (Kasa 6'lı)": ['Kıvırcık','adet'], "Kırmızı Kıvırcık (Kasa 8'li)": ['Kır Kıvırcık','adet'],
   'Maydanoz': ['M','ot'], 'Nane': ['N','ot'], 'Dereotu': ['D','ot'], 'Roka': ['R','ot'], 'Tere': ['T','ot'], 'Radika': ['Radika','bag'],
   'Limon': ['Limon','kg'], 'Limon (File)': ['Limon','kg'], 'Limon (Sandık)': ['Limon','adet'], 'Muz (Yerli)': ['Muz','kg'], 'Muz (İthal)': ['İthal Muz','kg'],
   'Kivi': ['Kivi','kg'], 'Portakal': ['Portakal','kg'], 'Portakal (II)': ['Portakal II','kg'], 'Çilek': ['Çilek','kg'], 'Karpuz': ['Karpuz','kg'], 'Kavun': ['Kavun','kg'], 'Ananas': ['Ananas','kg'],
@@ -128,7 +128,7 @@ window.URUN_FOTO = {
 // Ürünlerin eski adları → yeni adları. Eski adla verilmiş siparişler Excel'de ve panelde yine tanınır.
 window.ESKI_ADLAR = {
   "Aysberk (Kasa 6'lı)": "Aysberk (Kasa 6-9'lu)",
-  "Kıvırcık (Kasa 6'lı)": "Kıvırcık",
+  "Kıvırcık": "Kıvırcık (Kasa 6'lı)",
   "Kırmızı Kıvırcık (Kasa 6'lı)": "Kırmızı Kıvırcık (Kasa 8'li)",
   "Maydanoz (Demet)": "Maydanoz",
   "Nane (Demet)": "Nane",
@@ -146,10 +146,11 @@ window.URUN_BIRIMLER = (function () {
   const ozel = {
     "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
     "19": ["paket", "kg"],
-    "y-kisnis": ["paket", "demet"], "y-biberiye": ["paket", "demet"],
+    "y-biberiye": ["paket", "demet"],
     "14": ["kg", "adet"],   // Taze Soğan
-    "15": ["kg"],           // Ispanak yalnızca kilo
-    "y-mantar-istiridye": ["paket"] // İstiridye mantarı yalnızca paket
+    "15": ["kg", "demet"],  // Ispanak: kilo ya da demet
+    "y-mantar-istiridye": ["kg", "paket"], // İstiridye mantarı: kilo (varsayılan) ya da paket
+    "y-kisnis": ["demet", "kasa"]          // Kişniş: demet ya da kasa (1 kasa = 20 demet)
   };
   // yalnızca kilo: Çilek, Üzümler, Dut; Domates Kokteyl/Salkım/II; Biber Köy/Sivri/Cappy/Çarliston;
   // Salatalık, Havuç, Havuç Kırık, Patates, Soğan Kuru/Kırmızı, Fasulye, Pırasa, Pancar, Sarımsak Soyulmuş; Portakal II

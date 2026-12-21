@@ -280,7 +280,7 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
-<script src="urunler.js?v=11"></script>
+<script src="urunler.js?v=12"></script>
 <script>
 {
 const TEL = '905075493949';
@@ -290,7 +290,7 @@ const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['�
 // Ürün fotoğrafları ana sitedeki (WordPress) kayıttan gelir; site açılamazsa eski yerel fotoğraf yedek olarak gösterilir.
 const FOTO = window.URUN_FOTO || {};
 const UB = window.URUN_BIRIMLER || {};
-const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,ub:(UB[img]||[u]),ot:((window.EXCEL_ADLARI||{})[n]||[])[1]==='ot',img:FOTO[img]?FOTO[img]+'?w=480':'img/'+img+'.webp?v=5',yedek:'img/'+img+'.webp?v=5'}));
+const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,ub:(UB[img]||[u]),ot:((window.EXCEL_ADLARI||{})[n]||[])[1]==='ot'||((UB[img]||[]).includes('demet')&&(UB[img]||[]).includes('kasa')),img:FOTO[img]?FOTO[img]+'?w=480':'img/'+img+'.webp?v=5',yedek:'img/'+img+'.webp?v=5'}));
 // Site fotoğrafı yüklenemezse yerel kopyaya geç (bir kez)
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.yedek && t.src.indexOf(t.dataset.yedek) === -1){ t.src = t.dataset.yedek; t.removeAttribute('data-yedek'); } }, true);
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
