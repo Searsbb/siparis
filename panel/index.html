@@ -389,7 +389,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=5"></script>
+<script src="../urunler.js?v=6"></script>
 <script src="excel.js?v=8"></script>
 <script>
 (() => {
@@ -723,7 +723,8 @@ function ukListeCiz(araBitti){
   const fotoUretilir = siteDurum && siteDurum.wpBagli && siteDurum.cfBagli;
   $('ukListe').innerHTML = l.length ? l.map(x => {
     const f = x.tur === 'e' ? siteFoto[adAnah(x.n)] : '';
-    const resim = x.tur === 'k' ? `<img class="ukf" src="../img/${esc(x.img)}.webp?v=5" alt="" width="40" height="40" loading="lazy">`
+    const fk = x.tur === 'k' && window.URUN_FOTO && window.URUN_FOTO[x.img];
+    const resim = x.tur === 'k' ? `<img class="ukf" src="${fk ? esc(fk) + '?w=96' : `../img/${esc(x.img)}.webp?v=5`}" data-yedek="../img/${esc(x.img)}.webp?v=5" alt="" width="40" height="40" loading="lazy">`
       : (f ? `<img class="ukf" src="${esc(f)}?w=96" alt="" width="40" height="40">` : '<span class="ukf bos" aria-hidden="true">⏳</span>');
     const ekBilgi = x.tur === 'e' && !x.gizli ? `<small class="ukd">${f ? '✓ Fotoğrafı ve ana sitedeki kaydı hazır' : 'Fotoğraf ve ana site kaydı “Siteye eşitle” ile hazırlanır'}</small>` : '';
     const dugmeler = x.gizli
@@ -952,6 +953,7 @@ $('tarihFiltre').addEventListener('click', e => { const b = e.target.closest('[d
 $('ara').addEventListener('input', () => { filtre.q = $('ara').value; ciz(); });
 
 // ---- Sipariş ekleme ve düzenleme ----
+document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.yedek && t.src.indexOf(t.dataset.yedek.replace('../', '')) === -1){ t.src = t.dataset.yedek; t.removeAttribute('data-yedek'); } }, true);
 const KAT_TEMEL = (window.URUNLER || []).map(([c,n,p,u,img]) => ({ c, n, p: typeof p === 'number' ? p : null, u, img }));
 const KAT = KAT_TEMEL.slice();
 let ekListe = [];

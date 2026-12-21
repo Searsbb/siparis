@@ -277,14 +277,18 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
-<script src="urunler.js?v=5"></script>
+<script src="urunler.js?v=6"></script>
 <script>
 {
 const TEL = '905075493949';
 const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
 const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['🍋', '🍎🍇🍊'] };
 // Kimlik fotoğraf adından gelir; sıra değişse de kayıtlı sepetler bozulmaz.
-const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp?v=5'}));
+// Ürün fotoğrafları ana sitedeki (WordPress) kayıttan gelir; site açılamazsa eski yerel fotoğraf yedek olarak gösterilir.
+const FOTO = window.URUN_FOTO || {};
+const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:FOTO[img]?FOTO[img]+'?w=480':'img/'+img+'.webp?v=5',yedek:'img/'+img+'.webp?v=5'}));
+// Site fotoğrafı yüklenemezse yerel kopyaya geç (bir kez)
+document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.yedek && t.src.indexOf(t.dataset.yedek) === -1){ t.src = t.dataset.yedek; t.removeAttribute('data-yedek'); } }, true);
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
 // Panelden eklenen ürünler (Google tablosundaki "Ek ürünler" sayfası). Önce bu tarayıcıdaki kopya, sonra güncel liste gelir.
 const EKEY = 'csm-ek-urun-v1';
@@ -360,7 +364,7 @@ function renderList(){
     <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
       <div class="item${ic?' in':''}" data-id="${x.id}">
-        <div class="ph">${x.img ? `<img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async">` : `<span class="fotoyok" aria-hidden="true">${SIMGE[x.c][0]}</span>`}</div>
+        <div class="ph">${x.img ? `<img src="${x.img}"${x.yedek ? ` data-yedek="${x.yedek}"` : ''} alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async">` : `<span class="fotoyok" aria-hidden="true">${SIMGE[x.c][0]}</span>`}</div>
         <div><div class="name">${esc(x.n)}</div></div>
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${x.u==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${x.u})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
@@ -381,7 +385,7 @@ function renderCart(){
     recent.slice().reverse().map(x => { const p = byId[x.id]; return `<button type="button" class="pill" data-open>${esc(p.n)} · <b>${qn(x.q)} ${p.u}</b></button>`; }).join('');
   $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
     <div class="ci" data-id="${x.id}">
-      ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : p.img ? `<img class="th" src="${p.img}" alt="" width="52" height="52">` : `<span class="th yok" aria-hidden="true">${SIMGE[p.c][0]}</span>`}
+      ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : p.img ? `<img class="th" src="${p.img}"${p.yedek ? ` data-yedek="${p.yedek}"` : ''} alt="" width="52" height="52">` : `<span class="th yok" aria-hidden="true">${SIMGE[p.c][0]}</span>`}
       <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div></div>
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
