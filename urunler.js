@@ -70,7 +70,7 @@ window.URUN_FOTO = {
   "16": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/sogan-kuru.jpg",
   "17": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/patates.jpg",
   "18": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/patates-kumpir.jpg",
-  "19": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/kultur-mantar-paket-400-g.jpg",
+  "19": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/kultur-mantar-400-g.jpg",
   "20": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/fasulye.jpg",
   "21": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/sarimsak.jpg",
   "y-pirasa": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/pirasa-1.jpg",
