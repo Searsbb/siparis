@@ -45,7 +45,7 @@ window.EXCEL_ADLARI = {
   'Domates (Pembe)': ['Pembe Domates','kg'], 'Pırasa': ['Pırasa','kg'], 'Kereviz': ['Kereviz','kg'], 'Karnabahar': ['K.Bahar','kg'], 'Brokoli': ['Brokoli','kg'],
   'Kabak (Bal)': ['Bal Kabak','kg'], 'Pancar': ['Pancar','kg'], 'Havuç (Kırık)': ['Kırık Havuç','kg'], 'Soğan (Kırmızı)': ['Kır Soğan','kg'],
   'Sarımsak (Soyulmuş)': ['Soy Sarımsak','kg'], 'Turp (Karpuz)': ['Karpuz Turp','kg'], 'Enginar': ['Enginar','adt'], 'Mantar (İstiridye)': ['İstiridye Mantar','pk'],
-  'Semizotu': ['Semizotu','adet'], 'Kişniş': ['Kişniş','pk'], 'Reyhan': ['Re','ot'], 'Kuzu Kulağı': ['Ku','ot'], 'Fesleğen': ['Fesleğen','adet'], 'Biberiye': ['Biberiye','pk'],
+  'Semizotu': ['S','ot'], 'Kişniş': ['Kişniş','pk'], 'Reyhan': ['Re','ot'], 'Kuzu Kulağı': ['Ku','ot'], 'Fesleğen': ['F','ot'], 'Biberiye': ['Biberiye','pk'],
   'Mandalina': ['Mandalina','kg'], 'Elma': ['Elma','kg'], 'Elma (Ekşi)': ['Ekşi Elma','kg'], 'Avakado': ['Avakado','kg'], 'Nar': ['Nar','kg'], 'Greyfurt': ['Greyfurt','kg'],
   'Üzüm (Siyah)': ['Siyah Üzüm','kg'], 'Üzüm (Kardinal)': ['Kardinal','kg'], 'Dut (Kara)': ['Kara Dut','kg']
 };

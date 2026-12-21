@@ -2,15 +2,15 @@
 // Şablon (sablon.xlsx) dükkânın 18.12.2026 Cuma dosyasından alındı: yazı tipi, punto, kenarlık, sütun genişliği ve
 // yazdırma ayarları olduğu gibi duruyor; bu dosya yalnızca hücrelerin içine yazı koyar.
 (function (kok) {
-  const OTLAR = { M: 'Maydanoz', D: 'Dereotu', N: 'Nane', R: 'Roka', Re: 'Reyhan', T: 'Tere', Ku: 'Kuzu Kulak' };
-  const OT_SIRA = ['Re', 'N', 'Ku', 'T', 'D', 'R', 'M'];
+  const OTLAR = { M: 'Maydanoz', D: 'Dereotu', N: 'Nane', R: 'Roka', Re: 'Reyhan', T: 'Tere', Ku: 'Kuzu Kulak', S: 'Semizotu', F: 'Fesleğen' };
+  const OT_SIRA = ['Re', 'F', 'S', 'N', 'Ku', 'T', 'D', 'R', 'M'];
   // Sağ sayfadaki toplam listesinin sırası (dükkânın son bir aylık dosyalarından çıkarıldı).
-  const SIRA = ['Domates', 'Pembe Domates', 'Salkım Domates', 'Domates II', 'Kokteyl', 'Aysberk', 'Kıvırcık', 'Kır Kıvırcık', 'Semizotu', 'Radika',
-    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kırık Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'Fesleğen', 'K.Bahar', 'Brokoli', 'Kişniş',
-    'Enginar', 'T.Soğan', 'Roka#kasa', 'Maydanoz#kasa', 'Dereotu#kasa', 'Tere#kasa', 'Kuzu Kulak#kasa', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
+  const SIRA = ['Domates', 'Pembe Domates', 'Salkım Domates', 'Domates II', 'Kokteyl', 'Aysberk', 'Kıvırcık', 'Kır Kıvırcık', 'Radika',
+    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kırık Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'K.Bahar', 'Brokoli', 'Kişniş',
+    'Enginar', 'T.Soğan', 'Roka#kasa', 'Maydanoz#kasa', 'Dereotu#kasa', 'Nane#kasa', 'Tere#kasa', 'Kuzu Kulak#kasa', 'Reyhan#kasa', 'Semizotu#kasa', 'Fesleğen#kasa', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
     'Portakal', 'Portakal II', 'Greyfurt', 'Avakado', 'Nar', 'Mandalina', 'Çilek', 'Karpuz', 'Kavun', 'Ananas', 'Siyah Üzüm', 'Kardinal', 'Kara Dut',
     'Ekşi Elma', 'Elma', 'İstiridye Mantar', 'Mantar', 'Hıyar', 'Fasulye', 'Dolma', 'Kabak', 'Kıl Biber', 'Çarliston', 'Patlıcan', 'Köy', 'Kır Biber'];
-  const OT_TOPLAM_SIRA = ['Maydanoz', 'Dereotu', 'Nane', 'Roka', 'Reyhan', 'Tere', 'Kuzu Kulak'];
+  const OT_TOPLAM_SIRA = ['Maydanoz', 'Dereotu', 'Nane', 'Roka', 'Reyhan', 'Tere', 'Kuzu Kulak', 'Semizotu', 'Fesleğen'];
   const OZET_AD = { 'Limon': 'Limon File' };
   const GUN_AD = { 'Pazartesi': 'PAZARTESİ', 'Çarşamba': 'ÇARŞAMBA', 'Cuma': 'CUMA' };
   const GUN_NO = { 'Pazartesi': 1, 'Çarşamba': 3, 'Cuma': 5 };
@@ -25,8 +25,9 @@
   const KASA_ESIK = 7, KASA_KG = 12.5;
   // Bu ürünler kendiliğinden kasaya çevrilmez: kilosu yazılır, kasa sayısını dükkân panelden belirler.
   const ELLE_KASA = new Set(['Çilek', 'Patates', 'Kumpir', 'Soğan', 'Kır Soğan']);
-  // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır (25 → 1 kasa); artan adet yazılmaz.
-  const OT_KASA = { R: 20, Ku: 20, T: 20, D: 20, M: 20 };
+  // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır; artan adet bakiyenin üstündeki ot satırına yazılır
+  // (25 Maydanoz → "1 Maydanoz" kasa satırı + ot satırında "5M").
+  const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function kasaya(x, kasaKg) {
     if (!kasaKg || x.q <= KASA_ESIK) return x;
@@ -73,7 +74,7 @@
     const k = Object.entries(otlar).filter(([, q]) => q > 0)
       .sort((a, b) => a[1] - b[1] || OT_SIRA.indexOf(a[0]) - OT_SIRA.indexOf(b[0]));
     if (!k.length) return '';
-    if (k.length === 1) return `${yaziSayi(k[0][1])}/${k[0][0]}`;
+    // Sayı ile otun kısaltması bitişik yazılır, otlar arasına "/" konur: 20N/5M/7D
     return k.map(([kod, q]) => yaziSayi(q) + kod).join('/');
   }
 
@@ -116,7 +117,7 @@
         if (kasa > 0) {
           const v = f.kalemler.find(k => k.ot && k.ad === OTLAR[kod] && k.tur === 'adet');
           if (v) { v.q += kasa; v.otAdet = q; } else f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q });
-          f.otlar[kod] = 0; // kasaya çevrildiyse artan adet yazılmaz (dükkân kendisi ayarlar)
+          f.otlar[kod] = Math.max(0, q - kasa * her); // kasadan artan adet ot satırında kalır (25 → 1 kasa + 5)
         }
       });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
