@@ -181,6 +181,7 @@ dialog.uk{width:min(760px,100vw - 16px)}
 .esit.hata{border-color:var(--r)}
 .esit ul{margin:2px 0 0;padding-left:18px}
 dialog.bg{width:min(620px,100vw - 16px)}
+#bgMesaj.iyi{background:transparent;border:1px solid var(--g);color:var(--g)}
 .bgb{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 .bgb:first-of-type{border-top:0;padding-top:0}
 .bgb h3{margin:0;font-size:15px}
@@ -773,7 +774,7 @@ $('esitleBtn').addEventListener('click', async () => {
   b.disabled = false; siteDurumCiz();
 });
 // ---- Bağlantı ayarları ----
-function bgMesaj(m, iyi){ const e = $('bgMesaj'); e.hidden = !m; e.textContent = m || ''; e.style.color = iyi ? 'var(--g)' : ''; }
+function bgMesaj(m, iyi){ const e = $('bgMesaj'); e.hidden = !m; e.textContent = m || ''; e.classList.toggle('iyi', !!iyi); }
 $('baglantiAc').addEventListener('click', () => { bgMesaj(''); siteDurumCiz(); $('bg').showModal(); });
 $('bgKapat').addEventListener('click', () => $('bg').close());
 $('bgIptal').addEventListener('click', () => $('bg').close());
