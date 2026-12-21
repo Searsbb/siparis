@@ -13,16 +13,16 @@ window.URUNLER = [
   ['s','Soğan (Kırmızı)',null,'kg','y-sogan-kirmizi'],['s','Sarımsak (Soyulmuş)',null,'kg','y-sarimsak-soyulmus'],['s','Turp (Karpuz)',null,'kg','y-turp-karpuz'],['s','Enginar',null,'adet','y-enginar'],
   ['s','Mantar (İstiridye)',null,'paket','y-mantar-istiridye'],
   // Otlar
-  ['o',"Aysberk (Kasa 6'lı)",null,'kasa','22'],['o',"Kıvırcık (Kasa 6'lı)",null,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",null,'kasa','24'],['o','Maydanoz (Demet)',null,'adet','25'],
-  ['o','Nane (Demet)',null,'adet','26'],['o','Dereotu (Demet)',null,'adet','27'],['o','Roka (Demet)',null,'adet','28'],['o','Tere (Demet)',null,'adet','29'],
+  ['o',"Aysberk (Kasa 6-9'lu)",null,'kasa','22'],['o','Kıvırcık',null,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 8'li)",null,'kasa','24'],['o','Maydanoz',null,'demet','25'],
+  ['o','Nane',null,'demet','26'],['o','Dereotu',null,'demet','27'],['o','Roka',null,'demet','28'],['o','Tere',null,'demet','29'],
   ['o','Radika',null,'demet','30'],['o','Ispanak',null,'kg','15'],['o','Taze Soğan',null,'kg','14'],['o','Semizotu',null,'demet','y-semizotu'],
   ['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
   ['o','Biberiye',null,'paket','y-biberiye'],
   // Meyveler
   ['m','Limon',null,'kg','31'],['m','Limon (File)',null,'kg','32'],['m','Limon (Sandık)',null,'kasa','33'],['m','Muz (Yerli)',null,'kg','34'],
   ['m','Muz (İthal)',null,'kg','35'],['m','Kivi',null,'kg','36'],['m','Portakal',null,'kg','37'],['m','Portakal (II)',null,'kg','38'],
-  ['m','Çilek',null,'kg','39'],['m','Karpuz',null,'kg','40'],['m','Kavun',null,'kg','41'],['m','Ananas',null,'kg','42'],
-  ['m','Mandalina',null,'kg','y-mandalina'],['m','Elma',null,'kg','y-elma'],['m','Elma (Ekşi)',null,'kg','y-elma-eksi'],['m','Avakado',null,'kg','y-avakado'],
+  ['m','Çilek',null,'kg','39'],['m','Karpuz',null,'kg','40'],['m','Kavun',null,'kg','41'],['m','Ananas',null,'adet','42'],
+  ['m','Mandalina',null,'kg','y-mandalina'],['m','Elma',null,'kg','y-elma'],['m','Elma (Ekşi)',null,'kg','y-elma-eksi'],['m','Avakado',null,'adet','y-avakado'],
   ['m','Nar',null,'kg','y-nar'],['m','Greyfurt',null,'kg','y-greyfurt'],['m','Üzüm (Siyah)',null,'kg','y-uzum-siyah'],['m','Üzüm (Kardinal)',null,'kg','y-uzum-kardinal'],
   ['m','Dut (Kara)',null,'kg','y-dut-kara']
 ];
@@ -38,8 +38,8 @@ window.EXCEL_ADLARI = {
   'Kabak': ['Kabak','kg'], 'Patlıcan': ['Patlıcan','kg'], 'Salatalık': ['Hıyar','kg'], 'Havuç': ['Havuç','kg'], 'Kırmızı Lahana': ['K.Lahana','kg'], 'Taze Soğan': ['T.Soğan','kg'],
   'Ispanak': ['Ispanak','kg'], 'Soğan (Kuru)': ['Soğan','kg'], 'Patates': ['Patates','kg'], 'Patates (Kumpir)': ['Kumpir','kg'], 'Kültür Mantar (Paket 400 g)': ['Mantar','pk'],
   'Fasulye': ['Fasulye','kg'], 'Sarımsak': ['Sarımsak','kg'],
-  "Aysberk (Kasa 6'lı)": ['Aysberk','adet'], "Kıvırcık (Kasa 6'lı)": ['Kıvırcık','adet'], "Kırmızı Kıvırcık (Kasa 6'lı)": ['Kır Kıvırcık','adet'],
-  'Maydanoz (Demet)': ['M','ot'], 'Nane (Demet)': ['N','ot'], 'Dereotu (Demet)': ['D','ot'], 'Roka (Demet)': ['R','ot'], 'Tere (Demet)': ['T','ot'], 'Radika': ['Radika','bag'],
+  "Aysberk (Kasa 6-9'lu)": ['Aysberk','adet'], 'Kıvırcık': ['Kıvırcık','adet'], "Kırmızı Kıvırcık (Kasa 8'li)": ['Kır Kıvırcık','adet'],
+  'Maydanoz': ['M','ot'], 'Nane': ['N','ot'], 'Dereotu': ['D','ot'], 'Roka': ['R','ot'], 'Tere': ['T','ot'], 'Radika': ['Radika','bag'],
   'Limon': ['Limon','kg'], 'Limon (File)': ['Limon','kg'], 'Limon (Sandık)': ['Limon','adet'], 'Muz (Yerli)': ['Muz','kg'], 'Muz (İthal)': ['İthal Muz','kg'],
   'Kivi': ['Kivi','kg'], 'Portakal': ['Portakal','kg'], 'Portakal (II)': ['Portakal II','kg'], 'Çilek': ['Çilek','kg'], 'Karpuz': ['Karpuz','kg'], 'Kavun': ['Kavun','kg'], 'Ananas': ['Ananas','kg'],
   'Domates (Pembe)': ['Pembe Domates','kg'], 'Pırasa': ['Pırasa','kg'], 'Kereviz': ['Kereviz','kg'], 'Karnabahar': ['K.Bahar','kg'], 'Brokoli': ['Brokoli','kg'],
@@ -125,9 +125,37 @@ window.URUN_FOTO = {
   "y-dut-kara": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/dut-kara-1.jpg"
 };
 
-// Birden fazla birimle satılabilen ürünler (ilk birim varsayılandır). Anahtar = ürünün görsel kimliği.
-window.URUN_BIRIMLER = {
-  "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
-  "19": ["paket", "kg"], "y-mantar-istiridye": ["paket", "kg"],
-  "y-kisnis": ["paket", "demet"], "y-biberiye": ["paket", "demet"]
+// Ürünlerin eski adları → yeni adları. Eski adla verilmiş siparişler Excel'de ve panelde yine tanınır.
+window.ESKI_ADLAR = {
+  "Aysberk (Kasa 6'lı)": "Aysberk (Kasa 6-9'lu)",
+  "Kıvırcık (Kasa 6'lı)": "Kıvırcık",
+  "Kırmızı Kıvırcık (Kasa 6'lı)": "Kırmızı Kıvırcık (Kasa 8'li)",
+  "Maydanoz (Demet)": "Maydanoz",
+  "Nane (Demet)": "Nane",
+  "Dereotu (Demet)": "Dereotu",
+  "Roka (Demet)": "Roka",
+  "Tere (Demet)": "Tere"
 };
+Object.keys(window.ESKI_ADLAR).forEach(e => { const y = window.ESKI_ADLAR[e]; if (window.EXCEL_ADLARI[y] && !window.EXCEL_ADLARI[e]) window.EXCEL_ADLARI[e] = window.EXCEL_ADLARI[y]; });
+
+// Otlar kasayla da satılır: 1 kasa = 20 demet (sipariş sayfasında müşteriye gösterilir).
+window.KASA_DEMET = 20;
+// Birden fazla birimle satılabilen ürünler (ilk birim varsayılandır). Anahtar = ürünün görsel kimliği.
+window.URUN_BIRIMLER = (function () {
+  const b = {};
+  const ozel = {
+    "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
+    "19": ["paket", "kg"], "y-mantar-istiridye": ["paket", "kg"],
+    "y-kisnis": ["paket", "demet"], "y-biberiye": ["paket", "demet"],
+    "14": ["kg", "adet"],   // Taze Soğan
+    "15": ["kg"]            // Ispanak yalnızca kilo
+  };
+  const sadeceKilo = new Set(["39", "y-uzum-siyah", "y-uzum-kardinal", "y-dut-kara"]); // Çilek, Üzümler, Dut
+  window.URUNLER.forEach(([c, n, p, u, img]) => {
+    if (ozel[img]) { b[img] = ozel[img]; return; }
+    const tur = (window.EXCEL_ADLARI[n] || [])[1];
+    if (tur === 'ot') { b[img] = ["demet", "kasa"]; return; }               // otlar: demet ya da kasa (1 kasa = 20 demet)
+    if ((c === 's' || c === 'm') && u === 'kg' && !sadeceKilo.has(img)) b[img] = ["kg", "adet"]; // sebze ve meyveler: kilo ya da adet
+  });
+  return b;
+})();

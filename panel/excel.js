@@ -33,7 +33,7 @@
   const BIRIM_TUR = { kasa: 'adet', kg: 'kg', adet: 'adt', paket: 'pk', demet: 'bag' };
   const TUR_BIRIM = { adet: 'kasa', kg: 'kg', adt: 'adet', pk: 'paket', bag: 'demet' };
   // Anormal durumlar (panelde ve önizlemede kırmızı): müşterinin yazdığıyla çok çelişen seçim ya da olağandışı büyük miktar.
-  const BUYUK = { kg: 150, adet: 200, kasa: 30, paket: 50, demet: 100 };
+  const BUYUK = { kg: 150, adet: 200, kasa: 30, paket: 50, demet: 200 };
   function anormalMi(ilkQ, ilkU, q, u, her) {
     if (BUYUK[ilkU] && ilkQ > BUYUK[ilkU]) return 'çok büyük miktar';
     if (BUYUK[u] && q > BUYUK[u]) return 'çok büyük miktar';
@@ -71,7 +71,7 @@
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
       // Kasayla satılan üründe (Kıvırcık (Kasa 6'lı), Limon (Sandık)) birim adet seçildiyse tek tek sayılır: "3 Adt Kıvırcık".
-      if (/^(adt|adet|tane)/.test(birim) && (tur === 'kg' || /kasa|sandık/i.test(u.ad))) return { tur: 'adt', ad: kisa, q };
+      if (/^(adt|adet|tane)/.test(birim) && (tur === 'kg' || tur === 'adet' || /kasa|sandık/i.test(u.ad))) return { tur: 'adt', ad: kisa, q };
       // Paketle satılan ürün (mantar) kilo olarak istendiyse kilo yazılır, kasaya çevrilmez.
       if (/^(kg|kilo)/.test(birim) && tur === 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: 0, kasasiz: true };
       if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] };
@@ -147,13 +147,13 @@
         if (!(q > 0)) return;
         const anahtar = f.anahtar + '|ot:' + kod, ad = OTLAR[kod] || kod;
         const otoKasa = Math.floor(q / her);
-        const oto = otoKasa > 0 ? { q: otoKasa, u: 'kasa' } : { q, u: 'adet' };
+        const oto = otoKasa > 0 ? { q: otoKasa, u: 'kasa' } : { q, u: 'demet' };
         let sec = secimOku(ayar, anahtar);
-        if (sec && sec.ayni) sec = { q, u: 'adet' };
+        if (sec && sec.ayni) sec = { q, u: 'demet' };
         const elle = !!sec; sec = sec || oto;
-        const anormal = anormalMi(q, 'adet', sec.q, sec.u, her);
+        const anormal = anormalMi(q, 'demet', sec.q, sec.u, her);
         const durum = anormal ? 'anormal' : elle ? 'elle' : '';
-        const satir = { anahtar, ad, musteri: yaziSayi(q) + ' adet', ilkQ: q, ilkU: 'adet', oto, q: sec.q, u: sec.u, elle, karar: false, ot: true, her, anormal, durum, kod };
+        const satir = { anahtar, ad, musteri: yaziSayi(q) + ' demet', ilkQ: q, ilkU: 'demet', oto, q: sec.q, u: sec.u, elle, karar: false, ot: true, her, anormal, durum, kod };
         f.ayarlar.push(satir);
         if (sec.u === 'adet' || sec.u === 'demet') { f.otlar[kod] = sec.q; if (durum) (f.otDurum = f.otDurum || {})[kod] = durum; return; } // ot satırında adet olarak kalır
         f.otlar[kod] = 0;
