@@ -374,6 +374,8 @@ const gunAdi = g => (String(g || '').match(/Pazartesi|Çarşamba|Cuma/) || [''])
 function teslim(s){
   const m = String(s.gun || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
   if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  // Google Tablo "Çarşamba 23.12.2026" yazısını tarihe çevirmişse gelen değer "Wed Dec 23 2026 …" ya da ISO tarih olur.
+  if (/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \d{4}|^\d{4}-\d{2}-\d{2}T/.test(String(s.gun || ''))){ const d = new Date(s.gun); if (!isNaN(d)) return isoT(d); }
   const g = GUN_NO[gunAdi(s.gun)]; if (g == null) return '';
   const d = new Date(s.tarih); if (isNaN(d)) return '';
   d.setHours(12, 0, 0, 0); do d.setDate(d.getDate() + 1); while (d.getDay() !== g);
