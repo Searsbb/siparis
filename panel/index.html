@@ -153,7 +153,9 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .xl #xlKasa{display:grid;gap:10px}
 .xl #xlKasa .bb{display:grid;gap:2px}
 .xl #xlKasa .kg{display:grid;gap:2px;padding:8px 10px}
-.ks{display:grid;grid-template-columns:1fr 64px 34px 28px;gap:6px;align-items:center;padding:3px 4px;border-radius:8px}
+.ks{display:grid;grid-template-columns:1fr 60px 82px 28px;gap:6px;align-items:center;padding:3px 4px;border-radius:8px}
+.ks select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 4px;font-size:14px;font-weight:600}
+.ks select:focus{border-color:var(--g);outline:none}
 .ks .ka{font-weight:700;font-size:14px;line-height:1.2}
 .ks .ka small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .ks input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px;text-align:center;font-size:16px;font-weight:700}
@@ -390,7 +392,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=8"></script>
-<script src="excel.js?v=9"></script>
+<script src="excel.js?v=10"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -1118,9 +1120,10 @@ function xlCiz(){
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
-// Kilo / kasa: her firmanın kilo ile istenen ürünleri ve kasaya çevrilebilen otları. Kutu boşsa kilo (otlarda adet) yazılır,
-// sayı yazılırsa o kadar kasa. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
+// Kilo / kasa: her firmanın ürünleri sayı + birim (kg / adet / kasa / paket / demet) olarak. Otomatik kasaya çevirme
+// varsayılandır; elle seçilen sayı ve birim Excel'e öyle yazılır. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
 const KKEY = 'csm-kasa-v1';
+const BIRIMLER_XL = ['kg', 'adet', 'kasa', 'paket', 'demet'];
 const kasaTum = () => { try { return JSON.parse(oku(KKEY) || '{}') || {}; } catch(e){ return {}; } };
 function kasaAyar(){ const t = kasaTum(), on = xl.tarih + '|', a = {}; Object.keys(t).forEach(k => { if (k.startsWith(on)) a[k.slice(on.length)] = t[k]; }); return a; }
 function kasaYaz(anahtar, deger){
@@ -1131,27 +1134,53 @@ function kasaYaz(anahtar, deger){
   yaz(KKEY, JSON.stringify(t));
 }
 function kasaSatir(a){
-  const durum = a.karar ? 'karar' : a.elle ? 'elle' : a.kasa > 0 ? 'oto' : '';
-  const ipucu = a.karar ? 'kasayı siz belirleyin' : a.elle ? (a.oneri > 0 ? `öneri ${a.oneri} kasa` : 'elle') : a.kasa > 0 ? 'otomatik' : '';
-  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}</small></span><input inputmode="numeric" data-kasa="${esc(a.anahtar)}" value="${a.kasa > 0 ? a.kasa : ''}" placeholder="" aria-label="${esc(a.ad)} kasa sayısı" autocomplete="off"><span class="kb">kasa</span>${a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>'}</div>`;
+  const oto = a.oto || {};
+  const durum = a.karar ? 'karar' : a.elle ? 'elle' : (oto.u !== a.ilkU) ? 'oto' : '';
+  const ipucu = a.karar ? 'kasa sayısını siz belirleyin' : a.elle ? `elle · otomatik: ${yaziSayiP(oto.q)} ${oto.u}` : (oto.u !== a.ilkU ? 'otomatik' : '');
+  const artan = a.artan > 0 ? ` · artan ${yaziSayiP(a.artan)} adet ot satırına` : '';
+  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>müşteri ${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}${artan}</small></span>`
+    + `<input inputmode="decimal" data-kasa="${esc(a.anahtar)}" value="${a.karar ? '' : esc(yaziSayiP(a.q))}" placeholder="${a.karar ? '?' : ''}" aria-label="${esc(a.ad)} miktar" autocomplete="off">`
+    + `<select data-birim="${esc(a.anahtar)}" aria-label="${esc(a.ad)} birim">${BIRIMLER_XL.map(u => `<option value="${u}"${u === (a.karar ? 'kasa' : a.u) ? ' selected' : ''}>${u}</option>`).join('')}</select>`
+    + (a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>') + `</div>`;
 }
+const yaziSayiP = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
 function kasaListeCiz(m){
   const fl = (m.ayarlar || []).filter(f => f.liste.length);
   $('xlKasa').hidden = !fl.length;
-  const sira = a => a.karar ? 0 : a.kasa > 0 ? 1 : 2;
-  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Kutuyu boş bırakırsanız müşterinin yazdığı gibi kalır (kilo ya da adet). Sayı yazarsanız o kadar kasa yazılır. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
+  const sira = a => a.karar ? 0 : 1;
+  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Her ürünün Excel'e nasıl yazılacağını buradan değiştirebilirsiniz: sayıyı ve birimi (kg, adet, kasa, paket, demet) seçin. Değiştirmediğiniz ürünler otomatik kalır (7 kg üstü kasaya, 20 adet ot 1 kasaya çevrilir). ↺ otomatiğe döndürür. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
     + fl.map(f => `<div class="kg"><div class="kf">${esc(f.firma)}</div>${f.liste.slice().sort((x, y) => sira(x) - sira(y)).map(kasaSatir).join('')}</div>`).join('');
 }
-$('xlKasa').addEventListener('change', e => {
-  const i = e.target.closest('[data-kasa]'); if (!i) return;
-  const v = i.value.trim() === '' ? 0 : Math.max(0, Math.round(sayi(i.value)));
-  kasaYaz(i.dataset.kasa, v);
-  // Listeyi yeniden çizmeden sayfayı güncelle: hemen ardından tıklanan kutu kaybolmasın.
+function kasaSatirYenile(anahtar, odakli){
   xl.listeKoru = true; xlOlustur(); xl.listeKoru = false;
-  const a = xl.model.ayarlar.flatMap(f => f.liste).find(x => x.anahtar === i.dataset.kasa);
-  if (a){ const yeni = document.createElement('div'); yeni.innerHTML = kasaSatir(a); const satir = i.closest('.ks'), y = yeni.firstChild;
-    satir.className = y.className; satir.querySelector('.ka').innerHTML = y.querySelector('.ka').innerHTML; satir.querySelector('.oto').replaceWith(y.querySelector('.oto'));
-    if (document.activeElement !== i) i.value = a.kasa > 0 ? a.kasa : ''; }
+  const a = xl.model.ayarlar.flatMap(f => f.liste).find(x => x.anahtar === anahtar);
+  const satir = [...$('xlKasa').querySelectorAll('.ks')].find(x => x.dataset.satir === anahtar);
+  if (!a || !satir) return;
+  const y = document.createElement('div'); y.innerHTML = kasaSatir(a); const yeni = y.firstChild;
+  satir.className = yeni.className; satir.querySelector('.ka').innerHTML = yeni.querySelector('.ka').innerHTML;
+  satir.querySelector('.oto').replaceWith(yeni.querySelector('.oto'));
+  const inp = satir.querySelector('input'), sel = satir.querySelector('select');
+  if (inp !== odakli) inp.value = yeni.querySelector('input').value;
+  if (sel !== odakli) sel.value = yeni.querySelector('select').value;
+}
+$('xlKasa').addEventListener('change', e => {
+  const el = e.target.closest('[data-kasa],[data-birim]'); if (!el) return;
+  const satir = el.closest('.ks'), anahtar = satir.dataset.satir;
+  const a = xl.model.ayarlar.flatMap(f => f.liste).find(x => x.anahtar === anahtar); if (!a) return;
+  const inp = satir.querySelector('input'), sel = satir.querySelector('select');
+  let u = sel.value, q = inp.value.trim() === '' ? 0 : sayi(inp.value);
+  if (el === sel){
+    // Birim değişince mantıklı bir sayı öner: müşterinin birimine dönülürse müşterinin miktarı, kasaya geçilirse otomatik kasa sayısı
+    if (u === a.ilkU) q = a.ilkQ;
+    else if (u === 'kasa' && a.oto && a.oto.u === 'kasa') q = a.oto.q;
+    else if (u === 'kasa' && a.ot) q = Math.max(1, Math.floor(a.ilkQ / (a.her || 20)));
+    else if (u === 'kasa' && a.ilkU === 'kg') q = Math.max(1, Math.round(a.ilkQ / 12.5));
+    else if (!(q > 0)) q = a.ilkQ;
+    inp.value = yaziSayiP(q);
+  }
+  if (!(q > 0)) kasaYaz(anahtar, undefined); // boş bırakılırsa otomatik
+  else kasaYaz(anahtar, { q: Math.round(q * 100) / 100, u });
+  kasaSatirYenile(anahtar, el);
 });
 $('xlKasa').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-kasa]')) { e.preventDefault(); e.target.blur(); } });
 $('xlKasa').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });

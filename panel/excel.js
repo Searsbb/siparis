@@ -29,6 +29,17 @@
   // (25 Maydanoz → "1 Maydanoz" kasa satırı + ot satırında "5M").
   const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // Panelde seçilebilen birimler ve Excel'deki karşılıkları
+  const BIRIM_TUR = { kasa: 'adet', kg: 'kg', adet: 'adt', paket: 'pk', demet: 'bag' };
+  const TUR_BIRIM = { adet: 'kasa', kg: 'kg', adt: 'adet', pk: 'paket', bag: 'demet' };
+  // Paneldeki elle seçim: { q, u } (sayı + birim). Eski kayıtlar sayıdır: >0 kasa sayısı, 0 "müşterinin yazdığı gibi".
+  function secimOku(ayar, anahtar) {
+    if (!var_(ayar, anahtar)) return null;
+    const v = ayar[anahtar];
+    if (typeof v === 'number') return v > 0 ? { q: v, u: 'kasa' } : { ayni: true };
+    if (v && typeof v === 'object' && Number(v.q) > 0 && BIRIM_TUR[v.u]) return { q: Number(v.q), u: v.u };
+    return null;
+  }
   function kasaya(x, kasaKg) {
     if (!kasaKg || x.q <= KASA_ESIK) return x;
     return { tur: 'adet', ad: x.ad, q: Math.max(1, Math.round(x.q / kasaKg)), kg: x.q };
@@ -97,34 +108,47 @@
       });
     });
     liste.forEach(f => {
-      f.ayarlar = []; // panelde gösterilen kilo/kasa satırları
+      f.ayarlar = []; // panelde gösterilen kilo/kasa satırları: her ürün, sayı + birim (kg/adet/kasa/paket/demet)
       f.kalemler = f.kalemler.map(k => {
-        if (k.tur !== 'kg') return k;
-        const anahtar = f.anahtar + '|' + k.ad, elle = var_(ayar, anahtar);
-        const sor = ELLE_KASA.has(k.ad) || !k.kasaKg;
-        const oneri = sor ? 0 : (kasaya(k, k.kasaKg).tur === 'adet' ? kasaya(k, k.kasaKg).q : 0);
-        const kasa = elle ? ayar[anahtar] : oneri;
+        const ilk = TUR_BIRIM[k.tur] || 'adet';
+        // Eski kayıtlarla uyum: kilo ürünlerinde anahtar "FİRMA|Ürün", diğerlerinde "FİRMA|Ürün|tür"
+        const anahtar = f.anahtar + '|' + k.ad + (k.tur === 'kg' ? '' : '|' + k.tur);
+        const sor = k.tur === 'kg' && (ELLE_KASA.has(k.ad) || !k.kasaKg);
+        let oto = { q: k.q, u: ilk };
+        if (k.tur === 'kg' && !sor) { const c = kasaya(k, k.kasaKg); if (c.tur === 'adet') oto = { q: c.q, u: 'kasa' }; }
+        let sec = secimOku(ayar, anahtar);
+        if (sec && sec.ayni) sec = { q: k.q, u: ilk };
+        const elle = !!sec; sec = sec || oto;
         const karar = sor && k.q > KASA_ESIK && !elle; // kasa sayısına dükkân karar verecek
-        f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' kg', oneri, kasa, elle, karar });
-        return kasa > 0 ? { tur: 'adet', ad: k.ad, q: kasa, kg: k.q } : { ...k, karar };
+        f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' ' + ilk, ilkQ: k.q, ilkU: ilk, oto, q: sec.q, u: sec.u, elle, karar });
+        const degisti = !(sec.u === ilk && sec.q === k.q);
+        return { tur: BIRIM_TUR[sec.u], ad: k.ad, q: sec.q, ot: k.ot, karar, musteriYazi: degisti ? yaziSayi(k.q) + ' ' + ilk : '' };
       });
+      // Otlar: 20 adet 1 kasa; kasadan artan adet bakiyenin üstündeki ot satırına yazılır.
       Object.keys(f.otlar).forEach(kod => {
-        const her = OT_KASA[kod], q = f.otlar[kod];
-        if (!her || !(q > 0)) return;
-        const anahtar = f.anahtar + '|ot:' + kod, elle = var_(ayar, anahtar);
-        const oneri = Math.floor(q / her), kasa = elle ? ayar[anahtar] : oneri;
-        f.ayarlar.push({ anahtar, ad: OTLAR[kod], musteri: yaziSayi(q) + ' adet', oneri, kasa, elle, karar: false });
-        if (kasa > 0) {
-          const v = f.kalemler.find(k => k.ot && k.ad === OTLAR[kod] && k.tur === 'adet');
-          if (v) { v.q += kasa; v.otAdet = q; } else f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q });
-          f.otlar[kod] = Math.max(0, q - kasa * her); // kasadan artan adet ot satırında kalır (25 → 1 kasa + 5)
-        }
+        const her = OT_KASA[kod] || 20, q = f.otlar[kod];
+        if (!(q > 0)) return;
+        const anahtar = f.anahtar + '|ot:' + kod, ad = OTLAR[kod] || kod;
+        const otoKasa = Math.floor(q / her);
+        const oto = otoKasa > 0 ? { q: otoKasa, u: 'kasa' } : { q, u: 'adet' };
+        let sec = secimOku(ayar, anahtar);
+        if (sec && sec.ayni) sec = { q, u: 'adet' };
+        const elle = !!sec; sec = sec || oto;
+        const satir = { anahtar, ad, musteri: yaziSayi(q) + ' adet', ilkQ: q, ilkU: 'adet', oto, q: sec.q, u: sec.u, elle, karar: false, ot: true, her };
+        f.ayarlar.push(satir);
+        if (sec.u === 'adet' || sec.u === 'demet') { f.otlar[kod] = sec.q; return; } // ot satırında adet olarak kalır
+        f.otlar[kod] = 0;
+        if (sec.u === 'kasa') { satir.artan = Math.max(0, q - sec.q * her); f.otlar[kod] = satir.artan; }
+        const tur = BIRIM_TUR[sec.u];
+        const v = f.kalemler.find(k => k.ot && k.ad === ad && k.tur === tur);
+        if (v) { v.q += sec.q; v.musteriYazi = yaziSayi(q) + ' adet'; }
+        else f.kalemler.push({ tur, ad, q: sec.q, ot: true, musteriYazi: yaziSayi(q) + ' adet' });
       });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
       f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
-        not: k.kg ? `müşteri ${yaziSayi(k.kg)} kg yazdı` : k.ot && k.otAdet != null ? `müşteri ${yaziSayi(k.otAdet)} adet yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
+        not: k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
         karar: !!k.karar }));
       const kod = otKodu(f.otlar);
       if (kod) f.satirlar.push({ yazi: kod, not: '' });
