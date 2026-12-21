@@ -233,7 +233,7 @@ dialog.uk{width:min(620px,100vw - 16px)}
   <form id="ukForm" method="dialog" novalidate>
     <div class="eb"><h2 id="ukBaslik">Ürünler</h2><button type="button" class="btn sade" id="ukKapat" aria-label="Kapat">✕</button></div>
     <div class="ic">
-      <p class="meta" style="margin:0">Buradan eklediğiniz ürün sipariş sayfasında hemen görünür. Beyaz arka planlı fotoğrafı hazırlanıp ana siteye (ciceksebzemeyve.com) de eklenir; bu genellikle 1 saat içinde olur, o zamana kadar yerinde kategorisinin simgesi durur.</p>
+      <p class="meta" style="margin:0">Buradan eklediğiniz ürün sipariş sayfasında hemen görünür. Beyaz arka planlı fotoğrafı ve ana sitedeki (ciceksebzemeyve.com) kaydı, Claude'a “yeni ürünleri işle” yazdığınızda hazırlanır; o zamana kadar yerinde kategorisinin simgesi durur.</p>
       <label class="f">Ürün adı<input class="t" id="ukAd" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane"></label>
       <div class="f"><span style="font-weight:600;font-size:14px">Kategori</span><div class="satir" id="ukKat"><button type="button" class="chip" data-k="s" aria-pressed="true">🍅 Sebzeler</button><button type="button" class="chip" data-k="o" aria-pressed="false">🌿 Otlar</button><button type="button" class="chip" data-k="m" aria-pressed="false">🍋 Meyveler</button></div></div>
       <div class="f"><span style="font-weight:600;font-size:14px">Birim</span><div class="satir" id="ukBirim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button></div></div>
@@ -478,7 +478,7 @@ async function siteDurumAra(){
   if (degisti && $('uk').open) ukListeCiz(true);
 }
 function ukListeCiz(araBitti){
-  $('ukListe').innerHTML = '<b>Eklediğiniz ürünler (' + ekListe.length + ')</b>' + (ekListe.length ? ekListe.map(([c, n, p, u, id]) => { const f = siteFoto[adAnah(n)]; return `<div class="ukl">${f ? `<img class="ukf" src="${esc(f)}?w=96" alt="" width="40" height="40">` : '<span class="ukf bos" aria-hidden="true">⏳</span>'}<span>${esc(n)} <small>· ${KAT_AD[c] || ''} · ${esc(u)}${p ? ' · ' + tl(p) + ' ₺' : ' · fiyat yok'}</small><small class="ukd">${f ? '✓ Fotoğrafı ve ana sitedeki kaydı hazır' : 'Fotoğrafı ve ana site kaydı hazırlanıyor (genellikle 1 saat içinde)'}</small></span><button type="button" class="sil" data-usil="${esc(id)}">Kaldır</button></div>`; }).join('') : '<div class="meta">Henüz eklenmiş ürün yok.</div>');
+  $('ukListe').innerHTML = '<b>Eklediğiniz ürünler (' + ekListe.length + ')</b>' + (ekListe.length ? ekListe.map(([c, n, p, u, id]) => { const f = siteFoto[adAnah(n)]; return `<div class="ukl">${f ? `<img class="ukf" src="${esc(f)}?w=96" alt="" width="40" height="40">` : '<span class="ukf bos" aria-hidden="true">⏳</span>'}<span>${esc(n)} <small>· ${KAT_AD[c] || ''} · ${esc(u)}${p ? ' · ' + tl(p) + ' ₺' : ' · fiyat yok'}</small><small class="ukd">${f ? '✓ Fotoğrafı ve ana sitedeki kaydı hazır' : 'Fotoğrafı ve ana site kaydı bekliyor (Claude’a “yeni ürünleri işle” yazın)'}</small></span><button type="button" class="sil" data-usil="${esc(id)}">Kaldır</button></div>`; }).join('') : '<div class="meta">Henüz eklenmiş ürün yok.</div>');
   if (!araBitti) siteDurumAra();
 }
 function ukAc(ad, ornekMiktar){
