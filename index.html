@@ -123,6 +123,7 @@ main{padding:18px 0 140px}
 .item .unit{display:none}
 .item .birimler{gap:4px;width:100%}
 .item .birimler button{flex:1 1 auto;min-width:0;min-height:36px;padding:0 6px;font-size:14px;border-radius:9px;border-width:2px}
+.item .birimler .bsec{min-height:36px;padding:0 12px;font-size:14px;border-radius:9px}
 .item .add{margin-left:0;width:100%;min-height:38px;padding:0 4px;font-size:13px;border-radius:9px}
 .incart{font-size:11px}
 .sec h2{font-size:20px;margin:18px 0 10px;padding:8px 12px 8px 8px;gap:10px}.sec h2 .ik{width:38px;height:38px;font-size:21px}.sec h2 .em{font-size:16px;letter-spacing:1px}
@@ -165,6 +166,8 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .onayDugme .evet{background:#c62828;border-color:#c62828;color:#fff}
 .birimler button{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;min-height:42px;padding:0 16px;font-weight:700;font-size:15px}
 .birimler button[aria-pressed=true]{background:var(--g);color:#fff}
+/* Tek birimli ürün: birimi seçili düğme gibi gösterilir (değiştirilemez) */
+.birimler .bsec{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--g);background:var(--g);color:#fff;border-radius:999px;min-height:42px;padding:0 16px;font-weight:700;font-size:15px}
 .ozel .oneri{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .ozel .oneri button{justify-self:start;border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:6px 12px;font-weight:600}
 .ozel .hata{margin:0;color:var(--r);font-weight:600;font-size:14px}
@@ -399,7 +402,7 @@ function renderList(){
         <div><div class="name">${esc(x.n)}</div></div>
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${bu==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${bu})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
-          ${cok ? `<div class="birimler birimsec" id="u-${x.id}" data-v="${bu}" role="group" aria-label="${esc(x.n)} birimi">${x.ub.map(u => `<button type="button" data-u="${u}" aria-pressed="${u===bu}">${u}</button>`).join('')}</div>` : `<span class="unit">${x.u}</span>`}
+          ${cok ? `<div class="birimler birimsec" id="u-${x.id}" data-v="${bu}" role="group" aria-label="${esc(x.n)} birimi">${x.ub.map(u => `<button type="button" data-u="${u}" aria-pressed="${u===bu}">${u}</button>`).join('')}</div>` : `<div class="birimler tekbirim" role="group" aria-label="${esc(x.n)} birimi"><span class="bsec" aria-current="true">${x.u}</span></div>`}
           ${NOTLAR[x.img0] ? `<span class="kasanot bilginot">${esc(NOTLAR[x.img0])}</span>` : ''}
           ${x.ot ? `<span class="kasanot" id="k-${x.id}"${bu==='kasa'?'':' hidden'}>1 kasa = ${KASA_DEMET} demet</span>` : ''}
           <button type="button" class="add" data-a="add">${ic?'Güncelle':'Sepete ekle'}</button>
