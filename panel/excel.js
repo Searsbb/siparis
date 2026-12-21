@@ -72,6 +72,8 @@
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
       // Kasayla satılan üründe (Kıvırcık (Kasa 6'lı), Limon (Sandık)) birim adet seçildiyse tek tek sayılır: "3 Adt Kıvırcık".
       if (/^(adt|adet|tane)/.test(birim) && (tur === 'kg' || /kasa|sandık/i.test(u.ad))) return { tur: 'adt', ad: kisa, q };
+      // Paketle satılan ürün (mantar) kilo olarak istendiyse kilo yazılır, kasaya çevrilmez.
+      if (/^(kg|kilo)/.test(birim) && tur === 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: 0, kasasiz: true };
       if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] };
       return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] } : { tur, ad: kisa, q };
     }
@@ -126,7 +128,7 @@
         const ilk = TUR_BIRIM[k.tur] || 'adet';
         // Eski kayıtlarla uyum: kilo ürünlerinde anahtar "FİRMA|Ürün", diğerlerinde "FİRMA|Ürün|tür"
         const anahtar = f.anahtar + '|' + k.ad + (k.tur === 'kg' ? '' : '|' + k.tur);
-        const sor = k.tur === 'kg' && (ELLE_KASA.has(k.ad) || !k.kasaKg);
+        const sor = k.tur === 'kg' && !k.kasasiz && (ELLE_KASA.has(k.ad) || !k.kasaKg);
         let oto = { q: k.q, u: ilk };
         if (k.tur === 'kg' && !sor) { const c = kasaya(k, k.kasaKg); if (c.tur === 'adet') oto = { q: c.q, u: 'kasa' }; }
         let sec = secimOku(ayar, anahtar);

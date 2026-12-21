@@ -15,7 +15,7 @@ window.URUNLER = [
   // Otlar
   ['o',"Aysberk (Kasa 6'lı)",null,'kasa','22'],['o',"Kıvırcık (Kasa 6'lı)",null,'kasa','23'],['o',"Kırmızı Kıvırcık (Kasa 6'lı)",null,'kasa','24'],['o','Maydanoz (Demet)',null,'adet','25'],
   ['o','Nane (Demet)',null,'adet','26'],['o','Dereotu (Demet)',null,'adet','27'],['o','Roka (Demet)',null,'adet','28'],['o','Tere (Demet)',null,'adet','29'],
-  ['o','Radika',null,'adet','30'],['o','Ispanak',null,'kg','15'],['o','Taze Soğan',null,'kg','14'],['o','Semizotu',null,'demet','y-semizotu'],
+  ['o','Radika',null,'demet','30'],['o','Ispanak',null,'kg','15'],['o','Taze Soğan',null,'kg','14'],['o','Semizotu',null,'demet','y-semizotu'],
   ['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
   ['o','Biberiye',null,'paket','y-biberiye'],
   // Meyveler
@@ -39,7 +39,7 @@ window.EXCEL_ADLARI = {
   'Ispanak': ['Ispanak','kg'], 'Soğan (Kuru)': ['Soğan','kg'], 'Patates': ['Patates','kg'], 'Patates (Kumpir)': ['Kumpir','kg'], 'Kültür Mantar (Paket 400 g)': ['Mantar','pk'],
   'Fasulye': ['Fasulye','kg'], 'Sarımsak': ['Sarımsak','kg'],
   "Aysberk (Kasa 6'lı)": ['Aysberk','adet'], "Kıvırcık (Kasa 6'lı)": ['Kıvırcık','adet'], "Kırmızı Kıvırcık (Kasa 6'lı)": ['Kır Kıvırcık','adet'],
-  'Maydanoz (Demet)': ['M','ot'], 'Nane (Demet)': ['N','ot'], 'Dereotu (Demet)': ['D','ot'], 'Roka (Demet)': ['R','ot'], 'Tere (Demet)': ['T','ot'], 'Radika': ['Radika','adet'],
+  'Maydanoz (Demet)': ['M','ot'], 'Nane (Demet)': ['N','ot'], 'Dereotu (Demet)': ['D','ot'], 'Roka (Demet)': ['R','ot'], 'Tere (Demet)': ['T','ot'], 'Radika': ['Radika','bag'],
   'Limon': ['Limon','kg'], 'Limon (File)': ['Limon','kg'], 'Limon (Sandık)': ['Limon','adet'], 'Muz (Yerli)': ['Muz','kg'], 'Muz (İthal)': ['İthal Muz','kg'],
   'Kivi': ['Kivi','kg'], 'Portakal': ['Portakal','kg'], 'Portakal (II)': ['Portakal II','kg'], 'Çilek': ['Çilek','kg'], 'Karpuz': ['Karpuz','kg'], 'Kavun': ['Kavun','kg'], 'Ananas': ['Ananas','kg'],
   'Domates (Pembe)': ['Pembe Domates','kg'], 'Pırasa': ['Pırasa','kg'], 'Kereviz': ['Kereviz','kg'], 'Karnabahar': ['K.Bahar','kg'], 'Brokoli': ['Brokoli','kg'],
@@ -83,7 +83,7 @@ window.URUN_FOTO = {
   "y-sogan-kirmizi": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/sogan-kirmizi-1.jpg",
   "y-sarimsak-soyulmus": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/sarimsak-soyulmus-1.jpg",
   "y-turp-karpuz": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/turp-karpuz-1.jpg",
-  "y-enginar": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/enginar-1.jpg",
+  "y-enginar": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/enginar-canagi.jpg",
   "y-mantar-istiridye": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/mantar-istiridye-1.jpg",
   "22": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/aysberk-kasa-6-li.jpg",
   "23": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/kivircik-kasa-6-li.jpg",
@@ -123,4 +123,11 @@ window.URUN_FOTO = {
   "y-uzum-siyah": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/uzum-siyah-1.jpg",
   "y-uzum-kardinal": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/uzum-kardinal-1.jpg",
   "y-dut-kara": "https://ciceksebzemeyve.wordpress.com/wp-content/uploads/2026/12/dut-kara-1.jpg"
+};
+
+// Birden fazla birimle satılabilen ürünler (ilk birim varsayılandır). Anahtar = ürünün görsel kimliği.
+window.URUN_BIRIMLER = {
+  "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
+  "19": ["paket", "kg"], "y-mantar-istiridye": ["paket", "kg"],
+  "y-kisnis": ["paket", "demet"], "y-biberiye": ["paket", "demet"]
 };
