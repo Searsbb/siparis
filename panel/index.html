@@ -182,6 +182,10 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .rozet.ek{background:color-mix(in srgb,#4a90d9 22%,transparent);color:#9cc8f5}
 .yeniurun .yb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .yeniurun .yb b{font-size:16px}
+.yeniurun.sadegizli{border-width:1px;border-style:dashed;background:var(--card)}
+.gizlenen{display:grid;gap:6px}
+.gizlenen summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mute);padding:4px 0}
+.gizlenen[open] summary{margin-bottom:6px}
 .yu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .yu .yi{flex:1 1 220px;min-width:0}
 .yu .yi b{font-size:16px}
@@ -663,6 +667,9 @@ $('ayniFirma').addEventListener('click', e => {
 
 // ---- Listede olmayan ürünler ----
 const YGKEY = 'csm-yeni-urun-gizle-v1';
+const YGADKEY = 'csm-yeni-urun-gizle-ad-v1'; // gizlenen isteğin ekranda görünen adı
+const ygAdlar = () => { try { return JSON.parse(oku(YGADKEY) || '{}') || {}; } catch(e){ return {}; } };
+let ygAcik = false; // “Gizlenenler” bölümü açık mı (geri gösterince açık kalır)
 // Ürünlerin eski adları da tanınır (adı değişen ürünle verilmiş eski siparişler "listede yok" sayılmasın)
 const katAdlari = () => new Set(KAT.map(k => trN(k.n).trim()).concat(Object.keys(window.ESKI_ADLAR || {}).map(a => trN(a).trim())));
 // Excel'in tanıdığı (adı biraz farklı yazılmış ya da değişmiş) ürünler de listede sayılır.
@@ -672,14 +679,16 @@ const exTanir = ad => {
   return KAT.some(k => { const kh = A[k.n]; return kh && kh[0] === h[0] && kh[1] === h[1]; });
 };
 const listedeYok = ad => !katAdlari().has(trN(ad).trim()) && !exTanir(ad);
-function yeniUrunler(){
-  const var_ = katAdlari(); let gizli; try { gizli = new Set(JSON.parse(oku(YGKEY) || '[]')); } catch(e){ gizli = new Set(); }
+const ygOku = () => { try { const l = JSON.parse(oku(YGKEY) || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } };
+// gizlenenler: true ise yalnızca gizlenen istekler döner (bildirimdeki “Gizlenenler” bölümü için)
+function yeniUrunler(gizlenenler){
+  const var_ = katAdlari(); const gizli = new Set(ygOku());
   const g = new Map();
   siparisler.forEach(s => {
     if (String(s.no).startsWith('el-')) return; // panelden elle girilen siparişler sayılmaz
     if (teslim(s) && teslim(s) < isoT(new Date(Date.now() - 14 * 864e5))) return; // iki haftadan eski siparişler
     s.urunler.forEach(u => {
-      const k = trN(u.ad).trim(); if (!k || var_.has(k) || gizli.has(k) || exTanir(u.ad)) return;
+      const k = trN(u.ad).trim(); if (!k || var_.has(k) || exTanir(u.ad) || gizli.has(k) !== !!gizlenenler) return;
       if (!g.has(k)) g.set(k, { anahtar: k, ad: u.ad, istekler: [] });
       g.get(k).istekler.push({ firma: s.firma || 'Firma adı yok', miktar: u.miktar });
     });
@@ -688,11 +697,20 @@ function yeniUrunler(){
 }
 function cizYeniUrun(){
   const l = yeniUrunler();
-  $('yeniUrun').hidden = !l.length;
-  $('yeniUrun').innerHTML = l.length ? `<div class="yb"><b>🆕 Müşteriler listede olmayan ürün istedi (${l.length})</b><span class="meta">İsterseniz ürünlere ekleyin; sipariş sayfasında herkes görür.</span></div>`
-    + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">${KAT_TEMEL.some(k => gizliMi(k.n) && trN(k.n).trim() === x.anahtar) ? 'Geri ekle (kaldırılmıştı)' : 'Ürünlere ekle'}</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button></div>`).join('') : '';
+  // Gizlenen istekler: hâlâ isteği olanlar adı ve firmalarıyla, isteği kalmamış olanlar yalnızca adıyla gösterilir.
+  const gz = yeniUrunler(true), gzAnahtar = new Set(gz.map(x => x.anahtar));
+  const gzDiger = [...new Set(ygOku())].filter(k => !gzAnahtar.has(k)).map(k => ({ anahtar: k, ad: ygAdlar()[k] || k, istekler: [] }));
+  const gzTum = gz.concat(gzDiger);
+  $('yeniUrun').hidden = !l.length && !gzTum.length;
+  $('yeniUrun').classList.toggle('sadegizli', !l.length);
+  $('yeniUrun').innerHTML = (l.length ? `<div class="yb"><b>🆕 Müşteriler listede olmayan ürün istedi (${l.length})</b><span class="meta">İsterseniz ürünlere ekleyin; sipariş sayfasında herkes görür.</span></div>`
+    + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">${KAT_TEMEL.some(k => gizliMi(k.n) && trN(k.n).trim() === x.anahtar) ? 'Geri ekle (kaldırılmıştı)' : 'Ürünlere ekle'}</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button></div>`).join('') : '')
+    + (gzTum.length ? `<details class="gizlenen"${ygAcik ? ' open' : ''}><summary>🙈 Gizlediğiniz ürün istekleri (${gzTum.length})</summary>`
+      + gzTum.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.length ? x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ') : 'Son iki haftada yeni isteği yok'}</small></div><button type="button" class="btn sade" data-ygoster="${esc(x.anahtar)}">Geri göster</button></div>`).join('')
+      + `</details>` : '');
   const n = l.length; if (n && document.title.indexOf('yeni ürün') === -1 && !document.title.startsWith('(')) document.title = `(${n} yeni ürün isteği) Sipariş paneli`;
 }
+$('yeniUrun').addEventListener('toggle', e => { if (e.target.matches('.gizlenen')) ygAcik = e.target.open; }, true);
 $('yeniUrun').addEventListener('click', e => {
   const ek = e.target.closest('[data-yekle]');
   if (ek){
@@ -706,7 +724,14 @@ $('yeniUrun').addEventListener('click', e => {
     ukAc(x.ad, x.istekler[0] && x.istekler[0].miktar); return;
   }
   const gz = e.target.closest('[data-ygizle]');
-  if (gz){ let l; try { l = JSON.parse(oku(YGKEY) || '[]'); } catch(x){ l = []; } l.push(gz.dataset.ygizle); yaz(YGKEY, JSON.stringify(l.slice(-300))); cizYeniUrun(); }
+  if (gz){
+    const x = yeniUrunler().find(y => y.anahtar === gz.dataset.ygizle), a = ygAdlar(); // adı gizlemeden önce alınır
+    const l = ygOku(); l.push(gz.dataset.ygizle); yaz(YGKEY, JSON.stringify(l.slice(-300)));
+    if (x) { a[x.anahtar] = x.ad; Object.keys(a).forEach(k => { if (!l.includes(k)) delete a[k]; }); yaz(YGADKEY, JSON.stringify(a)); }
+    cizYeniUrun(); return;
+  }
+  const gs = e.target.closest('[data-ygoster]');
+  if (gs){ yaz(YGKEY, JSON.stringify(ygOku().filter(k => k !== gs.dataset.ygoster))); ygAcik = true; cizYeniUrun(); }
 });
 // ---- Ürünler penceresi (ekle / kaldır) ----
 const KAT_AD = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
