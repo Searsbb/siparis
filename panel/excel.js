@@ -26,6 +26,7 @@
   const KASA_ESIK = 7;
   // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır; artan adet bakiyenin üstündeki ot satırına yazılır
   // (25 Maydanoz → "1 Maydanoz" kasa satırı + ot satırında "5M").
+  const OT_SATIR_MAX = 14; // sol sayfadaki bir hücreye sığan ot satırı uzunluğu (karakter); dükkânın listelerinden ölçüldü
   const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // Panelde seçilebilen birimler ve Excel'deki karşılıkları
@@ -107,7 +108,10 @@
     return { tur, ad: ad.charAt(0).toLocaleUpperCase('tr-TR') + ad.slice(1), q, cuval };
   }
 
-  function satirYazi(x) {
+  // Sol sayfada uzun adlar dükkânın kısaltmasıyla yazılır (hücreye sığsın diye); sağ sayfada tam ad kalır.
+  const SOL_KISA = { 'Salkım Domates': 'Slkm Dmts' };
+  function satirYazi(x0) {
+    const x = SOL_KISA[x0.ad] ? { ...x0, ad: SOL_KISA[x0.ad] } : x0;
     if (x.tur === 'kg') return `${yaziSayi(x.q)} kg ${x.ad}`;
     if (x.tur === 'pk') return `${yaziSayi(x.q)} Pk ${x.ad}`;
     if (x.tur === 'bag') return `${yaziSayi(x.q)} Bğ ${x.ad}`;
@@ -120,7 +124,9 @@
       .sort((a, b) => a[1] - b[1] || OT_SIRA.indexOf(a[0]) - OT_SIRA.indexOf(b[0]));
     if (!k.length) return '';
     // Sayı ile otun kısaltması bitişik yazılır, otlar arasına "/" konur: 20N/5M/7D
-    return k.map(([kod, q]) => yaziSayi(q) + kod).join('/');
+    // Kuzu Kulağı "Ku" yazılır; satır hücreye sığmayacak kadar uzunsa "K" yazılır (3K/3T/3D/3R/3M).
+    const yazi = k.map(([kod, q]) => yaziSayi(q) + kod).join('/');
+    return yazi.length > OT_SATIR_MAX ? k.map(([kod, q]) => yaziSayi(q) + (kod === 'Ku' ? 'K' : kod)).join('/') : yazi;
   }
 
   // Siparişleri firmaya göre birleştirir (aynı gün aynı firmadan gelen siparişler tek blok olur).
@@ -249,8 +255,10 @@
     const fl = firmalar(siparisler, adlar, ayar, siraKoru);
     const sol = {}; // "A5" -> {yazi, kalin}
     let s = 0, r = ILK, tasan = [];
-    const koy = (yazi, kalin, not, karar, durum) => {
-      if (r > SON) { s++; r = ILK; }
+    // bakiyeSatiri: firmanın bakiye satırı, sütunun en altındaki 45. satıra da yazılabilir (dükkânın listesindeki gibi);
+    // böylece yeni sütun boş bir satırla başlamaz.
+    const koy = (yazi, kalin, not, karar, durum, bakiyeSatiri) => {
+      if (r > SON + (bakiyeSatiri ? 1 : 0)) { s++; r = ILK; }
       if (s >= SUTUN.length) { tasan.push(yazi); return; }
       const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true; if (durum) h.durum = durum;
       sol[SUTUN[s] + r] = h; r++;
@@ -260,11 +268,19 @@
       if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
       koy(f.ad, true);
       f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar, y.durum));
-      koy('', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
+      koy('', true, '', false, '', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
       if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
     });
-    const sag = toplamlar(siparisler, adlar, ayar).slice(0, SON - ILK + 1);
-    return { baslik: tarihBaslik(tarih, gun), sol, sag, firmaSayisi: fl.length, tasan, ayarlar: fl.map(f => ({ firma: f.ad, liste: f.ayarlar })) };
+    const sag = toplamlar(siparisler, adlar, ayar, siraKoru).slice(0, SON - ILK + 1);
+    // Toplam parça: her kasa/çuval kendi sayısı kadar, kilo/adet/paket/demet ile istenen her satır 1, ot satırındaki her ot 1.
+    const parca = fl.reduce((t, f) => t + f.kalemler.reduce((a, k) => a + (k.tur === 'adet' ? k.q : 1), 0)
+      + Object.values(f.otlar).filter(q => q > 0).length, 0);
+    if (parca > 0) {
+      const satir = Math.min(SON + 1, Math.max(SON, ILK + sag.length + 1)); // listenin altında bir satır boşluk, en geç 45. satır
+      while (sag.length < satir - ILK) sag.push({ ad: '', deger: '' });
+      sag.push({ ad: '', deger: Math.round(parca * 100) / 100, toplam: true });
+    }
+    return { baslik: tarihBaslik(tarih, gun), sol, sag, parca, firmaSayisi: fl.length, tasan, ayarlar: fl.map(f => ({ firma: f.ad, liste: f.ayarlar })) };
   }
 
   const xmlKac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
