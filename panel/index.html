@@ -53,6 +53,16 @@ main{padding:14px 0 60px}
 .kart[data-d="Hazırlanıyor"]{border-left-color:#d39b16}
 .kart[data-d="Teslim edildi"]{border-left-color:var(--g);opacity:.8}
 .kart[data-d="İptal"]{border-left-color:var(--mute);opacity:.6}
+.botuyari{border:2px solid var(--r);background:color-mix(in srgb,var(--r) 14%,var(--card));border-radius:14px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
+.botuyari b{font-size:16px}
+.botuyari .bd{font-size:14px;line-height:1.5}
+.toplu{position:sticky;top:8px;z-index:5;border:2px solid var(--r);background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:14px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toplu .tb{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.btn.tehlike{background:var(--r);border-color:var(--r);color:#fff}
+.btn.tehlike:disabled{opacity:.45;cursor:not-allowed}
+.kart .secbox{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--r);cursor:pointer}
+.kart .secbox input{width:22px;height:22px;accent-color:var(--r)}
+.kart.secili{box-shadow:0 0 0 3px var(--r);opacity:.85}
 .kart.taze{box-shadow:0 0 0 3px var(--r)}
 .bas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .firma{font-weight:700;font-size:17px;line-height:1.25}
@@ -214,6 +224,7 @@ dialog.uk{width:min(620px,100vw - 16px)}
         <button class="btn" id="excelAc" type="button">📄 Excel oluştur</button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
+        <button class="btn" id="topluAc" type="button" aria-pressed="false">🗑 Toplu sil</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
         <button class="btn sade" id="cikis" type="button">Çıkış</button>
       </div>
@@ -227,6 +238,19 @@ dialog.uk{width:min(620px,100vw - 16px)}
   </div>
   <main class="wrap">
     <p class="uyari" id="hataKutu" hidden></p>
+    <section class="botuyari" id="botUyari" role="alert" hidden></section>
+    <section class="toplu" id="topluBar" aria-label="Toplu silme" hidden>
+      <div class="tb"><b>🗑 Toplu silme</b><span class="meta" id="topluSayi">0 sipariş seçili</span></div>
+      <div class="satir">
+        <button type="button" class="btn" data-ts="gorunen">Görünenlerin hepsi</button>
+        <button type="button" class="btn" data-ts="1">Son 1 saatte gelenler</button>
+        <button type="button" class="btn" data-ts="3">Son 3 saatte gelenler</button>
+        <button type="button" class="btn sade" data-ts="temizle">Seçimi temizle</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn tehlike" id="topluSilBtn" disabled>Seçilenleri sil</button>
+        <button type="button" class="btn sade" id="topluKapat">Kapat</button>
+      </div>
+    </section>
     <section class="yeniurun ayni" id="ayniFirma" aria-live="polite" hidden></section>
     <section class="yeniurun" id="yeniUrun" aria-live="polite" hidden></section>
     <div class="liste" id="liste"></div>
@@ -343,6 +367,8 @@ async function yukle(sessiz){
     const yeniGelen = ilkYukleme ? [] : v.siparisler.filter(s => s.no && !siparisler.some(x => x.no === s.no));
     siparisler = v.siparisler;
     ekKatalog(v.ekUrunler);
+    botUyari = v.uyari || null;
+    if (botUyari) document.title = '⚠️ Anormal sipariş trafiği – Sipariş paneli';
     if (ilkYukleme && !gorulen.size) { siparisler.forEach(s => gorulen.add(s.no)); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); }
     ilkYukleme = false;
     $('hataKutu').hidden = true;
@@ -399,8 +425,73 @@ function cizFiltre(){
   $('tarihFiltre').innerHTML = ch('yaklasan', 'Yaklaşan', yaklasan) + tarihler.map(t => ch(t, tarihKisa(t), say[t] || 0)).join('') + ch('gecmis', 'Geçmiş', gecmis);
 }
 
+// ---- Anormal trafik uyarısı ve toplu silme ----
+let botUyari = null, sonGoster = [];
+const toplu = { acik: false, secili: new Set() };
+function cizBotUyari(){
+  const u = botUyari;
+  $('botUyari').hidden = !u;
+  if (!u) return;
+  const saat = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  $('botUyari').innerHTML = `<b>⚠️ Anormal sipariş trafiği engellendi</b>
+    <div class="bd">${esc(u.sebep || '')}<br>Engellenen sipariş: <b>${u.engellenen || 0}</b> · ilk ${esc(saat(u.ilk))}, son ${esc(saat(u.son))}${u.ornekler && u.ornekler.length ? `<br>Örnek firma adları: ${u.ornekler.map(esc).join(', ')}` : ''}<br>Sınıra kadar gelen siparişler kaydedildi; sahte olanları “Toplu sil” ile temizleyebilirsiniz. Gerçek müşterilerin WhatsApp siparişleri etkilenmez.</div>
+    <div class="satir"><button type="button" class="btn tehlike" id="botTopluAc">Bu sırada gelenleri toplu silmeye aç</button><button type="button" class="btn sade" id="botGordum">Gördüm, uyarıyı kapat</button></div>`;
+}
+function topluSayiYaz(){
+  const n = toplu.secili.size;
+  $('topluSayi').textContent = n + ' sipariş seçili';
+  const b = $('topluSilBtn'); b.disabled = !n; b.classList.remove('emin'); b.textContent = n ? `Seçilenleri sil (${n})` : 'Seçilenleri sil';
+}
+function topluAc(ac){
+  toplu.acik = ac; if (!ac) toplu.secili.clear();
+  $('topluBar').hidden = !ac; $('topluAc').setAttribute('aria-pressed', String(ac));
+  topluSayiYaz(); ciz();
+}
+const zamanIcinde = (s, bas, son) => { const t = new Date(s.tarih).getTime(); return !isNaN(t) && t >= bas && t <= son; };
+$('topluAc').addEventListener('click', () => topluAc(!toplu.acik));
+$('topluKapat').addEventListener('click', () => topluAc(false));
+$('topluBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-ts]'); if (!b) return;
+  const t = b.dataset.ts, simdi = Date.now();
+  if (t === 'temizle') toplu.secili.clear();
+  else if (t === 'gorunen') sonGoster.forEach(s => toplu.secili.add(s.no));
+  else siparisler.filter(s => zamanIcinde(s, simdi - Number(t) * 3600000, simdi + 60000)).forEach(s => toplu.secili.add(s.no));
+  topluSayiYaz(); ciz();
+});
+$('liste').addEventListener('change', e => {
+  if (!e.target.matches('[data-sec]')) return;
+  const kart = e.target.closest('.kart'), no = kart.dataset.no;
+  if (e.target.checked) toplu.secili.add(no); else toplu.secili.delete(no);
+  kart.classList.toggle('secili', e.target.checked); topluSayiYaz();
+});
+$('topluSilBtn').addEventListener('click', async () => {
+  const b = $('topluSilBtn'), nolar = [...toplu.secili].filter(no => siparisler.some(s => s.no === no));
+  if (!nolar.length) return;
+  if (!b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = `Emin misiniz? ${nolar.length} sipariş silinecek`; setTimeout(() => { if (!b.disabled && b.classList.contains('emin')) topluSayiYaz(); }, 5000); return; }
+  b.disabled = true; b.textContent = 'Siliniyor…';
+  try {
+    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar }) })).json();
+    if (!v.ok) throw 0;
+    toplu.secili.clear(); await yukle(true); topluSayiYaz();
+    $('topluSayi').textContent = `${v.silinen} sipariş silindi.`;
+  } catch(x){ b.disabled = false; topluSayiYaz(); $('hataKutu').hidden = false; $('hataKutu').textContent = 'Toplu silme yapılamadı, tekrar deneyin.'; }
+});
+$('botUyari').addEventListener('click', async e => {
+  if (e.target.id === 'botTopluAc' && botUyari){
+    const bas = new Date(botUyari.ilk).getTime() - 15 * 60000, son = new Date(botUyari.son).getTime() + 60000;
+    filtre.tarih = 'yaklasan'; topluAc(true);
+    siparisler.filter(s => zamanIcinde(s, bas, son)).forEach(s => toplu.secili.add(s.no));
+    topluSayiYaz(); ciz(); $('topluBar').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  if (e.target.id === 'botGordum'){
+    e.target.disabled = true;
+    try { const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'uyariSil', sifre }) })).json(); if (!v.ok) throw 0; botUyari = null; cizBotUyari(); document.title = 'Sipariş paneli – Çiçek Sebze Meyve'; }
+    catch(x){ e.target.disabled = false; }
+  }
+});
+
 function ciz(){
-  cizFiltre(); cizYeniUrun(); cizAyniFirma();
+  cizFiltre(); cizBotUyari(); cizYeniUrun(); cizAyniFirma();
   const q = norm(filtre.q.trim()), bugun = bugunK();
   const goster = siparisler.filter(s => {
     const t = teslim(s);
@@ -409,9 +500,11 @@ function ciz(){
     if (/^\d{4}-/.test(filtre.tarih) && t !== filtre.tarih) return false;
     return !q || norm(s.firma).includes(q) || norm(s.adres).includes(q);
   }).sort((a, b) => (teslim(a) || '9').localeCompare(teslim(b) || '9') || String(b.tarih).localeCompare(String(a.tarih)));
+  sonGoster = goster;
   if (!goster.length){ $('liste').innerHTML = `<p class="bos">${siparisler.length ? 'Bu tarihte sipariş yok.' : 'Henüz sipariş yok. Müşteri "WhatsApp\'a gönder"e bastığında burada görünecek.'}</p>`; return; }
   $('liste').innerHTML = goster.map(s => { const t = teslim(s); return `
-    <article class="kart${s.no && !gorulen.has(s.no) ? ' taze' : ''}" data-no="${esc(s.no)}">
+    <article class="kart${s.no && !gorulen.has(s.no) ? ' taze' : ''}${toplu.acik && toplu.secili.has(s.no) ? ' secili' : ''}" data-no="${esc(s.no)}">
+      ${toplu.acik ? `<label class="secbox"><input type="checkbox" data-sec${toplu.secili.has(s.no) ? ' checked' : ''}> Silmek için seç</label>` : ''}
       <div class="bas">
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
