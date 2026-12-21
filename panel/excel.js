@@ -32,6 +32,19 @@
   // Panelde seçilebilen birimler ve Excel'deki karşılıkları
   const BIRIM_TUR = { kasa: 'adet', kg: 'kg', adet: 'adt', paket: 'pk', demet: 'bag' };
   const TUR_BIRIM = { adet: 'kasa', kg: 'kg', adt: 'adet', pk: 'paket', bag: 'demet' };
+  // Anormal durumlar (panelde ve önizlemede kırmızı): müşterinin yazdığıyla çok çelişen seçim ya da olağandışı büyük miktar.
+  const BUYUK = { kg: 150, adet: 200, kasa: 30, paket: 50, demet: 100 };
+  function anormalMi(ilkQ, ilkU, q, u, her) {
+    if (BUYUK[ilkU] && ilkQ > BUYUK[ilkU]) return 'çok büyük miktar';
+    if (BUYUK[u] && q > BUYUK[u]) return 'çok büyük miktar';
+    if (ilkU === 'kg' && u === 'kasa') {
+      const kg = q * KASA_KG;
+      if (kg > ilkQ * 2 + KASA_KG || kg < ilkQ / 2.5) return `≈ ${yaziSayi(kg)} kg`;
+    }
+    if (her && u === 'kasa' && q * her > ilkQ + her - 1) return `= ${yaziSayi(q * her)} adet`;
+    if (ilkU === 'kasa' && u === 'kg' && q < ilkQ * 3) return 'kilo az';
+    return '';
+  }
   // Paneldeki elle seçim: { q, u } (sayı + birim). Eski kayıtlar sayıdır: >0 kasa sayısı, 0 "müşterinin yazdığı gibi".
   function secimOku(ayar, anahtar) {
     if (!var_(ayar, anahtar)) return null;
@@ -120,9 +133,11 @@
         if (sec && sec.ayni) sec = { q: k.q, u: ilk };
         const elle = !!sec; sec = sec || oto;
         const karar = sor && k.q > KASA_ESIK && !elle; // kasa sayısına dükkân karar verecek
-        f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' ' + ilk, ilkQ: k.q, ilkU: ilk, oto, q: sec.q, u: sec.u, elle, karar });
+        const anormal = anormalMi(k.q, ilk, sec.q, sec.u);
+        const durum = anormal ? 'anormal' : karar ? 'karar' : elle ? 'elle' : '';
+        f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' ' + ilk, ilkQ: k.q, ilkU: ilk, oto, q: sec.q, u: sec.u, elle, karar, anormal, durum });
         const degisti = !(sec.u === ilk && sec.q === k.q);
-        return { tur: BIRIM_TUR[sec.u], ad: k.ad, q: sec.q, ot: k.ot, karar, musteriYazi: degisti ? yaziSayi(k.q) + ' ' + ilk : '' };
+        return { tur: BIRIM_TUR[sec.u], ad: k.ad, q: sec.q, ot: k.ot, karar, durum, anormal, musteriYazi: degisti ? yaziSayi(k.q) + ' ' + ilk : '' };
       });
       // Otlar: 20 adet 1 kasa; kasadan artan adet bakiyenin üstündeki ot satırına yazılır.
       Object.keys(f.otlar).forEach(kod => {
@@ -134,24 +149,28 @@
         let sec = secimOku(ayar, anahtar);
         if (sec && sec.ayni) sec = { q, u: 'adet' };
         const elle = !!sec; sec = sec || oto;
-        const satir = { anahtar, ad, musteri: yaziSayi(q) + ' adet', ilkQ: q, ilkU: 'adet', oto, q: sec.q, u: sec.u, elle, karar: false, ot: true, her };
+        const anormal = anormalMi(q, 'adet', sec.q, sec.u, her);
+        const durum = anormal ? 'anormal' : elle ? 'elle' : '';
+        const satir = { anahtar, ad, musteri: yaziSayi(q) + ' adet', ilkQ: q, ilkU: 'adet', oto, q: sec.q, u: sec.u, elle, karar: false, ot: true, her, anormal, durum, kod };
         f.ayarlar.push(satir);
-        if (sec.u === 'adet' || sec.u === 'demet') { f.otlar[kod] = sec.q; return; } // ot satırında adet olarak kalır
+        if (sec.u === 'adet' || sec.u === 'demet') { f.otlar[kod] = sec.q; if (durum) (f.otDurum = f.otDurum || {})[kod] = durum; return; } // ot satırında adet olarak kalır
         f.otlar[kod] = 0;
         if (sec.u === 'kasa') { satir.artan = Math.max(0, q - sec.q * her); f.otlar[kod] = satir.artan; }
         const tur = BIRIM_TUR[sec.u];
         const v = f.kalemler.find(k => k.ot && k.ad === ad && k.tur === tur);
-        if (v) { v.q += sec.q; v.musteriYazi = yaziSayi(q) + ' adet'; }
-        else f.kalemler.push({ tur, ad, q: sec.q, ot: true, musteriYazi: yaziSayi(q) + ' adet' });
+        if (v) { v.q += sec.q; v.musteriYazi = yaziSayi(q) + ' adet'; if (durum) v.durum = durum; }
+        else f.kalemler.push({ tur, ad, q: sec.q, ot: true, durum, anormal, musteriYazi: yaziSayi(q) + ' adet' });
       });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
       f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
-        not: k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
-        karar: !!k.karar }));
+        not: k.anormal ? `kontrol edin: ${k.anormal}` : k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
+        karar: !!k.karar, durum: k.durum || '' }));
       const kod = otKodu(f.otlar);
-      if (kod) f.satirlar.push({ yazi: kod, not: '' });
+      // Ot satırı: içindeki otlardan biri anormalse kırmızı, elle değiştirildiyse yeşil
+      const od = Object.values(f.otDurum || {});
+      if (kod) f.satirlar.push({ yazi: kod, not: '', durum: od.includes('anormal') ? 'anormal' : od.includes('elle') ? 'elle' : '' });
     });
     return liste;
   }
@@ -210,17 +229,17 @@
     const fl = firmalar(siparisler, adlar, ayar);
     const sol = {}; // "A5" -> {yazi, kalin}
     let s = 0, r = ILK, tasan = [];
-    const koy = (yazi, kalin, not, karar) => {
+    const koy = (yazi, kalin, not, karar, durum) => {
       if (r > SON) { s++; r = ILK; }
       if (s >= SUTUN.length) { tasan.push(yazi); return; }
-      const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true;
+      const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true; if (durum) h.durum = durum;
       sol[SUTUN[s] + r] = h; r++;
     };
     fl.forEach((f, i) => {
       if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
       if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
       koy(f.ad, true);
-      f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar));
+      f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar, y.durum));
       koy('', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
       if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
     });

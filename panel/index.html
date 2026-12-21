@@ -148,12 +148,16 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
 .sayfa td.b{font-weight:700}
-.sayfa td[data-not]{background:#fff3c4;position:relative}
-.sayfa td[data-karar]{background:#ffd9b3}
+.sayfa td[data-not]{position:relative}
+/* Önizlemede renkler (yalnızca panelde; indirilen Excel ve baskı tamamen siyah-beyaz) */
+.sayfa td[data-durum="elle"]{background:#cdeccf}
+.sayfa td[data-durum="karar"]{background:#fff0a8}
+.sayfa td[data-durum="anormal"]{background:#ffc2c2;color:#8a0000;font-weight:700}
+@media print{.sayfa td[data-durum]{background:none!important;color:#000!important;font-weight:inherit!important}}
 .xl #xlKasa{display:grid;gap:10px}
 .xl #xlKasa .bb{display:grid;gap:2px}
 .xl #xlKasa .kg{display:grid;gap:2px;padding:8px 10px}
-.ks{display:grid;grid-template-columns:1fr 60px 82px 28px;gap:6px;align-items:center;padding:3px 4px;border-radius:8px}
+.ks{display:grid;grid-template-columns:1fr 60px 82px 28px;gap:6px;align-items:center;padding:3px 4px 3px 10px;border-radius:8px}
 .ks select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 4px;font-size:14px;font-weight:600}
 .ks select:focus{border-color:var(--g);outline:none}
 .ks .ka{font-weight:700;font-size:14px;line-height:1.2}
@@ -162,8 +166,12 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .ks input:focus{border-color:var(--g);outline:none}
 .ks .kb{font-size:12px;color:var(--mute)}
 .ks .oto{border:0;background:transparent;color:var(--g);font-size:17px;cursor:pointer;padding:0}
-.ks.oto,.ks.elle{background:color-mix(in srgb,#fff3c4 14%,transparent)}
-.ks.karar{background:color-mix(in srgb,#f0954a 22%,transparent);box-shadow:inset 3px 0 0 #f0954a}
+.ks.elle{background:color-mix(in srgb,#3fae5a 22%,transparent);box-shadow:inset 4px 0 0 #3fae5a}
+.ks.karar{background:color-mix(in srgb,#f2c32e 24%,transparent);box-shadow:inset 4px 0 0 #f2c32e}
+.ks.anormal{background:color-mix(in srgb,#e5484d 26%,transparent);box-shadow:inset 4px 0 0 #e5484d}
+.ks .ka small .uy{color:#ff8a8a;font-weight:700}
+.renkler{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}
+.renkler i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .yeniurun{border:2px solid #f0954a;background:color-mix(in srgb,#f0954a 12%,var(--card));border-radius:14px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
 .yeniurun.ayni{border-color:#4a90d9;background:color-mix(in srgb,#4a90d9 12%,var(--card))}
 .yu .yi .sp{display:block;color:var(--ink);font-size:14px;margin-top:2px}
@@ -392,7 +400,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=8"></script>
-<script src="excel.js?v=10"></script>
+<script src="excel.js?v=11"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -1101,7 +1109,7 @@ function xlCiz(){
   const m = xl.model, sol = ExcelSablon.SUTUN;
   let h = `<table style="width:${sol.reduce((a, c) => a + GENIS[c], 0)}px"><caption>${esc(m.baslik.sol)}</caption><colgroup>${sol.map(c => `<col style="width:${GENIS[c]}px">`).join('')}</colgroup>`;
   for (let r = 2; r <= 45; r++){
-    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}"${v && v.not ? ` data-not="${esc(v.not)}" title="${esc(v.not)}"` : ''}${v && v.karar ? ' data-karar' : ''}>${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
+    h += `<tr${r === 2 ? ' class="ilk"' : ''}>` + sol.map(c => { const v = m.sol[c + r]; const k = v && v.kalin; return `<td contenteditable="plaintext-only" spellcheck="false" data-ref="${c}${r}" class="${k ? 'b' : ''}"${v && v.not ? ` data-not="${esc(v.not)}" title="${esc(v.not)}"` : ''}${v && v.karar ? ' data-karar' : ''}${v && v.durum ? ` data-durum="${v.durum}"` : ''}>${esc(v ? v.yazi : '')}</td>`; }).join('') + '</tr>';
   }
   h += '</table>';
   let g = `<table class="sg" style="width:${GENIS.G + GENIS.H + GENIS.I}px"><caption>${esc(m.baslik.sag)}</caption><colgroup><col style="width:${GENIS.G}px"><col style="width:${GENIS.H}px"><col style="width:${GENIS.I}px"></colgroup>`;
@@ -1134,11 +1142,10 @@ function kasaYaz(anahtar, deger){
   yaz(KKEY, JSON.stringify(t));
 }
 function kasaSatir(a){
-  const oto = a.oto || {};
-  const durum = a.karar ? 'karar' : a.elle ? 'elle' : (oto.u !== a.ilkU) ? 'oto' : '';
-  const ipucu = a.karar ? 'kasa sayısını siz belirleyin' : a.elle ? `elle · otomatik: ${yaziSayiP(oto.q)} ${oto.u}` : (oto.u !== a.ilkU ? 'otomatik' : '');
-  const artan = a.artan > 0 ? ` · artan ${yaziSayiP(a.artan)} adet ot satırına` : '';
-  return `<div class="ks ${durum}" data-satir="${esc(a.anahtar)}"><span class="ka">${esc(a.ad)}<small>müşteri ${esc(a.musteri)}${ipucu ? ' · ' + esc(ipucu) : ''}${artan}</small></span>`
+  // Kısa yazı: yalnızca müşterinin istediği miktar; kasadan artan ot adedi ve anormal durumun sebebi
+  const artan = a.artan > 0 ? ` · +${yaziSayiP(a.artan)}${a.kod || ''}` : '';
+  const uy = a.anormal ? ` · <span class="uy">${esc(a.anormal)}</span>` : '';
+  return `<div class="ks ${a.durum || ''}" data-satir="${esc(a.anahtar)}"${a.anormal ? ` title="${esc(a.anormal)}"` : ''}><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${artan}${uy}</small></span>`
     + `<input inputmode="decimal" data-kasa="${esc(a.anahtar)}" value="${a.karar ? '' : esc(yaziSayiP(a.q))}" placeholder="${a.karar ? '?' : ''}" aria-label="${esc(a.ad)} miktar" autocomplete="off">`
     + `<select data-birim="${esc(a.anahtar)}" aria-label="${esc(a.ad)} birim">${BIRIMLER_XL.map(u => `<option value="${u}"${u === (a.karar ? 'kasa' : a.u) ? ' selected' : ''}>${u}</option>`).join('')}</select>`
     + (a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>') + `</div>`;
@@ -1147,8 +1154,8 @@ const yaziSayiP = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',
 function kasaListeCiz(m){
   const fl = (m.ayarlar || []).filter(f => f.liste.length);
   $('xlKasa').hidden = !fl.length;
-  const sira = a => a.karar ? 0 : 1;
-  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="meta">Her ürünün Excel'e nasıl yazılacağını buradan değiştirebilirsiniz: sayıyı ve birimi (kg, adet, kasa, paket, demet) seçin. Değiştirmediğiniz ürünler otomatik kalır (7 kg üstü kasaya, 20 adet ot 1 kasaya çevrilir). ↺ otomatiğe döndürür. Turuncular kasa sayısını sizin belirlemenizi bekliyor.</span></div>`
+  const sira = a => a.anormal ? 0 : a.karar ? 1 : 2;
+  $('xlKasa').innerHTML = `<div class="bb"><b>Kilo / kasa</b><span class="renkler"><span><i style="background:#3fae5a"></i>değiştirdikleriniz</span><span><i style="background:#f2c32e"></i>sizin kararınız</span><span><i style="background:#e5484d"></i>kontrol edin</span></span></div>`
     + fl.map(f => `<div class="kg"><div class="kf">${esc(f.firma)}</div>${f.liste.slice().sort((x, y) => sira(x) - sira(y)).map(kasaSatir).join('')}</div>`).join('');
 }
 function kasaSatirYenile(anahtar, odakli){
@@ -1158,6 +1165,7 @@ function kasaSatirYenile(anahtar, odakli){
   if (!a || !satir) return;
   const y = document.createElement('div'); y.innerHTML = kasaSatir(a); const yeni = y.firstChild;
   satir.className = yeni.className; satir.querySelector('.ka').innerHTML = yeni.querySelector('.ka').innerHTML;
+  if (yeni.title) satir.title = yeni.title; else satir.removeAttribute('title');
   satir.querySelector('.oto').replaceWith(yeni.querySelector('.oto'));
   const inp = satir.querySelector('input'), sel = satir.querySelector('select');
   if (inp !== odakli) inp.value = yeni.querySelector('input').value;
