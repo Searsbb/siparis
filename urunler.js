@@ -138,6 +138,9 @@ window.ESKI_ADLAR = {
 };
 Object.keys(window.ESKI_ADLAR).forEach(e => { const y = window.ESKI_ADLAR[e]; if (window.EXCEL_ADLARI[y] && !window.EXCEL_ADLARI[e]) window.EXCEL_ADLARI[e] = window.EXCEL_ADLARI[y]; });
 
+// Ürün kartının altında her zaman görünen bilgi notları (anahtar = ürünün görsel kimliği)
+window.URUN_NOTLARI = { "32": "1 file = 1 kg" }; // Limon (File)
+
 // Otlar kasayla da satılır: 1 kasa = 20 demet (sipariş sayfasında müşteriye gösterilir).
 window.KASA_DEMET = 20;
 // Birden fazla birimle satılabilen ürünler (ilk birim varsayılandır). Anahtar = ürünün görsel kimliği.
@@ -150,12 +153,15 @@ window.URUN_BIRIMLER = (function () {
     "14": ["kg", "adet"],   // Taze Soğan
     "15": ["kg", "demet"],  // Ispanak: kilo ya da demet
     "y-mantar-istiridye": ["kg", "paket"], // İstiridye mantarı: kilo (varsayılan) ya da paket
-    "y-kisnis": ["demet", "kasa"]          // Kişniş: demet ya da kasa (1 kasa = 20 demet)
+    "y-kisnis": ["demet", "kasa"],         // Kişniş: demet ya da kasa (1 kasa = 20 demet)
+    "16": ["kg", "çuval"],                 // Soğan (Kuru)
+    "17": ["kg", "çuval"],                 // Patates
+    "18": ["kg", "adet", "çuval"]          // Patates (Kumpir)
   };
   // yalnızca kilo: Çilek, Üzümler, Dut; Domates Kokteyl/Salkım/II; Biber Köy/Sivri/Cappy/Çarliston;
-  // Salatalık, Havuç, Havuç Kırık, Patates, Soğan Kuru/Kırmızı, Fasulye, Pırasa, Pancar, Sarımsak Soyulmuş; Portakal II
+  // Salatalık, Havuç, Havuç Kırık, Soğan Kırmızı, Fasulye, Pırasa, Pancar, Sarımsak Soyulmuş; Portakal II
   const sadeceKilo = new Set(["39", "y-uzum-siyah", "y-uzum-kardinal", "y-dut-kara",
-    "01", "02", "03", "04", "05", "06", "07", "11", "12", "y-havuc-kirik", "17", "16", "y-sogan-kirmizi",
+    "01", "02", "03", "04", "05", "06", "07", "11", "12", "y-havuc-kirik", "y-sogan-kirmizi",
     "20", "y-pirasa", "y-pancar", "y-sarimsak-soyulmus", "38"]);
   window.URUNLER.forEach(([c, n, p, u, img]) => {
     if (ozel[img]) { b[img] = ozel[img]; return; }

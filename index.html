@@ -280,7 +280,7 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </section>
 
-<script src="urunler.js?v=12"></script>
+<script src="urunler.js?v=13"></script>
 <script>
 {
 const TEL = '905075493949';
@@ -290,7 +290,7 @@ const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['�
 // Ürün fotoğrafları ana sitedeki (WordPress) kayıttan gelir; site açılamazsa eski yerel fotoğraf yedek olarak gösterilir.
 const FOTO = window.URUN_FOTO || {};
 const UB = window.URUN_BIRIMLER || {};
-const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,ub:(UB[img]||[u]),ot:((window.EXCEL_ADLARI||{})[n]||[])[1]==='ot'||((UB[img]||[]).includes('demet')&&(UB[img]||[]).includes('kasa')),img:FOTO[img]?FOTO[img]+'?w=480':'img/'+img+'.webp?v=5',yedek:'img/'+img+'.webp?v=5'}));
+const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,ub:(UB[img]||[u]),ot:((window.EXCEL_ADLARI||{})[n]||[])[1]==='ot'||((UB[img]||[]).includes('demet')&&(UB[img]||[]).includes('kasa')),img:FOTO[img]?FOTO[img]+'?w=480':'img/'+img+'.webp?v=5',yedek:'img/'+img+'.webp?v=5',img0:img}));
 // Site fotoğrafı yüklenemezse yerel kopyaya geç (bir kez)
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.yedek && t.src.indexOf(t.dataset.yedek) === -1){ t.src = t.dataset.yedek; t.removeAttribute('data-yedek'); } }, true);
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
@@ -353,6 +353,7 @@ const birimi = x => (x && x.u) || (byId[x.id] && byId[x.id].u) || '';
 const taslakBirim = {};
 // Otlarda kasa seçilince karşılığı gösterilir: 1 kasa = 20 demet
 const KASA_DEMET = window.KASA_DEMET || 20;
+const NOTLAR = window.URUN_NOTLARI || {};
 const kasaNotu = (p, u, q) => p && p.ot && u === 'kasa' ? ` (${qn(toNum(q) * KASA_DEMET)} demet)` : '';
 function ozelKaydet(x){ if (!byId[x.id]) byId[x.id] = { id: x.id, c: 'x', n: x.ad, p: null, u: x.u, img: '', ozel: true }; return byId[x.id]; }
 function load(d){
@@ -380,6 +381,7 @@ function renderList(){
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${bu==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${bu})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
           ${cok ? `<select class="birimsec" id="u-${x.id}" aria-label="${esc(x.n)} birimi">${x.ub.map(u => `<option value="${u}"${u===bu?' selected':''}>${u}</option>`).join('')}</select>` : `<span class="unit">${x.u}</span>`}
+          ${NOTLAR[x.img0] ? `<span class="kasanot bilginot">${esc(NOTLAR[x.img0])}</span>` : ''}
           ${x.ot ? `<span class="kasanot" id="k-${x.id}"${bu==='kasa'?'':' hidden'}>1 kasa = ${KASA_DEMET} demet</span>` : ''}
           <button type="button" class="add" data-a="add">${ic?'Güncelle':'Sepete ekle'}</button>
         </div>

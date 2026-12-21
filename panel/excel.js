@@ -21,26 +21,24 @@
   const yaziSayi = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
   const trBuyuk = s => String(s).toLocaleUpperCase('tr-TR');
 
-  // Kasa ile gelen ürünler: 7 kilonun üstündeki siparişler kasaya çevrilir (1 kasa = 12,5 kg: 10→1, 15→1, 25→2, 30→2, 40→3 kasa).
-  const KASA_ESIK = 7, KASA_KG = 12.5;
-  // Bu ürünler kendiliğinden kasaya çevrilmez: kilosu yazılır, kasa sayısını dükkân panelden belirler.
-  const ELLE_KASA = new Set(['Çilek', 'Patates', 'Kumpir', 'Soğan', 'Kır Soğan']);
+  // Kilo siparişleri kendiliğinden kasaya çevrilmez: kasanın kaç kilo geleceği belli olmadığı için müşterinin kilosu yazılır.
+  // 7 kilonun üstündeki siparişler panelde sarı gösterilir; kasaya çevirmek isterseniz panelden siz çevirirsiniz.
+  const KASA_ESIK = 7;
   // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır; artan adet bakiyenin üstündeki ot satırına yazılır
   // (25 Maydanoz → "1 Maydanoz" kasa satırı + ot satırında "5M").
   const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // Panelde seçilebilen birimler ve Excel'deki karşılıkları
-  const BIRIM_TUR = { kasa: 'adet', kg: 'kg', adet: 'adt', paket: 'pk', demet: 'bag' };
+  // Çuval da kasa gibi birimsiz yazılır: 1 çuval Patates → "1 Patates".
+  const BIRIM_TUR = { kasa: 'adet', 'çuval': 'adet', kg: 'kg', adet: 'adt', paket: 'pk', demet: 'bag' };
   const TUR_BIRIM = { adet: 'kasa', kg: 'kg', adt: 'adet', pk: 'paket', bag: 'demet' };
   // Anormal durumlar (panelde ve önizlemede kırmızı): müşterinin yazdığıyla çok çelişen seçim ya da olağandışı büyük miktar.
-  const BUYUK = { kg: 150, adet: 200, kasa: 30, paket: 50, demet: 200 };
+  const BUYUK = { kg: 150, adet: 200, kasa: 30, 'çuval': 30, paket: 50, demet: 200 };
   function anormalMi(ilkQ, ilkU, q, u, her) {
     if (BUYUK[ilkU] && ilkQ > BUYUK[ilkU]) return 'çok büyük miktar';
     if (BUYUK[u] && q > BUYUK[u]) return 'çok büyük miktar';
-    if (ilkU === 'kg' && u === 'kasa') {
-      const kg = q * KASA_KG;
-      if (kg > ilkQ * 2 + KASA_KG || kg < ilkQ / 2.5) return `≈ ${yaziSayi(kg)} kg`;
-    }
+    // Kilodan kasaya/çuvala çevrilen satırda kasa sayısı kilodan fazlaysa büyük ihtimalle yanlış yazılmıştır.
+    if (ilkU === 'kg' && (u === 'kasa' || u === 'çuval') && q > ilkQ) return `${yaziSayi(ilkQ)} kg için ${yaziSayi(q)} ${u}`;
     if (her && u === 'kasa' && q * her > ilkQ + her - 1) return `= ${yaziSayi(q * her)} adet`;
     if (ilkU === 'kasa' && u === 'kg' && q < ilkQ * 3) return 'kilo az';
     return '';
@@ -52,10 +50,6 @@
     if (typeof v === 'number') return v > 0 ? { q: v, u: 'kasa' } : { ayni: true };
     if (v && typeof v === 'object' && Number(v.q) > 0 && BIRIM_TUR[v.u]) return { q: Number(v.q), u: v.u };
     return null;
-  }
-  function kasaya(x, kasaKg) {
-    if (!kasaKg || x.q <= KASA_ESIK) return x;
-    return { tur: 'adet', ad: x.ad, q: Math.max(1, Math.round(x.q / kasaKg)), kg: x.q };
   }
 
   // Bir sipariş satırını Excel'deki yazıma çevirir.
@@ -70,12 +64,12 @@
       if (/^(bğ|bag|bağ|demet)/.test(birim) && tur !== 'adet') return { tur: 'bag', ad: kisa, q };
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
+      if (/^(çuval|cuval)/.test(birim)) return { tur: 'adet', ad: kisa, q, cuval: true };
       // Kasayla satılan üründe (Kıvırcık (Kasa 6'lı), Limon (Sandık)) birim adet seçildiyse tek tek sayılır: "3 Adt Kıvırcık".
       if (/^(adt|adet|tane)/.test(birim) && (tur === 'kg' || tur === 'adet' || /kasa|sandık/i.test(u.ad))) return { tur: 'adt', ad: kisa, q };
-      // Paketle satılan ürün (mantar) kilo olarak istendiyse kilo yazılır, kasaya çevrilmez.
-      if (/^(kg|kilo)/.test(birim) && tur === 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: 0, kasasiz: true };
-      if (/^(kg|kilo)/.test(birim) && tur !== 'pk') return { tur: 'kg', ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] };
-      return tur === 'kg' ? { tur, ad: kisa, q, kasaKg: harita[2] == null ? KASA_KG : harita[2] } : { tur, ad: kisa, q };
+      // Paketle satılan ürün (mantar) kilo olarak istendiyse kilo yazılır.
+      if (/^(kg|kilo)/.test(birim)) return { tur: 'kg', ad: kisa, q, kasasiz: tur === 'pk' };
+      return { tur, ad: kisa, q };
     }
     // Listede olmayan, elle yazılmış ürün
     let tur = 'adet';
@@ -83,9 +77,10 @@
     else if (/^(pk|paket)/.test(birim)) tur = 'pk';
     else if (/^(bğ|bag|bağ|demet)/.test(birim)) tur = 'bag';
     else if (/^(adt|adet|tane)/.test(birim)) tur = 'adt';
+    const cuval = /^(çuval|cuval)/.test(birim);
     // Müşterinin yazdığı ad: aynı ürün farklı yazılsa da (kestane / Kestane) toplamda tek satır olsun.
     const ad = String(u.ad).replace(/\s+/g, ' ').trim();
-    return { tur, ad: ad.charAt(0).toLocaleUpperCase('tr-TR') + ad.slice(1), q };
+    return { tur, ad: ad.charAt(0).toLocaleUpperCase('tr-TR') + ad.slice(1), q, cuval };
   }
 
   function satirYazi(x) {
@@ -119,22 +114,20 @@
         if (!x.q) return;
         if (x.tur === 'ot') { f.otlar[x.kod] = (f.otlar[x.kod] || 0) + x.q; return; }
         const v = f.kalemler.find(k => k.ad === x.ad && k.tur === x.tur);
-        if (v) v.q += x.q; else f.kalemler.push({ ...x });
+        if (v) { v.q += x.q; if (!x.cuval) v.cuval = false; } else f.kalemler.push({ ...x });
       });
     });
     liste.forEach(f => {
       f.ayarlar = []; // panelde gösterilen kilo/kasa satırları: her ürün, sayı + birim (kg/adet/kasa/paket/demet)
       f.kalemler = f.kalemler.map(k => {
-        const ilk = TUR_BIRIM[k.tur] || 'adet';
+        const ilk = k.cuval ? 'çuval' : (TUR_BIRIM[k.tur] || 'adet');
         // Eski kayıtlarla uyum: kilo ürünlerinde anahtar "FİRMA|Ürün", diğerlerinde "FİRMA|Ürün|tür"
         const anahtar = f.anahtar + '|' + k.ad + (k.tur === 'kg' ? '' : '|' + k.tur);
-        const sor = k.tur === 'kg' && !k.kasasiz && (ELLE_KASA.has(k.ad) || !k.kasaKg);
-        let oto = { q: k.q, u: ilk };
-        if (k.tur === 'kg' && !sor) { const c = kasaya(k, k.kasaKg); if (c.tur === 'adet') oto = { q: c.q, u: 'kasa' }; }
+        const oto = { q: k.q, u: ilk }; // müşterinin yazdığı gibi; kasaya çevirmek dükkânın kararı
         let sec = secimOku(ayar, anahtar);
         if (sec && sec.ayni) sec = { q: k.q, u: ilk };
         const elle = !!sec; sec = sec || oto;
-        const karar = sor && k.q > KASA_ESIK && !elle; // kasa sayısına dükkân karar verecek
+        const karar = k.tur === 'kg' && !k.kasasiz && k.q > KASA_ESIK && !elle; // 7 kg üstü: kasaya çevirmek isterseniz siz çevirin
         const anormal = anormalMi(k.q, ilk, sec.q, sec.u);
         const durum = anormal ? 'anormal' : karar ? 'karar' : elle ? 'elle' : '';
         f.ayarlar.push({ anahtar, ad: k.ad, musteri: yaziSayi(k.q) + ' ' + ilk, ilkQ: k.q, ilkU: ilk, oto, q: sec.q, u: sec.u, elle, karar, anormal, durum });
@@ -167,7 +160,7 @@
       const birimsiz = f.kalemler.filter(k => k.tur === 'adet').sort((a, b) => a.q - b.q);
       const digeri = f.kalemler.filter(k => k.tur !== 'adet').sort((a, b) => a.q - b.q);
       f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
-        not: k.anormal ? `kontrol edin: ${k.anormal}` : k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasa sayısını siz belirleyin' : '',
+        not: k.anormal ? `kontrol edin: ${k.anormal}` : k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasaya çevirmek isterseniz panelden çevirin' : '',
         karar: !!k.karar, durum: k.durum || '' }));
       const kod = otKodu(f.otlar);
       // Ot satırı: içindeki otlardan biri anormalse kırmızı, elle değiştirildiyse yeşil

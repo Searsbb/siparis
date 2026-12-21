@@ -387,7 +387,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <p class="uyari" id="xlUyari" hidden></p>
         <div class="secim" id="xlKasa" hidden></div>
         <div class="bakiye" id="xlBakiye" hidden></div>
-        <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Sarı hücreler kasaya çevrildi, turuncular kasa kararınızı bekliyor; ikisi de soldaki “Kilo / kasa” listesinden değiştirilir. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
+        <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Kilo siparişleri kendiliğinden kasaya çevrilmez; 7 kg'ı geçenler sarı gösterilir. Kasaya ya da çuvala çevirmek isterseniz soldaki “Kilo / kasa” listesinden değiştirin. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
       </section>
       <section class="kol sag" aria-label="Excel önizlemesi">
         <div class="kagit" id="xlKagit"><div class="sayfa" id="xlSayfa"></div></div>
@@ -399,8 +399,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=12"></script>
-<script src="excel.js?v=13"></script>
+<script src="../urunler.js?v=13"></script>
+<script src="excel.js?v=14"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -846,7 +846,7 @@ function ukAc(ad, ornekMiktar){
   const a = String(ad || '').trim();
   $('ukAd').value = a ? a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1) : '';
   const b = String(ornekMiktar || '').replace(/^[\s\d.,]+/, '').trim().toLocaleLowerCase('tr-TR');
-  uk = { k: 's', u: ['kg','adet','paket','kasa','demet'].includes(b) ? b : 'kg' };
+  uk = { k: 's', u: ['kg','adet','paket','kasa','demet','çuval'].includes(b) ? b : 'kg' };
   $('ukHata').hidden = true; $('ukDurum').textContent = '';
   $('ukKaydet').disabled = false; $('ukKaydet').textContent = 'Ürünü ekle';
   ukGorunum.q = ''; ukGorunum.s = ''; $('ukAra').value = ''; $('esitSonuc').hidden = true; siteDurumCiz();
@@ -985,7 +985,7 @@ const sayi = t => { const m = String(t).replace(',', '.').match(/[\d.]+/); retur
 const birimAl = t => { const m = String(t).trim().match(/[\d.,]+\s*(.*)$/); return m ? m[1].trim() : ''; };
 const fmtMik = (q, u) => (Math.round(q * 100) / 100).toLocaleString('tr-TR') + (u ? ' ' + u : '');
 // Birim her satırda değiştirilebilir.
-const BIRIM_SEC = ['kg', 'kasa', 'adet', 'paket', 'demet'];
+const BIRIM_SEC = ['kg', 'kasa', 'adet', 'paket', 'demet', 'çuval'];
 const birimSec = (deger, nitelik, ad) => `<select class="bs" ${nitelik} aria-label="${esc(ad)} birimi">${[...new Set([...BIRIM_SEC, deger].filter(Boolean))].map(b => `<option${b === deger ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
 const secBirim = i => ed.secimBirim[i] || KAT[i].u;
 let ed = { mod: 'yeni', no: null, mevcut: [], secim: {}, serbest: [], tarih: '' };
@@ -1129,10 +1129,10 @@ function xlCiz(){
   $('xlUyari').hidden = !m.tasan.length;
   if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
-// Kilo / kasa: her firmanın ürünleri sayı + birim (kg / adet / kasa / paket / demet) olarak. Otomatik kasaya çevirme
-// varsayılandır; elle seçilen sayı ve birim Excel'e öyle yazılır. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
+// Kilo / kasa: her firmanın ürünleri sayı + birim (kg / adet / kasa / paket / demet / çuval) olarak. Müşterinin yazdığı
+// varsayılandır (kilolar kendiliğinden kasaya çevrilmez); elle seçilen sayı ve birim Excel'e öyle yazılır. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
 const KKEY = 'csm-kasa-v1';
-const BIRIMLER_XL = ['kg', 'adet', 'kasa', 'paket', 'demet'];
+const BIRIMLER_XL = ['kg', 'adet', 'kasa', 'çuval', 'paket', 'demet'];
 const kasaTum = () => { try { return JSON.parse(oku(KKEY) || '{}') || {}; } catch(e){ return {}; } };
 function kasaAyar(){ const t = kasaTum(), on = xl.tarih + '|', a = {}; Object.keys(t).forEach(k => { if (k.startsWith(on)) a[k.slice(on.length)] = t[k]; }); return a; }
 function kasaYaz(anahtar, deger){
@@ -1147,8 +1147,8 @@ function kasaSatir(a){
   const artan = a.artan > 0 ? ` · +${yaziSayiP(a.artan)}${a.kod || ''}` : '';
   const uy = a.anormal ? ` · <span class="uy">${esc(a.anormal)}</span>` : '';
   return `<div class="ks ${a.durum || ''}" data-satir="${esc(a.anahtar)}"${a.anormal ? ` title="${esc(a.anormal)}"` : ''}><span class="ka">${esc(a.ad)}<small>${esc(a.musteri)}${artan}${uy}</small></span>`
-    + `<input inputmode="decimal" data-kasa="${esc(a.anahtar)}" value="${a.karar ? '' : esc(yaziSayiP(a.q))}" placeholder="${a.karar ? '?' : ''}" aria-label="${esc(a.ad)} miktar" autocomplete="off">`
-    + `<select data-birim="${esc(a.anahtar)}" aria-label="${esc(a.ad)} birim">${BIRIMLER_XL.map(u => `<option value="${u}"${u === (a.karar ? 'kasa' : a.u) ? ' selected' : ''}>${u}</option>`).join('')}</select>`
+    + `<input inputmode="decimal" data-kasa="${esc(a.anahtar)}" value="${esc(yaziSayiP(a.q))}" aria-label="${esc(a.ad)} miktar" autocomplete="off">`
+    + `<select data-birim="${esc(a.anahtar)}" aria-label="${esc(a.ad)} birim">${BIRIMLER_XL.map(u => `<option value="${u}"${u === a.u ? ' selected' : ''}>${u}</option>`).join('')}</select>`
     + (a.elle ? `<button type="button" class="oto" data-oto="${esc(a.anahtar)}" title="Otomatiğe döndür" aria-label="${esc(a.ad)} otomatiğe döndür">↺</button>` : '<span class="oto"></span>') + `</div>`;
 }
 const yaziSayiP = n => String(Math.round(Number(n) * 100) / 100).replace('.', ',');
@@ -1183,7 +1183,7 @@ $('xlKasa').addEventListener('change', e => {
     if (u === a.ilkU) q = a.ilkQ;
     else if (u === 'kasa' && a.oto && a.oto.u === 'kasa') q = a.oto.q;
     else if (u === 'kasa' && a.ot) q = Math.max(1, Math.floor(a.ilkQ / (a.her || 20)));
-    else if (u === 'kasa' && a.ilkU === 'kg') q = Math.max(1, Math.round(a.ilkQ / 12.5));
+    else if ((u === 'kasa' || u === 'çuval') && a.ilkU === 'kg') q = 1; // kasanın kaç kilo geldiği belli değil: sayıyı siz yazın
     else if (!(q > 0)) q = a.ilkQ;
     inp.value = yaziSayiP(q);
   }
