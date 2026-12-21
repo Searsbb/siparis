@@ -25,7 +25,7 @@
   const KASA_ESIK = 7, KASA_KG = 12.5;
   // Bu ürünler kendiliğinden kasaya çevrilmez: kilosu yazılır, kasa sayısını dükkân panelden belirler.
   const ELLE_KASA = new Set(['Çilek', 'Patates', 'Kumpir', 'Soğan', 'Kır Soğan']);
-  // Otlar: 20 adet (demet) 1 kasadır. Tam kasalar kasa olarak, artanı adet olarak yazılır.
+  // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır (25 → 1 kasa); artan adet yazılmaz.
   const OT_KASA = { R: 20, Ku: 20, T: 20, D: 20, M: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function kasaya(x, kasaKg) {
@@ -116,7 +116,7 @@
         if (kasa > 0) {
           const v = f.kalemler.find(k => k.ot && k.ad === OTLAR[kod] && k.tur === 'adet');
           if (v) { v.q += kasa; v.otAdet = q; } else f.kalemler.push({ tur: 'adet', ad: OTLAR[kod], q: kasa, ot: true, otAdet: q });
-          f.otlar[kod] = Math.max(0, q - kasa * her);
+          f.otlar[kod] = 0; // kasaya çevrildiyse artan adet yazılmaz (dükkân kendisi ayarlar)
         }
       });
       // Dükkânın düzeni: önce birimsiz (kasa/adet) olanlar küçükten büyüğe, sonra kg/Pk olanlar küçükten büyüğe.

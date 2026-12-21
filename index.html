@@ -170,7 +170,6 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
     <div class="bt"><b>Aradığınız ürün listede yok mu?</b><span>Adını yazın, kilo, adet, paket ya da kasa olarak sepetinize ekleyin.</span></div>
     <button type="button" data-ozel>✍️ Ürünü kendim yazayım</button>
   </div>
-  <p class="note">Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir. Fiyatlara %1 KDV eklenir.</p>
 </main>
 
 <style>
@@ -200,7 +199,7 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .sheet h2{font:700 22px/1.1 "Libre Baskerville",Georgia,serif;margin:0;color:var(--r)}
 .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
 .body{overflow:auto;padding:8px 18px 18px;flex:1}
-.ci{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ci{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
 .ci .name{font-size:16px}
 .ci .th{width:52px;height:52px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid var(--line)}
 .ci .sub{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -284,8 +283,6 @@ const CAT = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
 const SIMGE = { s: ['🍅', '🥕🥒🌶️'], o: ['🌿', '🥬🌱'], m: ['🍋', '🍎🍇🍊'] };
 // Kimlik fotoğraf adından gelir; sıra değişse de kayıtlı sepetler bozulmaz.
 const P = window.URUNLER.map(([c,n,p,u,img])=>({id:'p'+(/^\d+$/.test(img)?Number(img):img),c,n,p:(typeof p==='number'?p:null),u,img:'img/'+img+'.webp?v=5'}));
-const fiyat = x => x.p == null ? 'Fiyat sorunuz' : `${tl(x.p)} ₺ / ${x.u}`;
-const ft = x => x.p == null ? 0 : x.p;
 const byId = Object.fromEntries(P.map(x=>[x.id,x]));
 // Panelden eklenen ürünler (Google tablosundaki "Ek ürünler" sayfası). Önce bu tarayıcıdaki kopya, sonra güncel liste gelir.
 const EKEY = 'csm-ek-urun-v1';
@@ -302,13 +299,11 @@ function ekUygula(liste){
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const norm = s => String(s).toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/i̇/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u');
-const tl = n => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qn = n => n.toLocaleString('tr-TR',{maximumFractionDigits:2});
 const toNum = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) && n > 0 ? Math.round(n*100)/100 : 0; };
 const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
 
 const KEY = 'csm-sepet-v1';
-const KDV = 0.01;
 let state = { cart: [], form: {}, cat: '', q: '' };
 // Ek ürünlerin fotoğrafı ana sitedeki (ciceksebzemeyve.com) aynı adlı üründen gelir; fotoğraf orada hazırlanır.
 const FOTOKEY = 'csm-foto-v1';
@@ -354,7 +349,7 @@ function renderList(){
     ${show.filter(x=>x.c===c).map(x => { const ic = inCart(x.id); const v = draft[x.id] ?? (ic ? ic.q : 1); return `
       <div class="item${ic?' in':''}" data-id="${x.id}">
         <div class="ph">${x.img ? `<img src="${x.img}" alt="${esc(x.n)}" width="360" height="360" loading="lazy" decoding="async">` : `<span class="fotoyok" aria-hidden="true">${SIMGE[x.c][0]}</span>`}</div>
-        <div><div class="name">${esc(x.n)}</div><div class="price">${fiyat(x)}</div></div>
+        <div><div class="name">${esc(x.n)}</div></div>
         <div class="row">
           <div class="qty"><button type="button" data-a="dec" aria-label="${esc(x.n)} azalt">−</button><input id="q-${x.id}" inputmode="${x.u==='kg'?'decimal':'numeric'}" value="${esc(qn(toNum(v)||1))}" aria-label="${esc(x.n)} miktarı (${x.u})"><button type="button" data-a="inc" aria-label="${esc(x.n)} artır">+</button></div>
           <span class="unit">${x.u}</span>
@@ -375,14 +370,10 @@ function renderCart(){
   $('items').innerHTML = n ? state.cart.map(x => { const p = byId[x.id]; return `
     <div class="ci" data-id="${x.id}">
       ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : p.img ? `<img class="th" src="${p.img}" alt="" width="52" height="52">` : `<span class="th yok" aria-hidden="true">${SIMGE[p.c][0]}</span>`}
-      <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div><div class="price">${fiyat(p)}</div></div>
-      <strong>${p.p == null ? '–' : tl(p.p*x.q) + ' ₺'}</strong>
+      <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div></div>
       <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${p.u==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${p.u})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${p.u}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
-  const sum = state.cart.reduce((a,x)=>a+ft(byId[x.id])*x.q,0);
-  const fiyatsiz = state.cart.filter(x => byId[x.id].p == null).length;
-  const kdv = Math.round(sum * KDV * 100) / 100;
-  $('tot').innerHTML = n ? `<div class="tr"><span>Ara toplam</span><span>${tl(sum)} ₺</span></div><div class="tr"><span>KDV (%1)</span><span>${tl(kdv)} ₺</span></div><div class="tr big"><span>Tahmini tutar<small>KDV dahil · Fiyatlar bir önceki teslimin fiyatlarıdır, farklılık gösterebilir${fiyatsiz ? ` · fiyatı belli olmayan ${fiyatsiz} ürün hariç` : ''}</small></span><span>${tl(sum + kdv)} ₺</span></div>` : '';
+  $('tot').innerHTML = '';
   const wa = $('wa');
   wa.setAttribute('aria-disabled', n ? 'false' : 'true');
   wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
@@ -447,9 +438,9 @@ const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6x
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
-  const f = state.form, sum = state.cart.reduce((t,x)=>t+ft(byId[x.id])*x.q,0);
+  const f = state.form;
   const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun),
-    urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + byId[x.id].u })), tutar: Math.round(sum*(1+KDV)*100)/100 };
+    urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + byId[x.id].u })) };
   try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
 }
 // Firma adı zorunlu: yazılmadan WhatsApp açılmaz, alan kırmızı olur ve oraya gidilir.
@@ -474,6 +465,13 @@ function gunTam(g){ const d = gunTarihi(g); return d ? `${g} ${iki(d.getDate())}
 function gunEtiket(){ document.querySelectorAll('#gunler button').forEach(b => { const d = gunTarihi(b.dataset.g); b.innerHTML = `${b.dataset.g}<small>${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}</small>`; }); }
 gunEtiket();
 function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); }
+// Sayfa gece açık kalırsa: gün değişince tarihler ve seçilen gün yenilenir (geçmiş bir tarih seçili kalmasın).
+function gunYenile(){
+  if (state.form.gunTarih && state.form.gunTarih !== bugun()){ state.form.gun = otomatikGun(); state.form.gunTarih = bugun(); save(); }
+  gunEtiket(); paintGun(); renderCart();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gunYenile(); });
+setInterval(gunYenile, 10 * 60 * 1000);
 $('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); });
 
 // ---- Listede olmayan ürün ----
@@ -542,7 +540,7 @@ document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () =
 $('q').addEventListener('input', () => { state.q = $('q').value; $('qx').hidden = !state.q; renderList(); });
 $('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').hidden = true; renderList(); $('q').focus(); });
 
-addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Fiyat': fiyat(x), 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
+addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
 
 function start(d){
   load(d);
