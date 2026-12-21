@@ -125,10 +125,11 @@
 
   // Siparişleri firmaya göre birleştirir (aynı gün aynı firmadan gelen siparişler tek blok olur).
   // ayar: panelde elle seçilen kasa sayıları, "FİRMA|Ürün" (otlar için "FİRMA|ot:R") -> kasa sayısı (0 = kilo/adet kalsın).
-  function firmalar(siparisler, adlar, ayar) {
+  // siraKoru: siparişler panelde elle sıralandıysa o sıra korunur (yoksa geliş saatine göre sıralanır).
+  function firmalar(siparisler, adlar, ayar, siraKoru) {
     ayar = ayar || {};
     const liste = [];
-    siparisler.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))).forEach(s => {
+    (siraKoru ? siparisler.slice() : siparisler.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)))).forEach(s => {
       const ad = (s.firma || '').trim() || 'FİRMA ADI YOK';
       const anahtar = trBuyuk(ad);
       let f = liste.find(x => x.anahtar === anahtar);
@@ -244,8 +245,8 @@
   }
 
   // Sayfa modeli: sol sayfa hücreleri ve sağ sayfa satırları. Önizleme bu modeli gösterir ve düzenler.
-  function model(siparisler, gun, tarih, adlar, ayar) {
-    const fl = firmalar(siparisler, adlar, ayar);
+  function model(siparisler, gun, tarih, adlar, ayar, siraKoru) {
+    const fl = firmalar(siparisler, adlar, ayar, siraKoru);
     const sol = {}; // "A5" -> {yazi, kalin}
     let s = 0, r = ILK, tasan = [];
     const koy = (yazi, kalin, not, karar, durum) => {

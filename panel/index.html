@@ -138,6 +138,18 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .xl .kont input[type=date]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px}
 .xl .secim{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;background:var(--bg);border-radius:10px;padding:8px 12px}
 .xl .secim label{display:inline-flex;gap:6px;align-items:center}
+.xl .secim .xsb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+.xl .secim .xsi{margin:0;font-size:12px;color:var(--mute)}
+.xl .secim .xsifir{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600}
+.xl .secim .xs{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:3px 6px;user-select:none}
+.xl .secim .xs.suruk{opacity:.85;box-shadow:0 4px 14px rgba(0,0,0,.25);border-color:var(--g)}
+.xl .secim .xs label{flex:1;min-width:0}
+.xl .secim .tut{cursor:grab;touch-action:none;font-size:18px;line-height:1;color:var(--mute);padding:4px 2px}
+.xl .secim .xs.suruk .tut{cursor:grabbing}
+.xl .secim .xsn{font-size:12px;color:var(--mute);min-width:20px;text-align:right}
+.xl .secim .xok{display:inline-flex;gap:3px}
+.xl .secim .xok button{width:30px;height:28px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;font-size:12px;line-height:1}
+.xl .secim .xok button:disabled{opacity:.3}
 .xl .not{font-size:13px;color:var(--mute);margin:0}
 .xl .ic.iki{grid-template-columns:minmax(320px,400px) minmax(0,1fr)}
 .xl .kol.sag{padding:0;background:#d9d9d9}
@@ -409,7 +421,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=13"></script>
-<script src="excel.js?v=15"></script>
+<script src="excel.js?v=16"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -1132,15 +1144,38 @@ $('yeniSiparis').addEventListener('click', () => edAc('yeni'));
 let xl = { tarih: '', model: null };
 const GENIS = { A: 105, B: 105, C: 106, D: 101, E: 98, G: 75, H: 109, I: 244 };
 function xlSiparisleri(){ return siparisler.filter(s => teslim(s) === xl.tarih); }
-function xlSecimCiz(){
-  const l = xlSiparisleri();
-  $('xlSecim').innerHTML = l.length ? '<b style="width:100%">Excel\'e girecek siparişler</b>' + l.map(s => `<label><input type="checkbox" data-xno="${esc(s.no)}" checked> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün)</span></label>`).join('') : `<span class="meta">${esc(tarihUzun(xl.tarih))} için sipariş yok.</span>`;
+// Excel'deki firma sırası: varsayılan, siparişin geliş saatidir (ilk gelen en üstte). Panelde oklarla ya da sürükleyerek
+// değiştirilebilir; sıra o teslim günü için bu tarayıcıda saklanır. Listede en üstteki firma Excel'de de ilk yazılır.
+const XSKEY = 'csm-xl-sira-v1';
+const xlSiraTum = () => { try { return JSON.parse(oku(XSKEY) || '{}') || {}; } catch(e){ return {}; } };
+function xlSiraYaz(nolar){
+  const t = xlSiraTum(); if (nolar) t[xl.tarih] = nolar; else delete t[xl.tarih];
+  const sinir = isoT(new Date(Date.now() - 30 * 864e5)); Object.keys(t).forEach(k => { if (k < sinir) delete t[k]; });
+  yaz(XSKEY, JSON.stringify(t));
 }
+function xlSirali(){
+  const kayit = xlSiraTum()[xl.tarih] || [];
+  const idx = no => { const i = kayit.indexOf(no); return i < 0 ? 1e9 : i; };
+  return xlSiparisleri().map((s, j) => ({ s, j }))
+    .sort((a, b) => String(a.s.tarih).localeCompare(String(b.s.tarih)) || a.j - b.j)
+    .map((x, j) => ({ s: x.s, j }))
+    .sort((a, b) => idx(a.s.no) - idx(b.s.no) || a.j - b.j).map(x => x.s); // yeni gelen siparişler sona eklenir
+}
+function xlSecimCiz(){
+  if (xl.cikarTarih !== xl.tarih){ xl.cikar = new Set(); xl.cikarTarih = xl.tarih; }
+  const l = xlSirali(), ozel = !!xlSiraTum()[xl.tarih];
+  $('xlSecim').innerHTML = l.length ? `<div class="xsb"><b>Excel'e girecek siparişler</b>${ozel ? '<button type="button" class="xsifir" data-xsifir>Geliş sırasına dön</button>' : ''}</div>`
+    + `<p class="xsi">Sırayı değiştirmek için okları kullanın ya da ⠿ tutup sürükleyin. En üstteki firma Excel'de ilk yazılır.</p>`
+    + l.map((s, i) => `<div class="xs" data-xno="${esc(s.no)}"><span class="tut" title="Tutup sürükleyin" aria-hidden="true">⠿</span><span class="xsn">${i + 1}.</span><label><input type="checkbox" data-xno="${esc(s.no)}"${xl.cikar.has(s.no) ? '' : ' checked'}> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün)</span></label>`
+      + `<span class="xok"><button type="button" data-xyon="-1" aria-label="${esc(s.firma || 'Sipariş')} yukarı taşı"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-xyon="1" aria-label="${esc(s.firma || 'Sipariş')} aşağı taşı"${i === l.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
+    : `<span class="meta">${esc(tarihUzun(xl.tarih))} için sipariş yok.</span>`;
+}
+function xlSiraDom(){ return [...$('xlSecim').querySelectorAll('.xs')].map(x => x.dataset.xno); }
+function xlNumarala(){ [...$('xlSecim').querySelectorAll('.xs')].forEach((x, i, a) => { x.querySelector('.xsn').textContent = (i + 1) + '.'; x.querySelector('[data-xyon="-1"]').disabled = i === 0; x.querySelector('[data-xyon="1"]').disabled = i === a.length - 1; }); }
 function xlOlustur(){
-  const secili = new Set([...document.querySelectorAll('#xlSecim input:checked')].map(i => i.dataset.xno));
-  const l = xlSiparisleri().filter(s => secili.has(s.no));
+  const l = xlSirali().filter(s => !(xl.cikar && xl.cikar.has(s.no)));
   const t = tarihD(xl.tarih);
-  xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {}, kasaAyar());
+  xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {}, kasaAyar(), true);
   xlCiz();
 }
 function xlCiz(){
@@ -1279,7 +1314,46 @@ function xlAc(tarih){
 }
 $('excelAc').addEventListener('click', () => xlAc());
 $('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) xlAc(b.dataset.t); });
-$('xlSecim').addEventListener('change', xlOlustur);
+$('xlSecim').addEventListener('change', e => {
+  const i = e.target.closest('input[data-xno]'); if (!i) return;
+  if (i.checked) xl.cikar.delete(i.dataset.xno); else xl.cikar.add(i.dataset.xno);
+  xlOlustur();
+});
+$('xlSecim').addEventListener('click', e => {
+  if (e.target.closest('[data-xsifir]')){ xlSiraYaz(null); xlSecimCiz(); xlOlustur(); return; }
+  const b = e.target.closest('[data-xyon]'); if (!b) return;
+  const n = xlSiraDom(), no = b.closest('.xs').dataset.xno, i = n.indexOf(no), j = i + Number(b.dataset.xyon);
+  if (i < 0 || j < 0 || j >= n.length) return;
+  n.splice(i, 1); n.splice(j, 0, no); xlSiraYaz(n); xlSecimCiz(); xlOlustur();
+  const yeni = [...$('xlSecim').querySelectorAll('.xs')].find(x => x.dataset.xno === no);
+  const odak = yeni && (yeni.querySelector(`[data-xyon="${b.dataset.xyon}"]:not([disabled])`) || yeni.querySelector('[data-xyon]:not([disabled])'));
+  if (odak) odak.focus();
+});
+// Sürükle-bırak (fare ve dokunmatik): ⠿ tutulur, satır parmağın/farenin altındaki yere taşınır, bırakınca kaydedilir.
+let xlSurukle = null;
+$('xlSecim').addEventListener('pointerdown', e => {
+  const tut = e.target.closest('.tut'); if (!tut) return;
+  e.preventDefault(); const satir = tut.closest('.xs'); satir.classList.add('suruk');
+  xlSurukle = { satir, id: e.pointerId, ilk: xlSiraDom().join('|') };
+  try { tut.setPointerCapture(e.pointerId); } catch(x){}
+});
+$('xlSecim').addEventListener('pointermove', e => {
+  if (!xlSurukle || e.pointerId !== xlSurukle.id) return;
+  const { satir } = xlSurukle;
+  const diger = [...$('xlSecim').querySelectorAll('.xs')].filter(x => x !== satir);
+  const hedef = diger.find(x => { const k = x.getBoundingClientRect(); return e.clientY < k.top + k.height / 2; });
+  if (hedef) { if (hedef.previousElementSibling !== satir) hedef.before(satir); }
+  else if (diger.length && diger[diger.length - 1].nextElementSibling !== satir) diger[diger.length - 1].after(satir);
+  xlNumarala();
+});
+const xlBirak = e => {
+  if (!xlSurukle || e.pointerId !== xlSurukle.id) return;
+  xlSurukle.satir.classList.remove('suruk');
+  const n = xlSiraDom(), degisti = n.join('|') !== xlSurukle.ilk; xlSurukle = null;
+  if (degisti){ xlSiraYaz(n); xlSecimCiz(); xlOlustur(); }
+};
+$('xlSecim').addEventListener('pointerup', xlBirak);
+$('xlSecim').addEventListener('pointercancel', xlBirak);
 $('xlYeniden').addEventListener('click', xlOlustur);
 $('xlKapat').addEventListener('click', () => $('xl').close());
 $('xlSayfa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
