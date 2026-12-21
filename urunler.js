@@ -19,7 +19,7 @@ window.URUNLER = [
   ['o','Kişniş',null,'paket','y-kisnis'],['o','Reyhan',null,'demet','y-reyhan'],['o','Kuzu Kulağı',null,'demet','y-kuzu-kulagi'],['o','Fesleğen',null,'demet','y-feslegen'],
   ['o','Biberiye',null,'paket','y-biberiye'],
   // Meyveler
-  ['m','Limon',null,'kg','31'],['m','Limon (File)',null,'kg','32'],['m','Limon (Sandık)',null,'kasa','33'],['m','Muz (Yerli)',null,'kg','34'],
+  ['m','Limon',null,'kg','31'],['m','Limon (File)',null,'adet','32'],['m','Limon (Sandık)',null,'kasa','33'],['m','Muz (Yerli)',null,'kg','34'],
   ['m','Muz (İthal)',null,'kg','35'],['m','Kivi',null,'kg','36'],['m','Portakal',null,'kg','37'],['m','Portakal (II)',null,'kg','38'],
   ['m','Çilek',null,'kg','39'],['m','Karpuz',null,'kg','40'],['m','Kavun',null,'kg','41'],['m','Ananas',null,'adet','42'],
   ['m','Mandalina',null,'kg','y-mandalina'],['m','Elma',null,'kg','y-elma'],['m','Elma (Ekşi)',null,'kg','y-elma-eksi'],['m','Avakado',null,'adet','y-avakado'],
@@ -145,12 +145,17 @@ window.URUN_BIRIMLER = (function () {
   const b = {};
   const ozel = {
     "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
-    "19": ["paket", "kg"], "y-mantar-istiridye": ["paket", "kg"],
+    "19": ["paket", "kg"],
     "y-kisnis": ["paket", "demet"], "y-biberiye": ["paket", "demet"],
     "14": ["kg", "adet"],   // Taze Soğan
-    "15": ["kg"]            // Ispanak yalnızca kilo
+    "15": ["kg"],           // Ispanak yalnızca kilo
+    "y-mantar-istiridye": ["paket"] // İstiridye mantarı yalnızca paket
   };
-  const sadeceKilo = new Set(["39", "y-uzum-siyah", "y-uzum-kardinal", "y-dut-kara"]); // Çilek, Üzümler, Dut
+  // yalnızca kilo: Çilek, Üzümler, Dut; Domates Kokteyl/Salkım/II; Biber Köy/Sivri/Cappy/Çarliston;
+  // Salatalık, Havuç, Havuç Kırık, Patates, Soğan Kuru/Kırmızı, Fasulye, Pırasa, Pancar, Sarımsak Soyulmuş; Portakal II
+  const sadeceKilo = new Set(["39", "y-uzum-siyah", "y-uzum-kardinal", "y-dut-kara",
+    "01", "02", "03", "04", "05", "06", "07", "11", "12", "y-havuc-kirik", "17", "16", "y-sogan-kirmizi",
+    "20", "y-pirasa", "y-pancar", "y-sarimsak-soyulmus", "38"]);
   window.URUNLER.forEach(([c, n, p, u, img]) => {
     if (ozel[img]) { b[img] = ozel[img]; return; }
     const tur = (window.EXCEL_ADLARI[n] || [])[1];
