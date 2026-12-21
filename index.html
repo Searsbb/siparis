@@ -327,6 +327,15 @@ async function fotoAra(){
   if (degisti){ try { localStorage.setItem(FOTOKEY, JSON.stringify(fotolar)); } catch(e){} fotoUygula(); renderList(); renderCart(); }
 }
 try { ekUygula(JSON.parse(localStorage.getItem(EKEY) || '[]')); } catch(e){}
+// Panelden kaldırılan ürünler listede ve aramada görünmez, sepetten de çıkar.
+const GKEY = 'csm-gizli-v1';
+let gizliAdlar = [];
+function gizliUygula(liste){
+  gizliAdlar = Array.isArray(liste) ? liste.map(String) : [];
+  const g = new Set(gizliAdlar.map(adAnahtar));
+  P.forEach(x => { x.gizli = !x.ozel && g.has(adAnahtar(x.n)); });
+}
+try { gizliUygula(JSON.parse(localStorage.getItem(GKEY) || '[]')); } catch(e){}
 
 // Müşterinin kendi yazdığı ürünler: sepette {id:'x…', q, ad, u} olarak durur, katalogdaki gibi görünür.
 const BIRIMLER = ['kg','adet','paket','kasa','demet'];
@@ -335,7 +344,7 @@ function load(d){
   if (d && Array.isArray(d.cart)) state = Object.assign(state, d);
   else { try { const s = JSON.parse(localStorage.getItem(KEY)||'null'); if (s && Array.isArray(s.cart)) state.cart = s.cart, state.form = s.form||{}; } catch(e){} }
   state.cart.forEach(x => { if (/^x/.test(x.id) && x.ad && BIRIMLER.includes(x.u)) ozelKaydet(x); });
-  state.cart = state.cart.filter(x => byId[x.id] && toNum(x.q) > 0);
+  state.cart = state.cart.filter(x => byId[x.id] && !byId[x.id].gizli && toNum(x.q) > 0);
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({cart:state.cart, form:state.form})); } catch(e){} }
 const draft = {};
@@ -344,7 +353,7 @@ function inCart(id){ return state.cart.find(x=>x.id===id); }
 
 function renderList(){
   const q = norm(state.q.trim());
-  const show = P.filter(x => (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
+  const show = P.filter(x => !x.gizli && (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
   if (!show.length){ $('list').innerHTML = `<div class="empty">“${esc(state.q.trim())}” listede bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.<br><button type="button" class="empty-ekle" data-ozel data-ad="${esc(state.q.trim())}">✍️ “${esc(state.q.trim())}” ürününü kendim ekleyeyim</button></div>`; return; }
   $('list').innerHTML = Object.keys(CAT).filter(c=>show.some(x=>x.c===c)).map(c => `
     <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
@@ -494,7 +503,7 @@ function ozelAc(ad){
 // Yazılan ad listede varsa önce onu gösterelim (yanlışlıkla ikinci kez yazılmasın).
 function ozelOneri(){
   const q = norm($('ozelAd').value.trim());
-  const l = q.length < 2 ? [] : P.filter(x => (' ' + norm(x.n)).replace(/[()'’]/g, ' ').includes(' ' + q)).slice(0, 3);
+  const l = q.length < 2 ? [] : P.filter(x => !x.gizli && (' ' + norm(x.n)).replace(/[()'’]/g, ' ').includes(' ' + q)).slice(0, 3);
   $('ozelOneri').hidden = !l.length;
   $('ozelOneri').innerHTML = l.length ? 'Bu ürün listede olabilir:' + l.map(x => `<button type="button" data-goster="${esc(x.n)}">${esc(x.n)} – listede göster</button>`).join('') : '';
 }
@@ -549,7 +558,7 @@ document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () =
 $('q').addEventListener('input', () => { state.q = $('q').value; $('qx').hidden = !state.q; renderList(); });
 $('qx').addEventListener('click', () => { $('q').value = ''; state.q = ''; $('qx').hidden = true; renderList(); $('q').focus(); });
 
-addEventListener('claude:export', e => e.detail.setRows('#list', P.map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
+addEventListener('claude:export', e => e.detail.setRows('#list', P.filter(x => !x.gizli).map(x => ({ 'Kategori': CAT[x.c], 'Ürün': x.n, 'Sepette': inCart(x.id) ? `${qn(inCart(x.id).q)} ${x.u}` : '' }))));
 
 function start(d){
   load(d);
@@ -567,11 +576,11 @@ function start(d){
 // Güncel ek ürün listesini al; değiştiyse listeyi yeniden çiz, artık olmayan ürünleri sepetten çıkar.
 if (typeof fetch === 'function') fetch(KAYIT_URL + '?urunler=1').then(r => r.json()).then(v => {
   if (!v || !v.ok || !Array.isArray(v.urunler)) return;
-  const yeni = JSON.stringify(v.urunler);
-  if (yeni !== (localStorage.getItem(EKEY) || '[]')){
-    try { localStorage.setItem(EKEY, yeni); } catch(e){}
-    ekUygula(v.urunler);
-    const once = state.cart.length; state.cart = state.cart.filter(x => byId[x.id]); if (state.cart.length !== once) save();
+  const yeni = JSON.stringify(v.urunler), yeniGizli = JSON.stringify(Array.isArray(v.gizli) ? v.gizli : []);
+  if (yeni !== (localStorage.getItem(EKEY) || '[]') || yeniGizli !== (localStorage.getItem(GKEY) || '[]')){
+    try { localStorage.setItem(EKEY, yeni); localStorage.setItem(GKEY, yeniGizli); } catch(e){}
+    ekUygula(v.urunler); gizliUygula(JSON.parse(yeniGizli));
+    const once = state.cart.length; state.cart = state.cart.filter(x => byId[x.id] && !byId[x.id].gizli); if (state.cart.length !== once) save();
     renderList(); renderCart();
   }
   fotoAra();
