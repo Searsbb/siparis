@@ -70,6 +70,10 @@ main{padding:14px 0 60px}
 .rozet{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--b);color:var(--bink)}
 .bilgi{font-size:14px;color:var(--mute);display:grid;gap:2px}
 .bilgi b{color:var(--ink);font-weight:600}
+.snot{background:#fff4c2;color:#3a2c00;border-left:4px solid #e0a800;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.snot b{font-weight:700}
+@media (prefers-color-scheme:dark){.snot{background:#3a3000;color:#ffe9a8}}
+#eNot{resize:vertical;min-height:52px;font:inherit}
 ul.urun{margin:0;padding:8px 10px;list-style:none;background:var(--bg);border-radius:10px;display:grid;gap:3px;font-size:15px}
 ul.urun li{display:flex;justify-content:space-between;gap:10px}
 ul.urun li span:last-child{font-weight:700;white-space:nowrap}
@@ -352,6 +356,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
           <label class="f">Adres<input class="t" id="eAdres" autocomplete="off"></label>
           <label class="f">Vergi dairesi / no<input class="t" id="eVergi" autocomplete="off"></label>
         </div>
+        <label class="f">Sipariş notu<textarea class="t" id="eNot" rows="2" maxlength="500" placeholder="Müşterinin notu (isteğe bağlı)"></textarea></label>
         <div class="f"><span style="font-weight:600;font-size:14px">Teslimat</span><div class="satir" id="eGun"></div></div>
         <div class="siparis">
           <div class="sb"><b>Siparişteki ürünler <span class="n" id="edSayi">0</span></b><span class="meta" id="edIpucu"></span></div>
@@ -590,6 +595,7 @@ function ciz(){
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
       </div>
+      ${s.not ? `<div class="snot"><b>📝 Müşterinin notu:</b> ${esc(s.not)}</div>` : ''}
       <ul class="urun">${s.urunler.map(u => `<li${listedeYok(u.ad) ? ' class="yok"' : ''}><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
       <div class="alt">
         <div class="tutar"><small>${s.urunler.length} ürün</small></div>
@@ -1035,7 +1041,7 @@ function edAc(mod, s){
     mevcut: s ? s.urunler.map(x => { const q = sayi(x.miktar), b = birimAl(x.miktar); return { ad: x.ad, q, ilk: q, birim: b, ilkBirim: b }; }) : [],
     tarih: s ? teslim(s) : (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : siradakiTeslimler(1)[0]) };
   $('edBaslik').textContent = mod === 'yeni' ? 'Sipariş ekle' : `${s.firma || 'Sipariş'} – düzenle`;
-  $('eFirma').value = (s && s.firma) || ''; $('eAdres').value = (s && s.adres) || ''; $('eVergi').value = (s && s.vergi) || '';
+  $('eFirma').value = (s && s.firma) || ''; $('eAdres').value = (s && s.adres) || ''; $('eVergi').value = (s && s.vergi) || ''; $('eNot').value = (s && s.not) || '';
   ['eAra','sAd','sMik'].forEach(k => $(k).value = '');
   $('edIpucu').textContent = mod === 'yeni' ? 'Sağdan seçtikleriniz buraya gelir' : 'Miktarı değiştirin ya da çıkarın';
   $('edKaydet').disabled = false; $('edKaydet').textContent = 'Kaydet';
@@ -1082,7 +1088,7 @@ $('edForm').addEventListener('submit', async e => {
   e.preventDefault();
   const liste = edYeniListe();
   if (!liste.length){ $('edTutar').textContent = ed.mod === 'yeni' ? 'Önce ürün ekleyin.' : 'Siparişte en az bir ürün kalmalı; siparişi tamamen kaldırmak için kartta “Sil”i kullanın.'; $('eAra').focus(); return; }
-  const bilgi = { firma: $('eFirma').value.trim(), adres: $('eAdres').value.trim(), vergi: $('eVergi').value.trim(), gun: ed.tarih ? gunYazisi(ed.tarih) : '', urunler: liste };
+  const bilgi = { firma: $('eFirma').value.trim(), adres: $('eAdres').value.trim(), vergi: $('eVergi').value.trim(), not: $('eNot').value.trim(), gun: ed.tarih ? gunYazisi(ed.tarih) : '', urunler: liste };
   const govde = ed.mod === 'yeni' ? { id: 'el-' + Date.now().toString(36), ...bilgi } : { islem: 'guncelle', sifre, no: ed.no, ...bilgi };
   $('edKaydet').disabled = true; $('edKaydet').textContent = 'Kaydediliyor…';
   try {
