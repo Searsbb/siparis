@@ -13,6 +13,7 @@
   const OT_TOPLAM_SIRA = ['Maydanoz', 'Dereotu', 'Nane', 'Roka', 'Reyhan', 'Tere', 'Kuzu Kulak', 'Semizotu', 'Fesleğen'];
   // Sağ sayfada ürün adı: Limon ile Limon File aynı satırda "Limon" olarak toplanır (dükkânın yazımı).
   const OZET_AD = { 'Limon File': 'Limon', 'Kırık Havuç': 'Kır Havuç' };
+  const TASMA_SINIR = 3; // sütunun sonuna sığmayan firmanın en fazla bu kadar satırı sonraki sütuna bölünür
   const SAG_MAX = 32; // sağ sayfadaki toplam hücresine sığan yazı uzunluğu (karakter)
   const GUN_AD = { 'Pazartesi': 'PAZARTESİ', 'Çarşamba': 'ÇARŞAMBA', 'Cuma': 'CUMA' };
   const GUN_NO = { 'Pazartesi': 1, 'Çarşamba': 3, 'Cuma': 5 };
@@ -28,7 +29,13 @@
   const KASA_ESIK = 7;
   // Otlar: 20 adet (demet) 1 kasadır. 20 ve üstü kasa olarak yazılır; artan adet bakiyenin üstündeki ot satırına yazılır
   // (25 Maydanoz → "1 Maydanoz" kasa satırı + ot satırında "5M").
-  const OT_SATIR_MAX = 14; // sol sayfadaki bir hücreye sığan ot satırı uzunluğu (karakter); dükkânın listelerinden ölçüldü
+  // Ot satırının hücreye sığıp sığmadığı yazının gerçek genişliğiyle ölçülür (şablonun yazı tipi Arial 10; harf genişlikleri
+  // Arial'ın kendi ölçüleri, 1000 = 1 em). Sütun genişliği şablondaki genişlikten; dükkânın 11.12 listesinde
+  // "10K/10D/10R/10M" A sütununa tam sığıyor, ölçü buna göre ayarlandı.
+  const ARIAL = { '/': 278, ',': 278, '.': 278, M: 833, N: 722, D: 722, R: 722, T: 611, K: 667, S: 667, F: 611, u: 556, e: 556 };
+  const genislik = t => [...String(t)].reduce((a, c) => a + (/\d/.test(c) ? 556 : (ARIAL[c] || 600)), 0) * 10 * 96 / 72 / 1000;
+  const SUTUN_GENISLIK = { A: 14.99, B: 14.99, C: 15.13, D: 14.41, E: 13.99 }; // şablondaki sütun genişlikleri
+  const sigar = (t, sutun) => genislik(t) <= SUTUN_GENISLIK[sutun || 'A'] * 7.33 + 0.5;
   const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // Panelde seçilebilen birimler ve Excel'deki karşılıkları
@@ -128,14 +135,15 @@
     // Sayı ile otun kısaltması bitişik yazılır, otlar arasına "/" konur: 20N/5M/7D
     // Kuzu Kulağı "Ku" yazılır; satır hücreye sığmayacak kadar uzunsa "K" yazılır (3K/3T/3D/3R/3M).
     // İkisi de sığmazsa satır ikiye (gerekirse daha fazlasına) bölünür: "1N/3Ku/3D" + "3R/3M" (dükkânın yazımı).
+    // Her satır { yazi, kisa }: kisa, "Ku" yerine "K" yazılmış hali; daha dar bir sütuna (D, E) düşerse o kullanılır.
     const parca = k.map(([kod, q]) => yaziSayi(q) + kod), yazi = parca.join('/');
-    if (yazi.length <= OT_SATIR_MAX) return [yazi];
-    const kisa = k.map(([kod, q]) => yaziSayi(q) + (kod === 'Ku' ? 'K' : kod)).join('/');
-    if (kisa.length <= OT_SATIR_MAX) return [kisa];
+    const K = t => t.replace(/(\d)Ku(?=\/|$)/g, '$1K');
+    if (sigar(yazi)) return [{ yazi, kisa: K(yazi) }];
+    if (sigar(K(yazi))) return [{ yazi: K(yazi), kisa: K(yazi) }];
     const satirlar = [];
     parca.forEach(p => { const son = satirlar[satirlar.length - 1];
-      if (son !== undefined && (son + '/' + p).length <= OT_SATIR_MAX) satirlar[satirlar.length - 1] = son + '/' + p; else satirlar.push(p); });
-    return satirlar;
+      if (son !== undefined && sigar(son + '/' + p)) satirlar[satirlar.length - 1] = son + '/' + p; else satirlar.push(p); });
+    return satirlar.map(t => ({ yazi: t, kisa: K(t) }));
   }
 
   // Siparişleri firmaya göre birleştirir (aynı gün aynı firmadan gelen siparişler tek blok olur).
@@ -205,7 +213,7 @@
       const kodlar = otKodu(f.otlar);
       // Ot satırı: içindeki otlardan biri anormalse kırmızı, elle değiştirildiyse yeşil
       const od = Object.values(f.otDurum || {});
-      kodlar.forEach(kod => f.satirlar.push({ yazi: kod, not: '', durum: od.includes('anormal') ? 'anormal' : od.includes('elle') ? 'elle' : '' }));
+      kodlar.forEach(kod => f.satirlar.push({ yazi: kod.yazi, kisa: kod.kisa, not: '', durum: od.includes('anormal') ? 'anormal' : od.includes('elle') ? 'elle' : '' }));
     });
     return liste;
   }
@@ -284,9 +292,16 @@
         if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
         if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
         const boy = f.satirlar.length + 2; // firma adı + satırlar + bakiye satırı
-        if (tasima && r !== ILK && boy > SON + 2 - r && boy <= SON + 2 - ILK) { s++; r = ILK; }
+        // Sütunun sonuna sığmıyorsa: en fazla 3 satır taşıyorsa bölünür (taşan satırlar sonraki sütunun başına), daha fazla
+        // taşıyorsa firma bölünmeden sonraki sütunun başına alınır.
+        const tasacak = boy - (SON + 2 - r);
+        if (tasima && r !== ILK && tasacak > TASMA_SINIR && boy <= SON + 2 - ILK) { s++; r = ILK; }
         koy(f.ad, true);
-        f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar, y.durum));
+        f.satirlar.forEach(y => {
+          // Ot satırı dar bir sütuna (D, E) düştüyse ve sığmıyorsa "Ku" yerine "K" yazılır
+          const sut = SUTUN[r > SON ? s + 1 : s];
+          koy(y.kisa && sut && !sigar(y.yazi, sut) ? y.kisa : y.yazi, false, y.not, y.karar, y.durum);
+        });
         koy('', true, '', false, '', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
         if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
       });
