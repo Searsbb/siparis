@@ -9,6 +9,11 @@
 <meta property="og:description" content="Ürünleri seçin, sepetinizi WhatsApp'tan tek mesajla gönderin.">
 <meta property="og:image" content="https://siparis.ciceksebzemeyve.com/img/00.webp">
 <meta name="theme-color" content="#1f7a3d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Çiçek Sebze Meyve">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%85%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,6 +56,7 @@ button{cursor:pointer}
         <li><b>2</b> Miktarı girip ekleyin</li>
         <li><b>3</b> Sepetten WhatsApp'a gönderin</li>
       </ol>
+      <button type="button" class="anaekran" id="anaEkran" hidden>📲 Ana ekrana ekle</button>
     </div>
     <a href="https://ciceksebzemeyve.com">← Siteye dön</a>
   </div>
@@ -237,6 +243,10 @@ legend{font-weight:700;margin-bottom:6px}
 .gunler{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gunler button{min-height:48px;border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:12px;font-size:16px;font-weight:700}
 .gunler button[aria-pressed=true]{background:var(--g);color:#fff}
+.anaekran{margin-top:12px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--g);background:var(--card);color:var(--g);font-weight:800;font-size:15px}
+.anaekran[hidden]{display:none}
+#aeAdim ol{margin:8px 0 0;padding-left:22px;display:grid;gap:8px}
+.gunnot{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .gunler button small{display:block;font-size:12px;font-weight:600;opacity:.85}
 .foot{padding:14px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#0b3d1d;text-decoration:none;font-weight:700;border-radius:12px;min-height:54px;font-size:17px}
@@ -246,6 +256,13 @@ legend{font-weight:700;margin-bottom:6px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
 .uyari{margin:0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f12);color:light-dark(#7a4b00,#ffd98a);border:1px solid light-dark(#f0c96a,#6b5420);font-weight:700;font-size:14px;text-align:center}
 </style>
+<dialog class="ozel onay" id="anaEkranYol" aria-labelledby="aeBaslik">
+  <div class="onayIc">
+    <h2 id="aeBaslik">Ana ekrana ekleyin</h2>
+    <div id="aeAdim" class="aciklama"></div>
+    <div class="onayDugme"><button type="button" class="vazgec" id="aeKapat">Tamam</button></div>
+  </div>
+</dialog>
 <div class="tesekkur" id="tesekkur" role="status" hidden><span>✅ Siparişiniz WhatsApp'a aktarıldı. Mesajı gönderdiyseniz işlem tamam; sepetiniz temizlendi.</span><button type="button" onclick="this.parentNode.hidden=true" aria-label="Kapat">✕</button></div>
 <dialog class="ozel onay" id="silOnay" aria-labelledby="silBaslik">
   <div class="onayIc">
@@ -287,6 +304,7 @@ legend{font-weight:700;margin-bottom:6px}
       <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü <b class="zorunlu" aria-hidden="true">*</b></span>
         <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
         <p class="firma-hata" id="gunHata" role="alert" hidden>Lütfen teslimat gününü seçiniz.</p>
+        <p class="gunnot">Siparişler teslim gününün gece 02:00'sine kadar alınır.</p>
       </div>
       <label class="f"><span>Sipariş notu <small class="istege">(isteğe bağlı)</small></span><textarea id="not" rows="3" maxlength="500" placeholder="Örnek: Domatesler az olgun olsun, sabah 7'den önce getirmeyin."></textarea></label>
     </fieldset>
@@ -543,16 +561,39 @@ $('wa').addEventListener('click', e => {
   state.cart = []; state.form.snot = ''; $('not').value = ''; Object.keys(draft).forEach(k => delete draft[k]); Object.keys(taslakBirim).forEach(k => delete taslakBirim[k]); save();
   setTimeout(() => { closeCart(); renderList(); renderCart(); tesekkur(); }, 0);
 });
+// ---- Ana ekrana ekle ----
+// Android/Chrome tarayıcı izin verirse tek dokunuşla ekler; iPhone'da (Safari) ve diğerlerinde adımları gösterir.
+// Sayfa zaten ana ekrandan açıldıysa düğme görünmez.
+let kurOlayi = null;
+const anaEkrandan = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mobil = iphone || /android/i.test(navigator.userAgent);
+if (!anaEkrandan() && mobil) $('anaEkran').hidden = false;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurOlayi = e; if (!anaEkrandan()) $('anaEkran').hidden = false; });
+window.addEventListener('appinstalled', () => { $('anaEkran').hidden = true; kurOlayi = null; });
+$('anaEkran').addEventListener('click', async () => {
+  if (kurOlayi){ kurOlayi.prompt(); const c = await kurOlayi.userChoice.catch(() => null); if (c && c.outcome === 'accepted') $('anaEkran').hidden = true; kurOlayi = null; return; }
+  $('aeAdim').innerHTML = iphone
+    ? '<ol><li>Ekranın altındaki <b>Paylaş</b> düğmesine dokunun (kutudan yukarı çıkan ok).</li><li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>\'ye dokunun.</li><li>Sağ üstteki <b>Ekle</b>\'ye dokunun.</li></ol>'
+    : '<ol><li>Tarayıcının sağ üstündeki <b>⋮</b> menüsüne dokunun.</li><li><b>Ana ekrana ekle</b> (ya da <b>Uygulamayı yükle</b>) seçeneğine dokunun.</li><li><b>Ekle</b>\'ye dokunun.</li></ol>';
+  const d = $('anaEkranYol'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+});
+$('aeKapat').addEventListener('click', () => { const d = $('anaEkranYol'); if (d.close) d.close(); else d.removeAttribute('open'); });
+
 function tesekkur(){
   const t = $('tesekkur'); t.hidden = false; clearTimeout(tesekkur.z);
   tesekkur.z = setTimeout(() => { t.hidden = true; }, 9000);
 }
 $('firma').addEventListener('input', () => { if ($('firma').value.trim()) firmaHata(false); });
-const bugun = () => { const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
-function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[new Date().getDay()] || ''; }
+// Sipariş günü gece 02:00'de değişir: teslim gününün gece 02:00'sine kadar o günün siparişi verilebilir
+// (ör. Çarşamba 01:30'da hâlâ "Çarşamba" bugünü gösterir), 02:00'den sonra sıradaki teslim gününe geçilir.
+const KAPANIS_SAAT = 2;
+const taban = () => new Date(Date.now() - KAPANIS_SAAT * 3600e3);
+const bugun = () => { const d = taban(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[taban().getDay()] || ''; }
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
 // Seçilen günün tarihi: bugünden sonraki ilk o gün (bugün Pazartesi ise gelecek Pazartesi).
-function gunTarihi(g){ const no = {Pazartesi:1,'Çarşamba':3,Cuma:5}[g]; if (no == null) return null; const d = new Date(); d.setHours(12,0,0,0); do d.setDate(d.getDate()+1); while (d.getDay() !== no); return d; }
+function gunTarihi(g){ const no = {Pazartesi:1,'Çarşamba':3,Cuma:5}[g]; if (no == null) return null; const d = taban(); d.setHours(12,0,0,0); do d.setDate(d.getDate()+1); while (d.getDay() !== no); return d; }
 const iki = n => String(n).padStart(2,'0');
 function gunTam(g){ const d = gunTarihi(g); return d ? `${g} ${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}` : ''; }
 function gunEtiket(){

@@ -239,6 +239,22 @@ dialog.bg{width:min(620px,100vw - 16px)}
 .bakiye label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bakiye input{width:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font-size:16px;text-align:right;font-weight:700}
 .bakiye input:focus{border-color:var(--g);outline:none}
+.arsivbant{background:#e8f0fe;color:#123a7a;border:1px solid #b9cdf5;border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:14px}
+.arsivbant[hidden]{display:none}
+.arsivbant b{font-size:15px}
+.ed.kucuk{max-width:520px}
+.ed.kucuk textarea{width:100%;resize:vertical;font:inherit;min-height:90px}
+.listeler{display:grid;gap:10px}
+.lst{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card)}
+.lst .lb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.lst .lb b{font-size:16px}
+.lst .dr{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff0a8;color:#5a4500}
+.lst .dr.ok{background:#cdeccf;color:#14532d}
+.lst .ln{background:#fff4c2;color:#3a2c00;border-radius:8px;padding:6px 8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lst .ld{display:flex;flex-wrap:wrap;gap:6px}
+.lst .ld .btn{min-height:36px;padding:0 12px;font-size:14px}
+.lst .ld .sil.emin{background:#c62828;border-color:#c62828;color:#fff}
+@media (prefers-color-scheme:dark){.arsivbant{background:#1c2a44;color:#cfe0ff;border-color:#33507f}.lst .ln{background:#3a3000;color:#ffe9a8}}
 .bakiye .ekb{display:grid;gap:6px}
 .bakiye .ekr{display:flex;align-items:center;gap:6px}
 .bakiye .ekr input[type=checkbox]{width:20px;height:20px;flex:none}
@@ -278,9 +294,11 @@ dialog.bg{width:min(620px,100vw - 16px)}
       </div>
       <div class="ust">
         <button class="btn" id="excelAc" type="button">📄 Excel oluştur</button>
+        <button class="btn" id="listelerAc" type="button">📁 Kayıtlı listeler <span class="meta" id="listeSay"></span></button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
         <button class="btn" id="topluAc" type="button" aria-pressed="false">🗑 Toplu sil</button>
+        <button class="btn sade" id="sesBtn" type="button" aria-pressed="true" title="Yeni sipariş gelince ses">🔔 Ses açık</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
         <button class="btn sade" id="cikis" type="button">Çıkış</button>
       </div>
@@ -406,7 +424,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
     <div class="eb"><h2 id="xlBaslik">Günlük sipariş Excel'i</h2><button type="button" class="btn sade" id="xlKapat" aria-label="Kapat">✕</button></div>
     <div class="ic iki">
       <section class="kol sol" aria-label="Seçenekler">
-        <div class="kont">
+        <div class="arsivbant" id="xlArsivBant" hidden></div>
+        <div class="kont" id="xlGunKutu">
           <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
         </div>
         <div class="secim" id="xlSecim"></div>
@@ -420,8 +439,23 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <div class="kagit" id="xlKagit"><div class="sayfa" id="xlSayfa"></div></div>
       </section>
     </div>
-    <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
+    <div class="ea"><span class="top2" id="xlBilgi"></span><button type="button" class="btn sade" id="xlYeniden">Yeniden oluştur</button><button type="button" class="btn" id="xlYazdir">🖨 Yazdır</button><button type="submit" class="btn dolu" id="xlIndir">⬇ Excel'i indir</button></div>
   </form>
+</dialog>
+<dialog class="ed kucuk" id="kayitD" aria-labelledby="kayitBaslik">
+  <form id="kayitForm" method="dialog">
+    <div class="eb"><h2 id="kayitBaslik">Liste kaydediliyor</h2></div>
+    <div class="ic">
+      <label class="f" for="kayitNot">Bugün elle değiştirdiğin ya da kağıda eklediğin bir şey var mı?</label>
+      <textarea class="t" id="kayitNot" rows="4" maxlength="1000" placeholder="Örn: Cansu'ya 1 kasa Greyfurt elle eklendi. Yoksa boş bırakın."></textarea>
+      <p class="meta">Liste “📁 Kayıtlı listeler”e kaydedilir; sonra açıp düzenleyebilir, onaylayabilir ya da silebilirsiniz.</p>
+    </div>
+    <div class="ea"><button type="button" class="btn sade" id="kayitVazgec">Vazgeç</button><button type="submit" class="btn dolu" id="kayitTamam">Kaydet ve indir</button></div>
+  </form>
+</dialog>
+<dialog class="ed" id="listelerD" aria-labelledby="listelerBaslik">
+  <div class="eb"><h2 id="listelerBaslik">📁 Kayıtlı Excel listeleri</h2><button type="button" class="btn sade" id="listelerKapat" aria-label="Kapat">✕</button></div>
+  <div class="ic"><div id="listeKutu" class="listeler"></div></div>
 </dialog>
 <div hidden>
 </div>
@@ -467,6 +501,7 @@ async function yukle(sessiz){
     if (Array.isArray(v.gizli)) gizliListe = v.gizli.map(String);
     if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
     if (v.site) siteDurum = v.site;
+    if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); if ($('listelerD').open) listeleriCiz(); }
     ekKatalog(v.ekUrunler);
     if (!wpDonusBakildi) wpDonusIsle();
     if ($('uk').open) siteDurumCiz();
@@ -487,6 +522,7 @@ async function yukle(sessiz){
 
 function bildir(n){
   try { navigator.vibrate?.(200); } catch(e){}
+  zil();
   document.title = '(' + n + ' yeni) Sipariş paneli';
 }
 
@@ -1334,6 +1370,7 @@ function xlModelOku(){
   return { ...m, sol, sag };
 }
 function xlAc(tarih){
+  arsivModu(false);
   const bugun = bugunK(), say = {};
   siparisler.forEach(s => { const t = teslim(s); if (t && t >= bugun) say[t] = (say[t] || 0) + 1; });
   const tarihler = [...new Set(Object.keys(say).concat(siradakiTeslimler(3)))].sort();
@@ -1391,19 +1428,140 @@ $('xlKapat').addEventListener('click', () => $('xl').close());
 $('xlSayfa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 let jszipYuk = null;
 function jszipAl(){ return jszipYuk || (jszipYuk = new Promise((ok, red) => { if (window.JSZip) return ok(window.JSZip); const s = document.createElement('script'); s.src = 'jszip.min.js'; s.onload = () => ok(window.JSZip); s.onerror = red; document.head.appendChild(s); })); }
-$('xlForm').addEventListener('submit', async e => {
+// ---- Excel indirme, yazdırma ve kayıtlı listeler ----
+// İndirilen ya da yazdırılan her liste Google tablosundaki “Excel Listeleri” sayfasına kaydedilir (başka cihazdan da
+// görünür). Aynı oturumda aynı günün listesi tekrar indirilirse aynı kayıt güncellenir.
+let listeler = [];
+const sablonAl = () => fetch('sablon.xlsx?v=1').then(r => { if (!r.ok) throw new Error('sablon'); return r.arrayBuffer(); });
+async function excelIndir(m){
+  const [JSZip, sablon] = await Promise.all([jszipAl(), sablonAl()]);
+  const blob = await ExcelSablon.yaz(m, sablon, JSZip, 'blob');
+  // Bağlantı açık pencerenin içine konur: pencere açıkken sayfanın geri kalanı tıklanamaz olduğundan dosya adı kaybolur.
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = m.baslik.dosya + '.xlsx'; a.hidden = true;
+  (document.querySelector('dialog[open]') || document.body).appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+// Yazdırma: önizleme sayfası ayrı bir çerçevede, A4 yatay, tam siyah-beyaz yazdırılır (renkler yalnızca panelde).
+function yazdir(){
+  const kopya = $('xlSayfa').cloneNode(true);
+  kopya.removeAttribute('id');
+  kopya.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+  kopya.querySelectorAll('[data-durum],[data-not],[title],[data-karar]').forEach(x => { ['data-durum', 'data-not', 'title', 'data-karar'].forEach(a => x.removeAttribute(a)); });
+  const genislik = $('xlSayfa').scrollWidth, yukseklik = $('xlSayfa').scrollHeight;
+  const olcek = Math.min(1, 1060 / genislik, 720 / yukseklik);
+  const css = `@page{size:A4 landscape;margin:8mm}html,body{margin:0;background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sayfa{display:flex;gap:18px;background:#fff;color:#000;padding:0;width:max-content;zoom:${olcek}}
+.sayfa table{border-collapse:collapse;table-layout:fixed;font:9pt Arial,Helvetica,sans-serif}
+.sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre;color:#000}
+.sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px;color:#000;background:#fff}
+.sayfa td.b{font-weight:700}.sayfa .sg td{font-size:10pt}.sayfa .sg td.v{text-align:center;border-left:0}.sayfa .sg td.t{border-left:2px solid #000}.sayfa tr.ilk td{border-top:2px solid #000}`;
+  const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+  document.body.appendChild(f);
+  const d = f.contentDocument; d.open(); d.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(xl.model.baslik.dosya)}</title><style>${css}</style></head><body>${kopya.outerHTML}</body></html>`); d.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } finally { setTimeout(() => f.remove(), 60000); } }, 300);
+}
+// Kaydedilecek sayfa: yalnızca Excel'e yazılan bilgiler (hücreler, başlık, toplam)
+const kayitModeli = m => ({ baslik: m.baslik, sol: m.sol, sag: m.sag, firmaSayisi: m.firmaSayisi || 0, tasan: [] });
+let kayitIslem = null;
+const kayitAnahtar = () => xl.arsiv ? 'arsiv:' + xl.arsiv.no : xl.tarih;
+function kayitAc(islem){
+  kayitIslem = islem;
+  $('kayitTamam').textContent = islem === 'yazdir' ? 'Kaydet ve yazdır' : 'Kaydet ve indir';
+  $('kayitNot').value = (xl.kayitNot || {})[kayitAnahtar()] ?? (xl.arsiv ? xl.arsiv.not : '') ?? '';
+  $('kayitTamam').disabled = false;
+  $('kayitD').showModal(); setTimeout(() => $('kayitNot').focus(), 50);
+}
+$('xlForm').addEventListener('submit', e => { e.preventDefault(); kayitAc('indir'); });
+$('xlYazdir').addEventListener('click', () => kayitAc('yazdir'));
+$('kayitVazgec').addEventListener('click', () => $('kayitD').close());
+$('kayitForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const btn = $('xlIndir'); btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+  const not = $('kayitNot').value.trim(), m = xlModelOku(), islem = kayitIslem, anahtar = kayitAnahtar();
+  // Yazdırma penceresi tarayıcıda yalnızca tıklamanın hemen ardından açılabildiği için önce yazdırılır, sonra kaydedilir.
+  $('kayitD').close();
+  let hata = '';
+  try { if (islem === 'yazdir') yazdir(); else await excelIndir(m); }
+  catch(x){ hata = 'Excel hazırlanamadı: ' + (x && x.message || x); }
+  xl.kayitNo = xl.kayitNo || {}; xl.kayitNot = xl.kayitNot || {};
+  let kaydedildi = false;
   try {
-    const [JSZip, sablon] = await Promise.all([jszipAl(), fetch('sablon.xlsx?v=1').then(r => { if (!r.ok) throw new Error('sablon'); return r.arrayBuffer(); })]);
-    const m = xlModelOku();
-    const blob = await ExcelSablon.yaz(m, sablon, JSZip, 'blob');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = m.baslik.dosya + '.xlsx';
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-  } catch(x){
-    $('xlUyari').hidden = false; $('xlUyari').textContent = 'Excel hazırlanamadı: ' + (x && x.message || x);
-  } finally { btn.disabled = false; btn.textContent = "⬇ Excel'i indir"; }
+    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'listeKaydet', sifre, no: xl.arsiv ? xl.arsiv.no : xl.kayitNo[xl.tarih], tarih: xl.tarih, firmaSayisi: m.firmaSayisi || 0, not, veri: kayitModeli(m) }) })).json();
+    if (v && v.ok){ kaydedildi = true; if (xl.arsiv) xl.arsiv.not = not; else xl.kayitNo[xl.tarih] = v.no; xl.kayitNot[anahtar] = not; if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); } }
+    else if (v && v.hata === 'sifre'){ cikis(true); return; }
+  } catch(x){}
+  if (!kaydedildi) hata = (hata ? hata + ' ' : '') + 'Liste “Kayıtlı listeler”e kaydedilemedi; internet bağlantısını kontrol edip tekrar deneyin.';
+  $('xlUyari').hidden = !hata; $('xlUyari').textContent = hata;
+  if (kaydedildi) { $('xlBilgi').textContent = '✓ Kayıtlı listelere kaydedildi'; setTimeout(() => { if ($('xlBilgi').textContent.startsWith('✓')) $('xlBilgi').textContent = ''; }, 6000); }
 });
+
+// Kayıtlı listeler penceresi
+function listeSayCiz(){ const b = listeler.filter(l => l.durum !== 'Onaylandı').length; $('listeSay').textContent = listeler.length ? `(${listeler.length}${b ? `, ${b} bekliyor` : ''})` : ''; }
+const saatYaz = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); };
+let silOnayNo = null, listeHata = '';
+function listeleriCiz(){
+  $('listeKutu').innerHTML = (listeHata ? `<p class="uyari">${esc(listeHata)}</p>` : '') + (listeler.length ? listeler.map(l => {
+    const ok = l.durum === 'Onaylandı', gun = /^\d{4}-\d{2}-\d{2}$/.test(l.tarih) ? tarihUzun(l.tarih) : l.tarih;
+    return `<div class="lst" data-lno="${esc(l.no)}"><div class="lb"><b>${esc(gun)}</b><span class="dr${ok ? ' ok' : ''}">${ok ? '✓ Onaylandı' : 'Bekliyor'}</span><span class="meta">${l.firmaSayisi} firma · kaydedildi ${esc(saatYaz(l.kaydedilme))}${l.guncellenme && l.guncellenme !== l.kaydedilme ? ' · güncellendi ' + esc(saatYaz(l.guncellenme)) : ''}</span></div>`
+      + (l.not ? `<div class="ln">📝 ${esc(l.not)}</div>` : '')
+      + `<div class="ld"><button type="button" class="btn dolu" data-lac>Aç / Düzenle</button><button type="button" class="btn" data-lindir>⬇ İndir</button><button type="button" class="btn" data-lonay>${ok ? 'Onayı kaldır' : '✓ Onayla'}</button><button type="button" class="btn sade sil${silOnayNo === l.no ? ' emin' : ''}" data-lsil>${silOnayNo === l.no ? 'Emin misiniz? Sil' : 'Sil'}</button></div></div>`;
+  }).join('') : '<p class="meta">Henüz kayıtlı liste yok. Excel ekranında “İndir” ya da “Yazdır”a bastığınızda liste buraya kaydedilir.</p>');
+}
+$('listelerAc').addEventListener('click', () => { silOnayNo = null; listeHata = ''; listeleriCiz(); $('listelerD').showModal(); });
+$('listelerKapat').addEventListener('click', () => $('listelerD').close());
+const listePost = async g => (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ sifre, ...g }) })).json();
+async function listeGetir(no){ const v = await listePost({ islem: 'listeAl', no }); if (!v || !v.ok) throw new Error(v && v.hata === 'bulunamadi' ? 'liste bulunamadı (silinmiş olabilir)' : 'bağlantı'); return v.liste; }
+$('listeKutu').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const no = b.closest('.lst').dataset.lno;
+  if (!b.hasAttribute('data-lsil')) silOnayNo = null;
+  listeHata = ''; b.disabled = true;
+  try {
+    if (b.hasAttribute('data-lac')){ b.textContent = 'Açılıyor…'; const l = await listeGetir(no); $('listelerD').close(); arsivAc(l); return; }
+    if (b.hasAttribute('data-lindir')){ b.textContent = 'Hazırlanıyor…'; const l = await listeGetir(no); await excelIndir(l.veri); }
+    if (b.hasAttribute('data-lonay')){ const l = listeler.find(x => x.no === no); const v = await listePost({ islem: 'listeDurum', no, durum: l && l.durum === 'Onaylandı' ? 'Bekliyor' : 'Onaylandı' }); if (!v || !v.ok) throw new Error('bağlantı'); listeler = v.listeler; }
+    if (b.hasAttribute('data-lsil')){
+      if (silOnayNo !== no) silOnayNo = no; // ilk basış: “Emin misiniz?” sorar
+      else { const v = await listePost({ islem: 'listeSil', no }); if (!v || !v.ok) throw new Error('bağlantı'); listeler = v.listeler; silOnayNo = null; }
+    }
+  } catch(x){ listeHata = 'İşlem yapılamadı: ' + (x && x.message || x); }
+  listeSayCiz(); listeleriCiz();
+});
+// Kayıtlı bir listeyi açma: Excel ekranı o listeyle açılır, hücreler düzenlenip yeniden kaydedilebilir (siparişlerden yeniden
+// oluşturulmaz). “Siparişlerden yeniden oluştur” ile o günün güncel siparişlerine dönülür.
+function arsivAc(l){
+  xl.arsiv = { no: l.no, not: l.not, durum: l.durum }; xl.tarih = l.tarih;
+  xl.model = { tasan: [], firmaSayisi: l.firmaSayisi, ...l.veri, ayarlar: [] };
+  arsivModu(true);
+  $('xlArsivBant').innerHTML = `<b>📁 Kayıtlı liste açık: ${esc(tarihUzun(l.tarih))}</b><span>Hücrelere tıklayıp düzeltin, sonra “İndir” ya da “Yazdır”a basın; değişiklikler bu kayda kaydedilir.${l.durum === 'Onaylandı' ? ' (Bu liste onaylanmıştı.)' : ''}</span><button type="button" class="btn sade" id="arsivCik">Siparişlerden yeniden oluştur</button>`;
+  xlCiz();
+  if (!$('xl').open) $('xl').showModal();
+  requestAnimationFrame(xlSigdir);
+}
+function arsivModu(acik){
+  if (!acik) xl.arsiv = null;
+  $('xlArsivBant').hidden = !acik;
+  ['xlGunKutu', 'xlSecim', 'xlKasa', 'xlEkBakiye', 'xlYeniden'].forEach(id => { const el = $(id); if (el) el.style.display = acik ? 'none' : ''; });
+  if (acik) { $('xlBakiye').hidden = true; $('xlUyari').hidden = true; }
+}
+$('xl').addEventListener('click', e => { if (e.target.closest('#arsivCik')) { const t = xl.tarih; arsivModu(false); xlAc(t); } });
+// Ses: yeni sipariş gelince kısa bir zil (tarayıcılar sesi sayfaya ilk dokunuştan sonra açar)
+const SESKEY = 'csm-panel-ses';
+let sesBaglam = null;
+const sesAcik = () => oku(SESKEY) !== '0';
+function sesDugme(){ $('sesBtn').setAttribute('aria-pressed', String(sesAcik())); $('sesBtn').textContent = sesAcik() ? '🔔 Ses açık' : '🔕 Ses kapalı'; }
+function sesHazirla(){ try { if (!sesBaglam) sesBaglam = new (window.AudioContext || window.webkitAudioContext)(); if (sesBaglam.state === 'suspended') sesBaglam.resume(); } catch(e){} }
+function zil(){
+  if (!sesAcik()) return; sesHazirla(); if (!sesBaglam) return;
+  const t0 = sesBaglam.currentTime;
+  [[880, 0], [1175, 0.18], [1568, 0.36]].forEach(([f, t]) => {
+    const o = sesBaglam.createOscillator(), g = sesBaglam.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + t); g.gain.exponentialRampToValueAtTime(0.35, t0 + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + 0.32);
+    o.connect(g).connect(sesBaglam.destination); o.start(t0 + t); o.stop(t0 + t + 0.35);
+  });
+  window.__zilSayisi = (window.__zilSayisi || 0) + 1;
+}
+$('sesBtn').addEventListener('click', () => { yaz(SESKEY, sesAcik() ? '0' : '1'); sesDugme(); if (sesAcik()) zil(); });
+['pointerdown', 'keydown'].forEach(o => document.addEventListener(o, sesHazirla, { once: true, capture: true }));
+sesDugme();
 
 
 $('yenile').addEventListener('click', () => yukle());
