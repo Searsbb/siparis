@@ -252,7 +252,7 @@ legend{font-weight:700;margin-bottom:6px}
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#0b3d1d;text-decoration:none;font-weight:700;border-radius:12px;min-height:54px;font-size:17px}
 .wa[aria-disabled=true]{opacity:.45;pointer-events:none}
 .clear{border:0;background:transparent;color:var(--mute);min-height:44px}
-.clear.sure{color:var(--r);font-weight:700}
+.topsil{margin-left:auto;margin-right:8px;border:1.5px solid var(--r);background:transparent;color:var(--r);font-weight:700;border-radius:999px;min-height:40px;padding:0 14px;font-size:.95rem}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
 .uyari{margin:0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f12);color:light-dark(#7a4b00,#ffd98a);border:1px solid light-dark(#f0c96a,#6b5420);font-weight:700;font-size:14px;text-align:center}
 </style>
@@ -267,7 +267,7 @@ legend{font-weight:700;margin-bottom:6px}
 <dialog class="ozel onay" id="silOnay" aria-labelledby="silBaslik">
   <div class="onayIc">
     <h2 id="silBaslik">Ürünü silmek istiyor musunuz?</h2>
-    <p class="aciklama"><b id="silAd"></b> sepetinizden silinecek. Silmek istediğinizden emin misiniz?</p>
+    <p class="aciklama" id="silMetin"></p>
     <div class="onayDugme"><button type="button" class="vazgec" id="silVazgec">Vazgeç</button><button type="button" class="evet" id="silEvet">Evet, sil</button></div>
   </div>
 </dialog>
@@ -291,7 +291,7 @@ legend{font-weight:700;margin-bottom:6px}
 </dialog>
 <div class="shade" id="shade" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden>
-  <header><h2 id="st">Sepetiniz</h2><button class="x" id="close" aria-label="Kapat">✕</button></header>
+  <header><h2 id="st">Sepetiniz</h2><button type="button" class="topsil" id="topSil" hidden>🗑 Tümünü sil</button><button class="x" id="close" aria-label="Kapat">✕</button></header>
   <div class="body">
     <div id="items"></div>
     <div class="tot" id="tot"></div>
@@ -304,9 +304,9 @@ legend{font-weight:700;margin-bottom:6px}
       <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü <b class="zorunlu" aria-hidden="true">*</b></span>
         <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
         <p class="firma-hata" id="gunHata" role="alert" hidden>Lütfen teslimat gününü seçiniz.</p>
-        <p class="gunnot">Siparişler teslim gününün gece 02:00'sine kadar alınır.</p>
+        <p class="gunnot">Siparişler teslim tarihinden bir önceki gün saat 21.00'e kadar alınır.</p>
       </div>
-      <label class="f"><span>Sipariş notu <small class="istege">(isteğe bağlı)</small></span><textarea id="not" rows="3" maxlength="500" placeholder="Örnek: Domatesler az olgun olsun, sabah 7'den önce getirmeyin."></textarea></label>
+      <label class="f"><span>Sipariş notu <small class="istege">(isteğe bağlı)</small></span><textarea id="not" rows="3" maxlength="500" placeholder="Örnek: Domatesler az olgun olsun, muzlar sarı olsun."></textarea></label>
     </fieldset>
   </div>
   <div class="foot">
@@ -441,9 +441,10 @@ function renderCart(){
     <div class="ci" data-id="${x.id}">
       ${p.ozel ? '<span class="th yok" aria-hidden="true">✍️</span>' : p.img ? `<img class="th" src="${p.img}"${p.yedek ? ` data-yedek="${p.yedek}"` : ''} alt="" width="52" height="52">` : `<span class="th yok" aria-hidden="true">${SIMGE[p.c][0]}</span>`}
       <div><div class="name">${esc(p.n)}${p.ozel ? '<span class="etk">kendi yazdığınız</span>' : ''}</div></div>
-      <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${birimi(x)==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${birimi(x)})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${birimi(x)}${kasaNotu(p, birimi(x), x.q)}</span><button type="button" class="rm" data-a="rm">Çıkar</button></div>
+      <div class="sub"><div class="qty"><button type="button" data-a="cdec" aria-label="${esc(p.n)} azalt">−</button><input id="c-${x.id}" inputmode="${birimi(x)==='kg'?'decimal':'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(p.n)} miktarı (${birimi(x)})"><button type="button" data-a="cinc" aria-label="${esc(p.n)} artır">+</button></div><span class="unit">${birimi(x)}${kasaNotu(p, birimi(x), x.q)}</span><button type="button" class="rm" data-a="rm" aria-label="${esc(p.n)} sil">Sil</button></div>
     </div>`; }).join('') : '<p class="empty">Sepetiniz boş. Ürün eklemek için listeden miktar girip "Sepete ekle"ye dokunun.</p>';
   $('tot').innerHTML = '';
+  $('topSil').hidden = !n; $('clear').hidden = !n;
   const wa = $('wa');
   wa.setAttribute('aria-disabled', n ? 'false' : 'true');
   wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
@@ -469,19 +470,29 @@ function setQty(id, q){
   save(); renderList(); renderCart();
 }
 
+// id === '*' → sepetin tamamı (toplu sil). Her iki durumda da iki adımda silinir.
 function silSor(id){
-  const d = $('silOnay'); d.dataset.id = id; $('silAd').textContent = byId[id].n;
+  const d = $('silOnay'), hepsi = id === '*'; d.dataset.id = id;
+  $('silBaslik').textContent = hepsi ? 'Sepeti temizlemek istiyor musunuz?' : 'Ürünü silmek istiyor musunuz?';
+  $('silMetin').innerHTML = hepsi ? `Sepetinizdeki <b>${state.cart.length} ürünün hepsi</b> silinecek. Emin misiniz?` : `<b>${esc(byId[id].n)}</b> sepetinizden silinecek. Silmek istediğinizden emin misiniz?`;
+  $('silEvet').textContent = hepsi ? 'Evet, hepsini sil' : 'Evet, sil';
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   $('silVazgec').focus();
 }
 function silKapat(){ const d = $('silOnay'); if (d.close) d.close(); else d.removeAttribute('open'); }
 $('silEvet').addEventListener('click', () => {
   const id = $('silOnay').dataset.id, i = state.cart.findIndex(x=>x.id===id);
-  if (i > -1) state.cart.splice(i,1);
-  silKapat(); save(); renderList(); renderCart();
-  const ilk = document.querySelector('#items .ci input') || $('close'); if (ilk && !$('sheet').hidden) ilk.focus();
+  if (id === '*') state.cart = []; else if (i > -1) state.cart.splice(i,1);
+  silKapat(); save(); renderList(); renderCart(); odakKlavyesiz();
 });
-$('silVazgec').addEventListener('click', () => { silKapat(); renderCart(); });
+$('silVazgec').addEventListener('click', () => { silKapat(); renderCart(); odakKlavyesiz(); });
+// Silmeden sonra odak bir düğmeye gider; miktar kutusuna gitmez ki telefonda klavye açılmasın.
+function odakKlavyesiz(){
+  if ($('sheet').hidden) return;
+  const h = document.querySelector('#items .rm') || $('close');
+  try { h.focus({preventScroll:true}); } catch(e){ h.focus(); }
+}
+$('topSil').addEventListener('click', () => { if (state.cart.length) silSor('*'); });
 
 const step = (v, d) => Math.max(0, Math.round((toNum(v) + d)*100)/100);
 
@@ -654,20 +665,14 @@ $('ozelForm').addEventListener('submit', e => {
 
 let last = null;
 function openCart(){ last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
-function closeCart(){ $('shade').hidden = true; $('sheet').hidden = true; resetClear(); if (last) last.focus(); }
+function closeCart(){ $('shade').hidden = true; $('sheet').hidden = true; if (last) last.focus(); }
 $('open').addEventListener('click', openCart);
 $('stack').addEventListener('click', e => { if (e.target.closest('[data-open]')) openCart(); });
 $('close').addEventListener('click', closeCart);
 $('shade').addEventListener('click', closeCart);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeCart(); });
 
-let sure = false;
-function resetClear(){ sure = false; $('clear').textContent = 'Sepeti temizle'; $('clear').classList.remove('sure'); }
-$('clear').addEventListener('click', () => {
-  if (!state.cart.length) return;
-  if (!sure){ sure = true; $('clear').textContent = 'Emin misiniz? Tekrar dokunun'; $('clear').classList.add('sure'); setTimeout(resetClear, 4000); return; }
-  state.cart = []; save(); resetClear(); renderList(); renderCart();
-});
+$('clear').addEventListener('click', () => { if (state.cart.length) silSor('*'); });
 
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
   state.cat = c.dataset.c;
