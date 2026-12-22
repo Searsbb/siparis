@@ -239,6 +239,11 @@ dialog.bg{width:min(620px,100vw - 16px)}
 .bakiye label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bakiye input{width:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font-size:16px;text-align:right;font-weight:700}
 .bakiye input:focus{border-color:var(--g);outline:none}
+.bakiye .ekb{display:grid;gap:6px}
+.bakiye .ekr{display:flex;align-items:center;gap:6px}
+.bakiye .ekr input[type=checkbox]{width:20px;height:20px;flex:none}
+.bakiye .ekr .ad{flex:1;min-width:0;text-align:left;width:auto;font-weight:700}
+.bakiye .ekr .eksil{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;width:34px;height:36px;flex:none}
 .kasanot{font-size:12px;color:var(--mute);margin:0}
 #xlKasa .kg{min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 #xlKasa .kf{font-weight:700;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
@@ -408,6 +413,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <p class="uyari" id="xlUyari" hidden></p>
         <div class="secim" id="xlKasa" hidden></div>
         <div class="bakiye" id="xlBakiye" hidden></div>
+        <div class="bakiye" id="xlEkBakiye"></div>
         <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Kilo siparişleri kendiliğinden kasaya çevrilmez; 7 kg'ı geçenler sarı gösterilir. Kasaya ya da çuvala çevirmek isterseniz soldaki “Kilo / kasa” listesinden değiştirin. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
       </section>
       <section class="kol sag" aria-label="Excel önizlemesi">
@@ -420,8 +426,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=13"></script>
-<script src="excel.js?v=17"></script>
+<script src="../urunler.js?v=14"></script>
+<script src="excel.js?v=18"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -1176,6 +1182,7 @@ function xlOlustur(){
   const l = xlSirali().filter(s => !(xl.cikar && xl.cikar.has(s.no)));
   const t = tarihD(xl.tarih);
   xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {}, kasaAyar(), true);
+  ExcelSablon.ekBakiye(xl.model, ekBakiyeler().filter(x => x.acik !== false));
   xlCiz();
 }
 function xlCiz(){
@@ -1286,6 +1293,31 @@ function bakiyeYaz(f, d){
   Object.keys(b).forEach(x => { if (x.slice(0, 10) < sinir) delete b[x]; });
   yaz(BKEY, JSON.stringify(b));
 }
+// Sipariş vermeyen müşterilerin bakiyeleri: kısa ad + bakiye ("ASP 5.125,02"). Liste bu tarayıcıda saklanır ve her gün
+// aynen gelir; o gün listeye yazılmasını istemediğiniz müşterinin işaretini kaldırın. Excel'de E sütununun en altına yazılır.
+const EBKEY = 'csm-ek-bakiye-v1';
+const ekBakiyeler = () => { try { const l = JSON.parse(oku(EBKEY) || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } };
+const ekBakiyeKaydet = l => yaz(EBKEY, JSON.stringify(l.slice(0, 40)));
+function ekBakiyeCiz(){
+  const l = ekBakiyeler();
+  $('xlEkBakiye').innerHTML = `<div class="bb"><b>Sipariş vermeyen müşterilerin bakiyeleri</b><span class="meta">Kısa adı ve bakiyesiyle E sütununun en altına yazılır (ör. “ASP 5.125,02”). İşareti kaldırılan o gün yazılmaz.</span></div>`
+    + `<div class="ekb">` + l.map((x, i) => `<div class="ekr" data-ei="${i}"><input type="checkbox" data-ek="acik"${x.acik !== false ? ' checked' : ''} aria-label="${esc(x.ad || 'Müşteri')} listeye yazılsın"><input class="ad" data-ek="ad" value="${esc(x.ad || '')}" placeholder="Kısa ad (ör. ASP)" maxlength="16" aria-label="Müşterinin kısa adı" autocomplete="off"><input data-ek="bakiye" inputmode="decimal" value="${esc(x.bakiye || '')}" placeholder="₺" aria-label="${esc(x.ad || 'Müşteri')} bakiyesi" autocomplete="off"><button type="button" class="eksil" data-eksil aria-label="${esc(x.ad || 'Müşteri')} sil">✕</button></div>`).join('')
+    + `</div><button type="button" class="btn sade" id="ekBakiyeEkle">+ Müşteri ekle</button>`;
+}
+$('xlEkBakiye').addEventListener('change', e => {
+  const satir = e.target.closest('.ekr'); if (!satir) return;
+  const l = ekBakiyeler(), i = Number(satir.dataset.ei), k = e.target.dataset.ek; if (!l[i] || !k) return;
+  l[i][k] = k === 'acik' ? e.target.checked : e.target.value.trim(); ekBakiyeKaydet(l); xlOlustur();
+});
+$('xlEkBakiye').addEventListener('click', e => {
+  if (e.target.closest('#ekBakiyeEkle')){
+    const l = ekBakiyeler(); l.push({ ad: '', bakiye: '', acik: true }); ekBakiyeKaydet(l); ekBakiyeCiz();
+    const s = $('xlEkBakiye').querySelectorAll('.ekr .ad'); if (s.length) s[s.length - 1].focus(); return;
+  }
+  const sil = e.target.closest('[data-eksil]'); if (!sil) return;
+  const l = ekBakiyeler(); l.splice(Number(sil.closest('.ekr').dataset.ei), 1); ekBakiyeKaydet(l); ekBakiyeCiz(); xlOlustur();
+});
+$('xlEkBakiye').addEventListener('focusin', e => { if (e.target.matches('input[data-ek="bakiye"]')) setTimeout(() => e.target.select(), 0); });
 const xlHucre = ref => $('xlSayfa').querySelector(`td[data-ref="${ref}"]`);
 $('xlBakiye').addEventListener('input', e => { const i = e.target.closest('[data-bref]'); if (!i) return; const d = i.value.trim(); xlHucre(i.dataset.bref).textContent = d; bakiyeYaz(i.dataset.bfirma, d); });
 $('xlBakiye').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
@@ -1308,7 +1340,7 @@ function xlAc(tarih){
   xl.tarih = tarih || (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : (tarihler.find(t => say[t]) || tarihler[0]));
   if (!tarihler.includes(xl.tarih)) tarihler.push(xl.tarih);
   $('xlGun').innerHTML = tarihler.sort().map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === xl.tarih}">${esc(tarihUzun(t))} <small>(${say[t] || 0})</small></button>`).join('');
-  xlSecimCiz(); xlOlustur();
+  xlSecimCiz(); ekBakiyeCiz(); xlOlustur();
   if (!$('xl').open) $('xl').showModal();
   requestAnimationFrame(xlSigdir);
 }

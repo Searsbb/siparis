@@ -6,12 +6,14 @@
   const OT_SIRA = ['Re', 'F', 'S', 'N', 'Ku', 'T', 'D', 'R', 'M'];
   // Sağ sayfadaki toplam listesinin sırası (dükkânın son bir aylık dosyalarından çıkarıldı).
   const SIRA = ['Domates', 'Pembe Domates', 'Salkım Domates', 'Domates II', 'Kokteyl', 'Aysberk', 'Kıvırcık', 'Kır Kıvırcık', 'Radika',
-    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kırık Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'K.Bahar', 'Brokoli', 'Kişniş',
-    'Enginar', 'T.Soğan', 'Roka#kasa', 'Maydanoz#kasa', 'Dereotu#kasa', 'Nane#kasa', 'Tere#kasa', 'Kuzu Kulak#kasa', 'Reyhan#kasa', 'Semizotu#kasa', 'Fesleğen#kasa', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Kır Havuç', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon File',
+    'Karpuz Turp', 'Biberiye', 'Kır Soğan', 'Havuç', 'Kır Havuç', 'Pırasa', 'Ispanak', 'Kereviz', 'K.Lahana', 'Pancar', 'K.Bahar', 'Brokoli', 'Kişniş',
+    'Enginar', 'T.Soğan', 'Roka#kasa', 'Maydanoz#kasa', 'Dereotu#kasa', 'Nane#kasa', 'Tere#kasa', 'Kuzu Kulak#kasa', 'Reyhan#kasa', 'Semizotu#kasa', 'Fesleğen#kasa', 'Bal Kabak', 'Kumpir', 'Sarımsak', 'Soğan', 'Soy Sarımsak', 'Patates', 'Muz', 'İthal Muz', 'Kivi', 'Limon',
     'Portakal', 'Portakal II', 'Greyfurt', 'Avakado', 'Nar', 'Mandalina', 'Çilek', 'Karpuz', 'Kavun', 'Ananas', 'Siyah Üzüm', 'Kardinal', 'Kara Dut',
     'Ekşi Elma', 'Elma', 'İstiridye Mantar', 'Mantar', 'Hıyar', 'Fasulye', 'Dolma', 'Kabak', 'Kıl Biber', 'Çarliston', 'Patlıcan', 'Köy', 'Kır Biber'];
   const OT_TOPLAM_SIRA = ['Maydanoz', 'Dereotu', 'Nane', 'Roka', 'Reyhan', 'Tere', 'Kuzu Kulak', 'Semizotu', 'Fesleğen'];
-  const OZET_AD = { 'Limon': 'Limon File' };
+  // Sağ sayfada ürün adı: Limon ile Limon File aynı satırda "Limon" olarak toplanır (dükkânın yazımı).
+  const OZET_AD = { 'Limon File': 'Limon', 'Kırık Havuç': 'Kır Havuç' };
+  const SAG_MAX = 32; // sağ sayfadaki toplam hücresine sığan yazı uzunluğu (karakter)
   const GUN_AD = { 'Pazartesi': 'PAZARTESİ', 'Çarşamba': 'ÇARŞAMBA', 'Cuma': 'CUMA' };
   const GUN_NO = { 'Pazartesi': 1, 'Çarşamba': 3, 'Cuma': 5 };
   const SUTUN = ['A', 'B', 'C', 'D', 'E'];
@@ -122,11 +124,18 @@
   function otKodu(otlar) {
     const k = Object.entries(otlar).filter(([, q]) => q > 0)
       .sort((a, b) => a[1] - b[1] || OT_SIRA.indexOf(a[0]) - OT_SIRA.indexOf(b[0]));
-    if (!k.length) return '';
+    if (!k.length) return [];
     // Sayı ile otun kısaltması bitişik yazılır, otlar arasına "/" konur: 20N/5M/7D
     // Kuzu Kulağı "Ku" yazılır; satır hücreye sığmayacak kadar uzunsa "K" yazılır (3K/3T/3D/3R/3M).
-    const yazi = k.map(([kod, q]) => yaziSayi(q) + kod).join('/');
-    return yazi.length > OT_SATIR_MAX ? k.map(([kod, q]) => yaziSayi(q) + (kod === 'Ku' ? 'K' : kod)).join('/') : yazi;
+    // İkisi de sığmazsa satır ikiye (gerekirse daha fazlasına) bölünür: "1N/3Ku/3D" + "3R/3M" (dükkânın yazımı).
+    const parca = k.map(([kod, q]) => yaziSayi(q) + kod), yazi = parca.join('/');
+    if (yazi.length <= OT_SATIR_MAX) return [yazi];
+    const kisa = k.map(([kod, q]) => yaziSayi(q) + (kod === 'Ku' ? 'K' : kod)).join('/');
+    if (kisa.length <= OT_SATIR_MAX) return [kisa];
+    const satirlar = [];
+    parca.forEach(p => { const son = satirlar[satirlar.length - 1];
+      if (son !== undefined && (son + '/' + p).length <= OT_SATIR_MAX) satirlar[satirlar.length - 1] = son + '/' + p; else satirlar.push(p); });
+    return satirlar;
   }
 
   // Siparişleri firmaya göre birleştirir (aynı gün aynı firmadan gelen siparişler tek blok olur).
@@ -193,10 +202,10 @@
       f.satirlar = birimsiz.concat(digeri).map(k => ({ yazi: satirYazi(k),
         not: k.anormal ? `kontrol edin: ${k.anormal}` : k.musteriYazi ? `müşteri ${k.musteriYazi} yazdı` : k.karar ? 'kasaya çevirmek isterseniz panelden çevirin' : '',
         karar: !!k.karar, durum: k.durum || '' }));
-      const kod = otKodu(f.otlar);
+      const kodlar = otKodu(f.otlar);
       // Ot satırı: içindeki otlardan biri anormalse kırmızı, elle değiştirildiyse yeşil
       const od = Object.values(f.otDurum || {});
-      if (kod) f.satirlar.push({ yazi: kod, not: '', durum: od.includes('anormal') ? 'anormal' : od.includes('elle') ? 'elle' : '' });
+      kodlar.forEach(kod => f.satirlar.push({ yazi: kod, not: '', durum: od.includes('anormal') ? 'anormal' : od.includes('elle') ? 'elle' : '' }));
     });
     return liste;
   }
@@ -217,11 +226,18 @@
       if (g.O.length) deger = g.O.length === 1 ? g.O[0] : art(g.O).map(yaziSayi).join('+');
       else {
         const U = g.U.reduce((a, b) => a + b, 0);
-        const ic = [];
-        if (g.K.length) ic.push(...art(g.K).map(yaziSayi));
-        if (g.A.length) ic.push(...art(g.A).map(q => yaziSayi(q) + ' Adt'));
-        if (g.B.length) ic.push(...art(g.B).map(q => yaziSayi(q) + ' Bğ'));
-        const pk = art(g.P).map(q => yaziSayi(q) + 'Pk');
+        // Aynı üründe kilo ile adet/demet karışıksa birimler açık yazılır: "1 + ( 2 kg+10 Adet )"; sığmazsa Adet → Adt.
+        const karisik = g.K.length && (g.A.length || g.B.length);
+        const icYap = adetAd => {
+          const ic = [];
+          if (g.K.length) ic.push(...art(g.K).map(q => yaziSayi(q) + (karisik ? ' kg' : '')));
+          if (g.A.length) ic.push(...art(g.A).map(q => yaziSayi(q) + ' ' + adetAd));
+          if (g.B.length) ic.push(...art(g.B).map(q => yaziSayi(q) + ' Bğ'));
+          return ic;
+        };
+        let ic = icYap(karisik ? 'Adet' : 'Adt');
+        if (karisik && `${U ? yaziSayi(U) + ' + ' : ''}( ${ic.join('+')} )`.length > SAG_MAX) ic = icYap('Adt');
+        const pk = art(g.P).map(q => yaziSayi(q) + ' Pk');
         if (pk.length && !U && !ic.length) deger = pk.length === 1 ? yaziSayi(g.P[0]) + ' Pk' : pk.join('+');
         else if (U && !ic.length && !pk.length) deger = U;
         else if (!U && !pk.length && g.B.length && !g.K.length && !g.A.length) deger = art(g.B).map(q => yaziSayi(q) + ' Bğ').join('+');
@@ -253,24 +269,32 @@
   // Sayfa modeli: sol sayfa hücreleri ve sağ sayfa satırları. Önizleme bu modeli gösterir ve düzenler.
   function model(siparisler, gun, tarih, adlar, ayar, siraKoru) {
     const fl = firmalar(siparisler, adlar, ayar, siraKoru);
-    const sol = {}; // "A5" -> {yazi, kalin}
-    let s = 0, r = ILK, tasan = [];
-    // bakiyeSatiri: firmanın bakiye satırı, sütunun en altındaki 45. satıra da yazılabilir (dükkânın listesindeki gibi);
-    // böylece yeni sütun boş bir satırla başlamaz.
-    const koy = (yazi, kalin, not, karar, durum, bakiyeSatiri) => {
-      if (r > SON + (bakiyeSatiri ? 1 : 0)) { s++; r = ILK; }
-      if (s >= SUTUN.length) { tasan.push(yazi); return; }
-      const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true; if (durum) h.durum = durum;
-      sol[SUTUN[s] + r] = h; r++;
+    // tasima: sütunun sonuna sığmayan firma bölünmeden bir sonraki sütunun başına alınır (dükkânın düzeni).
+    // Bu yüzden sayfa yetmezse (firma taşarsa) firmalar eskisi gibi sütundan sütuna bölünerek yerleştirilir.
+    const yerlestir = tasima => {
+      const sol = {}; // "A5" -> {yazi, kalin}
+      let s = 0, r = ILK; const tasan = [];
+      const koy = (yazi, kalin, not, karar, durum, bakiyeSatiri) => {
+        if (r > SON + (bakiyeSatiri ? 1 : 0)) { s++; r = ILK; }
+        if (s >= SUTUN.length) { tasan.push(yazi); return; }
+        const h = { yazi, kalin }; if (not) h.not = not; if (karar) h.karar = true; if (durum) h.durum = durum;
+        sol[SUTUN[s] + r] = h; r++;
+      };
+      fl.forEach((f, i) => {
+        if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
+        if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
+        const boy = f.satirlar.length + 2; // firma adı + satırlar + bakiye satırı
+        if (tasima && r !== ILK && boy > SON + 2 - r && boy <= SON + 2 - ILK) { s++; r = ILK; }
+        koy(f.ad, true);
+        f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar, y.durum));
+        koy('', true, '', false, '', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
+        if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
+      });
+      return { sol, tasan };
     };
-    fl.forEach((f, i) => {
-      if (i > 0 && r !== ILK) { r++; if (r > SON) { s++; r = ILK; } }
-      if (r > SON - 1) { s++; r = ILK; } // firma adı sütunun en altında tek başına kalmasın
-      koy(f.ad, true);
-      f.satirlar.forEach(y => koy(y.yazi, false, y.not, y.karar, y.durum));
-      koy('', true, '', false, '', true); // bakiye satırı: dükkânın düzeninde firmanın altına kalın yazılan tutar için boş bırakılır
-      if (r > ILK && s < SUTUN.length) sol[SUTUN[s] + (r - 1)].bakiye = f.ad; // panel bakiye kutusunu bu hücreye bağlar
-    });
+    let yer = yerlestir(true);
+    if (yer.tasan.length) yer = yerlestir(false);
+    const { sol, tasan } = yer;
     const sag = toplamlar(siparisler, adlar, ayar, siraKoru).slice(0, SON - ILK + 1);
     // Toplam parça: her kasa/çuval kendi sayısı kadar, kilo/adet/paket/demet ile istenen her satır 1, ot satırındaki her ot 1.
     const parca = fl.reduce((t, f) => t + f.kalemler.reduce((a, k) => a + (k.tur === 'adet' ? k.q : 1), 0)
@@ -281,6 +305,25 @@
       sag.push({ ad: '', deger: Math.round(parca * 100) / 100, toplam: true });
     }
     return { baslik: tarihBaslik(tarih, gun), sol, sag, parca, firmaSayisi: fl.length, tasan, ayarlar: fl.map(f => ({ firma: f.ad, liste: f.ayarlar })) };
+  }
+
+  // O gün sipariş vermeyen müşterilerin bakiyeleri ("ASP 5.125,02"): dükkânın düzenindeki gibi E sütununun en altına,
+  // alt alta yazılır. E'nin altı doluysa altı boş olan başka bir sütun (sağdan sola) kullanılır; yer yoksa taşanlara eklenir.
+  function ekBakiye(m, liste) {
+    const l = (liste || []).map(x => ({ ad: String(x.ad || '').trim(), bakiye: String(x.bakiye || '').trim() })).filter(x => x.ad && x.bakiye);
+    if (!l.length) return m;
+    const n = l.length;
+    for (let si = SUTUN.length - 1; si >= 0; si--) {
+      const c = SUTUN[si];
+      let enAlt = 0; for (let r = ILK; r <= SON + 1; r++) if (m.sol[c + r]) enAlt = r;
+      const ilkBos = enAlt ? enAlt + 2 : ILK; // dolu sütunda araya bir boş satır
+      if (SON - ilkBos + 1 >= n) {
+        l.forEach((x, i) => { m.sol[c + (SON - n + 1 + i)] = { yazi: `${x.ad} ${x.bakiye}`, kalin: false, ekBakiye: true }; });
+        return m;
+      }
+    }
+    l.forEach(x => m.tasan.push(`${x.ad} ${x.bakiye}`));
+    return m;
   }
 
   const xmlKac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -317,6 +360,6 @@
     return zip.generateAsync({ type: cikti || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   }
 
-  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ILK, SON, SUTUN };
+  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ekBakiye, ILK, SON, SUTUN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.ExcelSablon = api;
 })(typeof window !== 'undefined' ? window : globalThis);
