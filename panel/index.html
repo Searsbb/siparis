@@ -73,6 +73,7 @@ dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
 .fark .ek{color:#2e9e4f;font-weight:600}.fark .cik{color:#d93025;font-weight:600}.fark .deg{color:#c77700;font-weight:600}
 .ayniuyari{font-weight:700;color:#c77700}
 .ekuyari{font-weight:700;color:#2e7dd1}
+.rozet.gec{background:color-mix(in srgb,#8a5cf5 20%,transparent);color:#6a3fd1}
 .rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:#b35c00}
 .denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
 .deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
@@ -494,8 +495,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <div hidden>
 </div>
 
-<script src="../urunler.js?v=14"></script>
-<script src="excel.js?v=19"></script>
+<script src="../urunler.js?v=15"></script>
+<script src="excel.js?v=20"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -698,7 +699,7 @@ function ciz(){
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
       </div>
-      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${s.tekrar > 0 ? ` <span class="rozet cift">⚠️ ${s.tekrar + 1} kez gönderildi (tek sayıldı)</span>` : ''}${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
+      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${gecSiparis(s) ? ` <span class="rozet gec">⏰ geç sipariş (${esc(zaman(s.tarih))})</span>` : ''}${s.tekrar > 0 ? ` <span class="rozet cift">⚠️ ${s.tekrar + 1} kez gönderildi (tek sayıldı)</span>` : ''}${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
       <div class="bilgi">
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
@@ -740,6 +741,8 @@ function siparisFarki(a, b){
   A.forEach((q, k) => { if (!B.has(k)) f.push({ t: 'cik', y: `Çıkarıldı: ${ad(a, k)} ${q}` }); });
   return f;
 }
+// Teslimattan önceki gün 21.00'den sonra gelen sipariş
+function gecSiparis(s){ const t = teslim(s); if (!t) return false; const son = new Date(t + 'T21:00:00'); son.setDate(son.getDate() - 1); const g = new Date(s.tarih); return !isNaN(g) && g >= son; }
 let cifteSiparisNo = new Set(), ekSiparisTur = new Map();
 // Grup türü: 'ayni' (aynı sipariş tekrar geldi), 'ek' (sonraki siparişlerde öncekilerde olmayan ürünler var: unutulan ürün), 'degisik'
 function grupTuru(l){

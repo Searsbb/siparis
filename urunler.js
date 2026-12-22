@@ -148,6 +148,9 @@ window.URUN_BIRIMLER = (function () {
   const b = {};
   const ozel = {
     "22": ["kasa", "adet"], "23": ["kasa", "adet"], "24": ["kasa", "adet"],
+    // Domatesler kasayla da alınır
+    "00": ["kg", "adet", "kasa"], "y-domates-pembe": ["kg", "adet", "kasa"],   // Domates (Lüx), Domates (Pembe)
+    "01": ["kg", "kasa"], "02": ["kg", "kasa"], "03": ["kg", "kasa"],          // Domates (Kokteyl), (Salkım), (II)
     "19": ["paket", "kg"],
     "y-biberiye": ["paket", "demet"],
     "14": ["kg", "adet"],   // Taze Soğan

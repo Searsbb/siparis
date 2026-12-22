@@ -95,6 +95,8 @@
       const [kisa, tur] = harita;
       if (tur === 'ot') return /^(kasa|sandık|sandik)/.test(birim) ? { tur: 'adet', ad: OTLAR[kisa] || kisa, q, ot: true } : { tur: 'ot', kod: kisa, q };
       // Miktarda başka bir birim açıkça yazılmışsa (elle eklenen siparişlerde olabilir) onu kullan.
+      // Limon (File): 1 file = 1 kg, Excel'de kilo yazılır ("2 kg Limon")
+      if (/^limon\s*\(file\)$/i.test(String(u.ad).trim()) && /^(adt|adet|tane|file)/.test(birim)) return { tur: 'kg', ad: kisa, q };
       if (/^(bğ|bag|bağ|demet)/.test(birim) && tur !== 'adet') return { tur: 'bag', ad: kisa, q };
       if (/^(pk|paket)/.test(birim)) return { tur: 'pk', ad: kisa, q };
       if (/^(kasa|sandık|sandik)/.test(birim)) return { tur: 'adet', ad: kisa, q };
