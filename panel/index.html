@@ -106,6 +106,8 @@ ul.urun li span:last-child{font-weight:700;white-space:nowrap}
 select.durum{border:2px solid var(--g);background:var(--card);border-radius:10px;min-height:40px;padding:0 10px;font-weight:700;color:var(--g)}
 .sil{border:0;background:transparent;color:var(--r);font-weight:700;font-size:14px;min-height:40px;padding:0 6px}
 .sil.emin{background:var(--r);color:#fff;border-radius:10px;padding:0 12px}
+.silsecim{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.silsecim .btn{min-height:40px;font-size:14px}
 .mv{display:grid;grid-template-columns:1fr 84px 92px auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
 .mv input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px;text-align:center;font-size:16px;width:100%}
 .mv .bi{color:var(--mute);font-size:13px}
@@ -321,8 +323,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button class="btn" id="listelerAc" type="button">📁 Kayıtlı listeler <span class="meta" id="listeSay"></span></button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
-        <button class="btn" id="topluAc" type="button" aria-pressed="false">🗑 Toplu sil</button>
-        <button class="btn" id="silAc" type="button">↩ Silinenler <span class="meta" id="silSay"></span></button>
+        <button class="btn" id="topluAc" type="button" aria-pressed="false">☑️ Toplu sil</button>
+        <button class="btn" id="silAc" type="button">🗑 Çöp kutusu <span class="meta" id="silSay"></span></button>
         <button class="btn" id="yuAc" type="button">🆕 Yeni ürün istekleri <span class="rsay" id="yuSay" hidden></span></button>
         <button class="btn sade" id="sesBtn" type="button" aria-pressed="true" title="Yeni sipariş gelince ses">🔔 Ses açık</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
@@ -347,7 +349,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button type="button" class="btn" data-ts="3">Son 3 saatte gelenler</button>
         <button type="button" class="btn sade" data-ts="temizle">Seçimi temizle</button>
         <span style="flex:1"></span>
-        <button type="button" class="btn tehlike" id="topluSilBtn" disabled>Seçilenleri sil</button>
+        <button type="button" class="btn" id="topluSilBtn" disabled>🗑 Çöp kutusuna taşı</button>
+        <button type="button" class="btn tehlike" id="topluKaliciBtn" disabled>Kalıcı sil</button>
         <button type="button" class="btn sade" id="topluKapat">Kapat</button>
       </div>
     </section>
@@ -364,8 +367,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </dialog>
 <dialog class="ed kucuk2" id="silD" aria-labelledby="silDBaslik">
   <form method="dialog" novalidate>
-    <div class="eb"><h2 id="silDBaslik">↩ Silinen siparişler</h2><button type="button" class="btn sade" id="silDKapat" aria-label="Kapat">✕</button></div>
-    <div class="ic"><p class="meta">Silinen siparişler 30 gün burada durur; “Geri al”a basınca sipariş eski yerine döner.</p><p class="uyari" id="silDHata" hidden></p><div id="silListe"></div></div>
+    <div class="eb"><h2 id="silDBaslik">🗑 Çöp kutusu</h2><button type="button" class="btn sade" id="silDKapat" aria-label="Kapat">✕</button></div>
+    <div class="ic"><p class="meta">Çöp kutusuna taşınan siparişler 30 gün burada durur. “Geri al”a basınca sipariş eski yerine döner; “Kalıcı sil” ya da “Çöp kutusunu boşalt” ile tamamen silinir.</p><p class="uyari" id="silDHata" hidden></p><div id="silListe"></div></div>
   </form>
 </dialog>
 <div class="geriBant" id="geriBant" role="status" hidden><span id="geriYazi"></span><button type="button" class="btn dolu" id="geriBtn">↩ Geri al</button><button type="button" class="btn sade" id="geriKapat" aria-label="Kapat">✕</button></div>
@@ -636,7 +639,8 @@ function cizBotUyari(){
 function topluSayiYaz(){
   const n = toplu.secili.size;
   $('topluSayi').textContent = n + ' sipariş seçili';
-  const b = $('topluSilBtn'); b.disabled = !n; b.classList.remove('emin'); b.textContent = n ? `Seçilenleri sil (${n})` : 'Seçilenleri sil';
+  const b = $('topluSilBtn'); b.disabled = !n; b.classList.remove('emin'); b.textContent = n ? `🗑 Çöp kutusuna taşı (${n})` : '🗑 Çöp kutusuna taşı';
+  const k = $('topluKaliciBtn'); k.disabled = !n; k.classList.remove('emin'); k.textContent = n ? `Kalıcı sil (${n})` : 'Kalıcı sil';
 }
 function topluAc(ac){
   toplu.acik = ac; if (!ac) toplu.secili.clear();
@@ -660,18 +664,22 @@ $('liste').addEventListener('change', e => {
   if (e.target.checked) toplu.secili.add(no); else toplu.secili.delete(no);
   kart.classList.toggle('secili', e.target.checked); topluSayiYaz();
 });
-$('topluSilBtn').addEventListener('click', async () => {
-  const b = $('topluSilBtn'), nolar = [...toplu.secili].filter(no => siparisler.some(s => s.no === no));
+// Toplu: "Çöp kutusuna taşı" tek dokunuş (geri alınabilir), "Kalıcı sil" iki dokunuş.
+async function topluSilYap(kalici){
+  const b = kalici ? $('topluKaliciBtn') : $('topluSilBtn'), nolar = [...toplu.secili].filter(no => siparisler.some(s => s.no === no));
   if (!nolar.length) return;
-  if (!b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = `Emin misiniz? ${nolar.length} sipariş silinecek`; setTimeout(() => { if (!b.disabled && b.classList.contains('emin')) topluSayiYaz(); }, 5000); return; }
-  b.disabled = true; b.textContent = 'Siliniyor…';
+  if (kalici && !b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = `Emin misiniz? ${nolar.length} sipariş kalıcı silinecek`; setTimeout(() => { if (!b.disabled && b.classList.contains('emin')) topluSayiYaz(); }, 5000); return; }
+  b.disabled = true; b.textContent = kalici ? 'Siliniyor…' : 'Taşınıyor…';
   try {
-    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar }) })).json();
+    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar, kalici }) })).json();
     if (!v.ok) throw 0;
     toplu.secili.clear(); await yukle(true); topluSayiYaz();
-    $('topluSayi').textContent = `${v.silinen} sipariş silindi.`; geriTeklif(nolar, `${v.silinen} sipariş silindi.`);
+    $('topluSayi').textContent = kalici ? `${v.silinen} sipariş kalıcı olarak silindi.` : `${v.silinen} sipariş çöp kutusuna taşındı.`;
+    if (!kalici) geriTeklif(nolar, `${v.silinen} sipariş çöp kutusuna taşındı.`); else bilgiBant(`✓ ${v.silinen} sipariş kalıcı olarak silindi.`);
   } catch(x){ b.disabled = false; topluSayiYaz(); $('hataKutu').hidden = false; $('hataKutu').textContent = 'Toplu silme yapılamadı, tekrar deneyin.'; }
-});
+}
+$('topluSilBtn').addEventListener('click', () => topluSilYap(false));
+$('topluKaliciBtn').addEventListener('click', () => topluSilYap(true));
 $('botUyari').addEventListener('click', async e => {
   if (e.target.id === 'botTopluAc' && botUyari){
     const bas = new Date(botUyari.ilk).getTime() - 15 * 60000, son = new Date(botUyari.son).getTime() + 60000;
@@ -715,8 +723,9 @@ function ciz(){
       <div class="alt">
         <div class="tutar"><small>${s.urunler.length} ürün</small></div>
         <button type="button" class="duz" data-duzenle>✏️ Düzenle</button>
-        <button type="button" class="sil" data-sil>Sil</button>
+        <button type="button" class="sil" data-sil aria-expanded="${silSecimNo === s.no}">Sil</button>
       </div>
+      ${silSecimNo === s.no ? `<div class="silsecim" role="group" aria-label="Nasıl silinsin?"><button type="button" class="btn" data-cop>🗑 Çöp kutusuna taşı</button><button type="button" class="btn tehlike${kaliciEminNo === s.no ? ' emin' : ''}" data-kalici>${kaliciEminNo === s.no ? 'Emin misiniz? Geri alınamaz' : 'Kalıcı sil'}</button><button type="button" class="btn sade" data-silvazgec>Vazgeç</button></div>` : ''}
     </article>`; }).join('');
 }
 
@@ -770,7 +779,7 @@ function cizAyniFirma(){
   ekSiparisTur = new Map(gr.flatMap(l => { const t = grupTuru(l); return l.slice(1).map(s => [s.no, t]); }));
   $('ayniFirma').hidden = !gr.length && !tk.length;
   const nolar = l => esc(l.map(s => s.no).join(','));
-  $('ayniFirma').innerHTML = gr.length || tk.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length + tk.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “↩ Silinenler”den geri alınabilir.</span></div>`
+  $('ayniFirma').innerHTML = gr.length || tk.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length + tk.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “🗑 Çöp kutusu”ndan geri alınabilir.</span></div>`
     + tk.map(s => `<div class="yu"><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b> <small style="display:inline">· ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'}</small><span class="sp ayniuyari">⚠️ Aynı sipariş ${s.tekrar + 1} kez gönderildi (ilk: ${esc(zaman(s.tarih))}, son: ${esc(zaman(s.tekrarSon))}). Tekrarlar sayılmadı; Excel'de tek sipariş olarak var.</span><span class="sp">${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span></div><button type="button" class="btn sade" data-ayri="${esc('T' + s.no + ':' + s.tekrar)}">Tamam, gördüm</button></div>`).join('')
     + gr.map(l => {
       const farklar = l.slice(1).map((s, i) => siparisFarki(l[i], s)), tur = grupTuru(l), ayni = tur === 'ayni', ek = tur === 'ek';
@@ -804,7 +813,7 @@ async function birlestir(nolar, btn){
     const v = await post({ islem: 'guncelle', no: l[0].no, urunler: birlesikUrunler(l) });
     if (!v.ok) throw 0;
     for (const s of l.slice(1)){ const r = await post({ islem: 'sil', no: s.no }); if (!r.ok && r.hata !== 'bulunamadi') throw 0; }
-    await yukle(true); geriTeklif(l.slice(1).map(s => s.no), 'Birleştirildi; sonraki sipariş silinenlere taşındı.');
+    await yukle(true); geriTeklif(l.slice(1).map(s => s.no), 'Birleştirildi; sonraki sipariş çöp kutusuna taşındı.');
   } catch(x){
     btn.disabled = false; btn.textContent = 'Birleştir';
     $('hataKutu').hidden = false; $('hataKutu').textContent = 'Birleştirilemedi, tekrar deneyin. (İlk sipariş güncellendiyse ikinciyi elle silebilirsiniz.)';
@@ -838,9 +847,9 @@ function silinenleriCiz(){
     ? `<div class="silbar"><label class="silhep"><input type="checkbox" id="silHepsiSec"${n && n === silinenSip.length ? ' checked' : ''}> Tümünü seç</label>`
       + `<button type="button" class="btn" data-sgeri ${n ? '' : 'disabled'}>↩ Seçilenleri geri al${n ? ' (' + n + ')' : ''}</button>`
       + `<button type="button" class="btn tehlike${emin('#secili') ? ' emin' : ''}" data-skalici="#secili" ${n ? '' : 'disabled'}>${emin('#secili') ? `Emin misiniz? ${n} sipariş kalıcı silinecek` : '🗑 Seçilenleri kalıcı sil' + (n ? ' (' + n + ')' : '')}</button>`
-      + `<button type="button" class="btn tehlike${emin('#hepsi') ? ' emin' : ''}" data-skalici="#hepsi">${emin('#hepsi') ? `Emin misiniz? ${silinenSip.length} siparişin hepsi kalıcı silinecek` : '🗑 Hepsini kalıcı sil'}</button></div>`
+      + `<button type="button" class="btn tehlike${emin('#hepsi') ? ' emin' : ''}" data-skalici="#hepsi">${emin('#hepsi') ? `Emin misiniz? Çöp kutusundaki ${silinenSip.length} sipariş kalıcı silinecek` : '🗑 Çöp kutusunu boşalt'}</button></div>`
       + silinenSip.map(s => `<div class="sil1${silSecili.has(s.no) ? ' secili' : ''}"><input type="checkbox" class="silsec" data-ssec="${esc(s.no)}" aria-label="${esc(s.firma || 'Sipariş')} seç"${silSecili.has(s.no) ? ' checked' : ''}><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b><small>Teslimat: ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'} · ${s.urunler.length} ürün · silinme: ${esc(zaman(s.silinme))}</small><small>${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</small></div><button type="button" class="btn dolu" data-gerial="${esc(s.no)}">↩ Geri al</button><button type="button" class="btn sade kalici${emin(s.no) ? ' emin' : ''}" data-skalici="${esc(s.no)}">${emin(s.no) ? 'Emin misiniz? Geri alınamaz' : 'Kalıcı sil'}</button></div>`).join('')
-    : '<p class="meta">Son 30 günde silinen sipariş yok.</p>';
+    : '<p class="meta">Çöp kutusu boş.</p>';
 }
 async function kaliciSil(govde){
   const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'silinenKaliciSil', sifre, ...govde }) })).json();
@@ -855,15 +864,20 @@ async function geriAl(nolar){
   await yukle(true); if ($('silD').open) silinenleriCiz();
   return v;
 }
+// Geri alınamayan işlemler için: aynı bant, "Geri al" düğmesi olmadan
+function bilgiBant(yazi){
+  geriNolar = []; $('geriYazi').textContent = yazi; $('geriBtn').hidden = true; $('geriBant').hidden = false;
+  clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; $('geriBtn').hidden = false; }, 6000);
+}
 function geriTeklif(nolar, yazi){
-  geriNolar = nolar.slice(); $('geriYazi').textContent = yazi; $('geriBant').hidden = false;
+  geriNolar = nolar.slice(); $('geriYazi').textContent = yazi; $('geriBant').hidden = false; $('geriBtn').hidden = false;
   $('geriBtn').disabled = false; $('geriBtn').textContent = '↩ Geri al';
   clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; }, 20000);
 }
 $('geriBtn').addEventListener('click', async () => {
   const b = $('geriBtn'); b.disabled = true; b.textContent = 'Geri alınıyor…';
   try { const v = await geriAl(geriNolar); $('geriYazi').textContent = `✓ ${v.geri} sipariş geri alındı.`; b.hidden = true; clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; b.hidden = false; }, 4000); }
-  catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = 'Geri alınamadı, “↩ Silinenler”den deneyin.'; }
+  catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = 'Geri alınamadı, “🗑 Çöp kutusu”ndan deneyin.'; }
 });
 $('geriKapat').addEventListener('click', () => { $('geriBant').hidden = true; });
 $('silAc').addEventListener('click', () => { $('silDHata').hidden = true; silSecili.clear(); silEminNo = null; silinenleriCiz(); $('silD').showModal(); });
@@ -1237,18 +1251,20 @@ $('ukListe').addEventListener('click', async e => {
   } catch(x){ b.disabled = false; b.classList.remove('emin'); b.textContent = 'Kaldır'; $('ukHata').textContent = 'Kaldırılamadı, tekrar deneyin.'; $('ukHata').hidden = false; }
 });
 
-let silZaman = null;
-async function siparisSil(no, btn){
+let silZaman = null, silSecimNo = null, kaliciEminNo = null;
+async function siparisSil(no, btn, kalici){
   btn.disabled = true; btn.textContent = 'Siliniyor…';
   try {
-    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem:'sil', sifre, no }) });
+    const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem:'sil', sifre, no, kalici: !!kalici }) });
     const v = await r.json();
     if (!v.ok && v.hata !== 'bulunamadi') throw new Error(v.hata || 'sil');
     const s = siparisler.find(x => x.no === no);
     siparisler = siparisler.filter(x => x.no !== no); ciz();
-    geriTeklif([no], `${s && s.firma ? s.firma + ' siparişi' : 'Sipariş'} silindi.`); yukle(true);
+    if (kalici) bilgiBant(`✓ ${s && s.firma ? s.firma + ' siparişi' : 'Sipariş'} kalıcı olarak silindi.`);
+    else geriTeklif([no], `${s && s.firma ? s.firma + ' siparişi' : 'Sipariş'} çöp kutusuna taşındı.`);
+    yukle(true);
   } catch(e){
-    btn.disabled = false; btn.textContent = 'Sil'; btn.classList.remove('emin');
+    btn.disabled = false; btn.textContent = kalici ? 'Kalıcı sil' : '🗑 Çöp kutusuna taşı'; btn.classList.remove('emin');
     $('hataKutu').hidden = false; $('hataKutu').textContent = 'Sipariş silinemedi, tekrar deneyin.';
   }
 }
@@ -1256,14 +1272,16 @@ $('liste').addEventListener('click', e => {
   const db = e.target.closest('[data-duzenle]');
   if (db){ const s = siparisler.find(x => x.no === db.closest('.kart').dataset.no); if (s){ gorulen.add(s.no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); edAc('duzenle', s); } return; }
   const sb = e.target.closest('[data-sil]');
-  if (sb){
-    const no = sb.closest('.kart').dataset.no;
-    if (!sb.classList.contains('emin')){
-      document.querySelectorAll('.sil.emin').forEach(b => { b.classList.remove('emin'); b.textContent = 'Sil'; });
-      sb.classList.add('emin'); sb.textContent = 'Emin misiniz? Sil'; clearTimeout(silZaman);
-      silZaman = setTimeout(() => { sb.classList.remove('emin'); sb.textContent = 'Sil'; }, 4000);
-    } else { clearTimeout(silZaman); siparisSil(no, sb); }
-    return;
+  if (sb){ const no = sb.closest('.kart').dataset.no; silSecimNo = silSecimNo === no ? null : no; kaliciEminNo = null; ciz(); const k = [...document.querySelectorAll('.kart')].find(x => x.dataset.no === no), y = k && k.querySelector('[data-cop]'); if (y) y.focus(); return; }
+  if (e.target.closest('[data-silvazgec]')){ silSecimNo = null; kaliciEminNo = null; ciz(); return; }
+  const cb = e.target.closest('[data-cop]');
+  if (cb){ const no = cb.closest('.kart').dataset.no; silSecimNo = null; siparisSil(no, cb, false); return; }
+  const kb = e.target.closest('[data-kalici]');
+  if (kb){
+    const no = kb.closest('.kart').dataset.no;
+    // Kalıcı silme iki adımda: önce "Emin misiniz?", 5 sn içinde ikinci dokunuş siler.
+    if (kaliciEminNo !== no){ kaliciEminNo = no; clearTimeout(silZaman); silZaman = setTimeout(() => { if (kaliciEminNo === no){ kaliciEminNo = null; ciz(); } }, 5000); ciz(); return; }
+    clearTimeout(silZaman); kaliciEminNo = null; silSecimNo = null; siparisSil(no, kb, true); return;
   }
   const kart = e.target.closest('.kart.taze'); if (!kart) return;
   gorulen.add(kart.dataset.no); yaz(GKEY, JSON.stringify([...gorulen].slice(-1000))); kart.classList.remove('taze');
