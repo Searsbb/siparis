@@ -60,6 +60,22 @@ main{padding:14px 0 60px}
 .toplu .tb{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .btn.tehlike{background:var(--r);border-color:var(--r);color:#fff}
 .btn.tehlike:disabled{opacity:.45;cursor:not-allowed}
+.rsay{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#f0954a;color:#1a1a1a;font-size:13px;line-height:22px;text-align:center}
+#yuAc.var{border-color:#f0954a}
+dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
+.ed.kucuk2 form{height:auto!important}
+.ed.kucuk2 .ic{max-height:calc(100dvh - 120px);overflow:auto}
+.geriBant{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--g);border-radius:14px;padding:8px 10px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px)}
+.sil1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.sil1 .yi{flex:1 1 240px;min-width:0}
+.sil1 small{display:block;color:var(--mute)}
+.fark{margin:4px 0 0;padding-left:18px;font-size:14px}
+.fark .ek{color:#2e9e4f;font-weight:600}.fark .cik{color:#d93025;font-weight:600}.fark .deg{color:#c77700;font-weight:600}
+.ayniuyari{font-weight:700;color:#c77700}
+.ekuyari{font-weight:700;color:#2e7dd1}
+.rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:#b35c00}
+.denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
+.deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
 .kart .secbox{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--r);cursor:pointer}
 .kart .secbox input{width:22px;height:22px;accent-color:var(--r)}
 .kart.secili{box-shadow:0 0 0 3px var(--r);opacity:.85}
@@ -299,6 +315,8 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
         <button class="btn" id="topluAc" type="button" aria-pressed="false">🗑 Toplu sil</button>
+        <button class="btn" id="silAc" type="button">↩ Silinenler <span class="meta" id="silSay"></span></button>
+        <button class="btn" id="yuAc" type="button">🆕 Yeni ürün istekleri <span class="rsay" id="yuSay" hidden></span></button>
         <button class="btn sade" id="sesBtn" type="button" aria-pressed="true" title="Yeni sipariş gelince ses">🔔 Ses açık</button>
         <button class="btn" id="yenile" type="button">↻ Yenile</button>
         <button class="btn sade" id="cikis" type="button">Çıkış</button>
@@ -327,11 +345,23 @@ dialog.bg{width:min(620px,100vw - 16px)}
       </div>
     </section>
     <section class="yeniurun ayni" id="ayniFirma" aria-live="polite" hidden></section>
-    <section class="yeniurun" id="yeniUrun" aria-live="polite" hidden></section>
     <div class="liste" id="liste"></div>
   </main>
 </div>
 
+<dialog class="ed kucuk2" id="yuD" aria-labelledby="yuBaslik">
+  <form method="dialog" novalidate>
+    <div class="eb"><h2 id="yuBaslik">🆕 Yeni ürün istekleri</h2><button type="button" class="btn sade" id="yuKapat" aria-label="Kapat">✕</button></div>
+    <div class="ic"><p class="meta" id="yuBos" hidden>Şu an listede olmayan bir ürün isteği yok.</p><section class="yeniurun" id="yeniUrun" aria-live="polite"></section></div>
+  </form>
+</dialog>
+<dialog class="ed kucuk2" id="silD" aria-labelledby="silDBaslik">
+  <form method="dialog" novalidate>
+    <div class="eb"><h2 id="silDBaslik">↩ Silinen siparişler</h2><button type="button" class="btn sade" id="silDKapat" aria-label="Kapat">✕</button></div>
+    <div class="ic"><p class="meta">Silinen siparişler 30 gün burada durur; “Geri al”a basınca sipariş eski yerine döner.</p><p class="uyari" id="silDHata" hidden></p><div id="silListe"></div></div>
+  </form>
+</dialog>
+<div class="geriBant" id="geriBant" role="status" hidden><span id="geriYazi"></span><button type="button" class="btn dolu" id="geriBtn">↩ Geri al</button><button type="button" class="btn sade" id="geriKapat" aria-label="Kapat">✕</button></div>
 <dialog class="ed uk" id="uk" aria-labelledby="ukBaslik">
   <form id="ukForm" method="dialog" novalidate>
     <div class="eb"><h2 id="ukBaslik">Ürünler</h2><button type="button" class="btn sade" id="ukKapat" aria-label="Kapat">✕</button></div>
@@ -363,25 +393,27 @@ dialog.bg{width:min(620px,100vw - 16px)}
     <div class="eb"><h2 id="bgBaslik">Site ve fotoğraf bağlantısı</h2><button type="button" class="btn sade" id="bgKapat" aria-label="Kapat">✕</button></div>
     <div class="ic">
       <p class="uyari" id="bgMesaj" hidden></p>
+      <section class="bgb denemeust" id="denemeBolum">
+        <h3>📷 Deneme fotoğrafı</h3>
+        <p class="meta">Ürünün adını yazın ya da listeden seçin, “Fotoğraf üret”e basın. Beğenirseniz “Bu fotoğrafı ürüne ekle” ile sitedeki fotoğrafı bununla değişir; beğenmezseniz yeniden üretin, sitede hiçbir şey değişmez. Her üretim günlük kaliteli fotoğraf hakkından bir tane düşer.</p>
+        <div class="satir"><input class="t" id="denemeAd" list="denemeUrunler" autocomplete="off" placeholder="Örnek: Kestane" style="flex:1;min-width:160px"><datalist id="denemeUrunler"></datalist><button type="button" class="btn dolu" id="denemeBtn">Fotoğraf üret</button></div>
+        <div class="deneme" id="denemeKutu" hidden><img id="denemeImg" alt="Deneme fotoğrafı" width="240" height="240"><div class="dsag"><span class="meta" id="denemeYazi"></span><button type="button" class="btn dolu" id="denemeEkle">✓ Bu fotoğrafı ürüne ekle</button><button type="button" class="btn" id="denemeTekrar">↻ Beğenmedim, yeniden üret</button><span class="meta" id="denemeSonuc" role="status"></span></div></div>
+      </section>
+      <details class="bgb" id="bagDetay"><summary><b>⚙ Bağlantı ayarları</b> <span class="meta" id="bagOzet"></span></summary>
       <section class="bgb">
-        <h3>1. Ana site (WordPress)</h3>
+        <h3>Ana site (WordPress)</h3>
         <p class="meta" id="wpDurum"></p>
         <label class="f">Uygulama gizli anahtarı (Client Secret)<input class="t" id="wpSecret" type="password" autocomplete="off" spellcheck="false" placeholder="WordPress geliştirici sayfasından kopyalayıp yapıştırın"></label>
         <div class="satir"><button type="button" class="btn dolu" id="wpBaglan">WordPress'e bağlan</button></div>
       </section>
       <section class="bgb">
-        <h3>2. Fotoğraf üretimi (Cloudflare)</h3>
+        <h3>Fotoğraf üretimi (Cloudflare)</h3>
         <p class="meta" id="cfDurum"></p>
         <label class="f">Hesap kimliği (Account ID)<input class="t" id="cfHesap" autocomplete="off" spellcheck="false" placeholder="32 haneli kimlik"></label>
         <label class="f">API anahtarı (API Token)<input class="t" id="cfToken" type="password" autocomplete="off" spellcheck="false" placeholder="Cloudflare'de oluşturduğunuz anahtar"></label>
         <div class="satir"><button type="button" class="btn dolu" id="cfKaydet">Kaydet ve dene</button></div>
       </section>
-      <section class="bgb">
-        <h3>3. Deneme fotoğrafı</h3>
-        <p class="meta">Siteye hiçbir şey eklemeden fotoğrafın nasıl çıktığını görün. Günlük kaliteli fotoğraf hakkından bir tane düşer.</p>
-        <div class="satir"><input class="t" id="denemeAd" autocomplete="off" placeholder="Örnek: Kestane" style="flex:1;min-width:160px"><button type="button" class="btn" id="denemeBtn">Fotoğraf üret</button></div>
-        <div class="deneme" id="denemeKutu" hidden><img id="denemeImg" alt="Deneme fotoğrafı" width="240" height="240"><span class="meta" id="denemeYazi"></span></div>
-      </section>
+      </details>
     </div>
     <div class="ea"><span class="top2"></span><button type="button" class="btn sade" id="bgIptal">Kapat</button></div>
   </form>
@@ -503,6 +535,8 @@ async function yukle(sessiz){
     if (Array.isArray(v.gizli)) gizliListe = v.gizli.map(String);
     if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
     if (v.site) siteDurum = v.site;
+    if (Array.isArray(v.firmaSira) && v.firmaSira.length) firmaSira = v.firmaSira.map(String);
+    if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); if ($('silD').open) silinenleriCiz(); }
     if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); if ($('listelerD').open) listeleriCiz(); setTimeout(() => gunSonuSor(), 800); }
     ekKatalog(v.ekUrunler);
     if (!wpDonusBakildi) wpDonusIsle();
@@ -513,8 +547,16 @@ async function yukle(sessiz){
     ilkYukleme = false;
     $('hataKutu').hidden = true;
     $('durumYazi').textContent = 'Son güncelleme ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) + ' · her dakika kendiliğinden yenilenir';
-    if (yeniGelen.length) bildir(yeniGelen.length);
     ciz();
+    if (yeniGelen.length){
+      bildir(yeniGelen.length);
+      const cift = yeniGelen.filter(s => cifteSiparisNo.has(s.no)), deg = yeniGelen.filter(s => ekSiparisTur.get(s.no) === 'degisik');
+      if (cift.length || deg.length){
+        setTimeout(zil, 700);
+        document.title = cift.length ? '⚠️ Aynı sipariş 2 kez geldi – Sipariş paneli' : '✏️ Sipariş değiştirildi – Sipariş paneli';
+        $('ayniFirma').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }
   } catch(e){
     $('hataKutu').hidden = false;
     $('hataKutu').textContent = 'Siparişler alınamadı. İnternet bağlantınızı kontrol edip "Yenile"ye basın.';
@@ -614,7 +656,7 @@ $('topluSilBtn').addEventListener('click', async () => {
     const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar }) })).json();
     if (!v.ok) throw 0;
     toplu.secili.clear(); await yukle(true); topluSayiYaz();
-    $('topluSayi').textContent = `${v.silinen} sipariş silindi.`;
+    $('topluSayi').textContent = `${v.silinen} sipariş silindi.`; geriTeklif(nolar, `${v.silinen} sipariş silindi.`);
   } catch(x){ b.disabled = false; topluSayiYaz(); $('hataKutu').hidden = false; $('hataKutu').textContent = 'Toplu silme yapılamadı, tekrar deneyin.'; }
 });
 $('botUyari').addEventListener('click', async e => {
@@ -650,7 +692,7 @@ function ciz(){
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
       </div>
-      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${ekSiparisNo.has(s.no) ? ' <span class="rozet ek">🔁 aynı firmanın ek siparişi</span>' : ''}</div>
+      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
       <div class="bilgi">
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
@@ -680,12 +722,47 @@ function ayniFirmaGruplari(){
     .map(l => l.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))))
     .filter(l => !ayri.has(l.map(s => s.no).join(',')));
 }
+// İki siparişi karşılaştırır: birebir aynı mı, değilse ne değişti (miktar, birim, eklenen, çıkarılan).
+function siparisFarki(a, b){
+  const m = l => { const x = new Map(); l.urunler.forEach(u => { const k = trN(u.ad).trim(); x.set(k, x.has(k) ? x.get(k) + ' + ' + u.miktar : String(u.miktar).trim()); }); return x; };
+  const A = m(a), B = m(b), ad = (l, k) => (l.urunler.find(u => trN(u.ad).trim() === k) || {}).ad || k, f = [];
+  B.forEach((q, k) => {
+    if (!A.has(k)) f.push({ t: 'ek', y: `Eklendi: ${ad(b, k)} ${q}` });
+    else if (A.get(k).replace(/\s+/g, ' ').toLocaleLowerCase('tr') !== q.replace(/\s+/g, ' ').toLocaleLowerCase('tr'))
+      f.push({ t: 'deg', y: `${birimAl(A.get(k)) !== birimAl(q) ? 'Birim değişti' : 'Miktar değişti'}: ${ad(b, k)} ${A.get(k)} → ${q}` });
+  });
+  A.forEach((q, k) => { if (!B.has(k)) f.push({ t: 'cik', y: `Çıkarıldı: ${ad(a, k)} ${q}` }); });
+  return f;
+}
+let cifteSiparisNo = new Set(), ekSiparisTur = new Map();
+// Grup türü: 'ayni' (aynı sipariş tekrar geldi), 'ek' (sonraki siparişlerde öncekilerde olmayan ürünler var: unutulan ürün), 'degisik'
+function grupTuru(l){
+  if (l.slice(1).every((s, i) => !siparisFarki(l[i], s).length)) return 'ayni';
+  const ad = u => trN(u.ad).trim();
+  const ekMi = l.slice(1).every((s, i) => { const once = new Set(l.slice(0, i + 1).flatMap(x => x.urunler.map(ad))); return s.urunler.every(u => !once.has(ad(u))); });
+  return ekMi ? 'ek' : 'degisik';
+}
 function cizAyniFirma(){
   const gr = ayniFirmaGruplari();
   ekSiparisNo = new Set(gr.flatMap(l => l.slice(1).map(s => s.no)));
+  cifteSiparisNo = new Set(gr.flatMap(l => l.slice(1).filter((s, i) => !siparisFarki(l[i], s).length).map(s => s.no)));
+  ekSiparisTur = new Map(gr.flatMap(l => { const t = grupTuru(l); return l.slice(1).map(s => [s.no, t]); }));
   $('ayniFirma').hidden = !gr.length;
-  $('ayniFirma').innerHTML = gr.length ? `<div class="yb"><b>🔁 Aynı firmadan birden fazla sipariş (${gr.length})</b><span class="meta">Müşteri sonradan ürün eklemiş olabilir. “Birleştir” ürünleri ilk siparişe ekler, sonrakileri siler.</span></div>`
-    + gr.map(l => `<div class="yu"><div class="yi"><b>${esc(l[0].firma)}</b> <small style="display:inline">· ${esc(tarihUzun(teslim(l[0])))} · ${l.length} sipariş</small>${l.map((s, i) => `<span class="sp">${i ? 'Sonra' : 'İlk'} (${esc(zaman(s.tarih))}): ${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span>`).join('')}</div><button type="button" class="btn dolu" data-birlestir="${esc(l.map(s => s.no).join(','))}">Birleştir</button><button type="button" class="btn sade" data-ayri="${esc(l.map(s => s.no).join(','))}">Ayrı kalsın</button></div>`).join('') : '';
+  const nolar = l => esc(l.map(s => s.no).join(','));
+  $('ayniFirma').innerHTML = gr.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “↩ Silinenler”den geri alınabilir.</span></div>`
+    + gr.map(l => {
+      const farklar = l.slice(1).map((s, i) => siparisFarki(l[i], s)), tur = grupTuru(l), ayni = tur === 'ayni', ek = tur === 'ek';
+      return `<div class="yu"><div class="yi"><b>${esc(l[0].firma)}</b> <small style="display:inline">· ${esc(tarihUzun(teslim(l[0])))} · ${l.length} sipariş</small>`
+        + (ayni ? `<span class="sp ayniuyari">⚠️ Aynı sipariş ${l.length} kez geldi (ürünler ve miktarlar birebir aynı).</span>` : '')
+        + (ek ? `<span class="sp ekuyari">➕ Müşteri unuttuğu ürünü ayrıca göndermiş. Excel'de firmanın siparişine kendiliğinden eklenir.</span>` : '')
+        + l.map((s, i) => `<span class="sp">${i ? (i === l.length - 1 ? 'Son' : 'Sonra') : 'İlk'} (${esc(zaman(s.tarih))}): ${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span>`
+          + (i && !ek && farklar[i - 1].length ? `<ul class="fark">${farklar[i - 1].map(f => `<li class="${f.t}">${esc(f.y)}</li>`).join('')}</ul>` : '')).join('')
+        + `</div>`
+        + (ek ? `<button type="button" class="btn dolu" data-birlestir="${nolar(l)}">Tek siparişte birleştir</button><button type="button" class="btn sade" data-ayri="${nolar(l)}">Tamam, böyle kalsın</button></div>` : '')
+        + (ek ? '' : ayni ? `<button type="button" class="btn dolu" data-fazlasil="${esc(l.slice(1).map(s => s.no).join(','))}">Fazlasını sil</button>`
+               : `<button type="button" class="btn dolu" data-songecerli="${esc(l.slice(0, -1).map(s => s.no).join(','))}">Son siparişi geçerli say</button><button type="button" class="btn" data-birlestir="${nolar(l)}">Birleştir</button>`)
+        + (ek ? '' : `<button type="button" class="btn sade" data-ayri="${nolar(l)}">Ayrı kalsın</button></div>`);
+    }).join('') : '';
 }
 // Ürünleri ilk siparişte toplar: aynı ad ve birim varsa miktarlar toplanır, yoksa satır eklenir.
 function birlesikUrunler(l){
@@ -705,7 +782,7 @@ async function birlestir(nolar, btn){
     const v = await post({ islem: 'guncelle', no: l[0].no, urunler: birlesikUrunler(l) });
     if (!v.ok) throw 0;
     for (const s of l.slice(1)){ const r = await post({ islem: 'sil', no: s.no }); if (!r.ok && r.hata !== 'bulunamadi') throw 0; }
-    await yukle(true);
+    await yukle(true); geriTeklif(l.slice(1).map(s => s.no), 'Birleştirildi; sonraki sipariş silinenlere taşındı.');
   } catch(x){
     btn.disabled = false; btn.textContent = 'Birleştir';
     $('hataKutu').hidden = false; $('hataKutu').textContent = 'Birleştirilemedi, tekrar deneyin. (İlk sipariş güncellendiyse ikinciyi elle silebilirsiniz.)';
@@ -717,9 +794,60 @@ $('ayniFirma').addEventListener('click', e => {
     if (!b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = 'Emin misiniz? Birleştir'; setTimeout(() => { if (!b.disabled){ b.classList.remove('emin'); b.textContent = 'Birleştir'; } }, 4000); return; }
     birlestir(b.dataset.birlestir.split(','), b); return;
   }
+  const fz = e.target.closest('[data-fazlasil],[data-songecerli]');
+  if (fz){
+    const n = (fz.dataset.fazlasil || fz.dataset.songecerli).split(','), et = fz.textContent;
+    if (!fz.classList.contains('emin')){ fz.classList.add('emin'); fz.textContent = `Emin misiniz? ${n.length} sipariş silinecek`; setTimeout(() => { if (!fz.disabled){ fz.classList.remove('emin'); fz.textContent = fz.dataset.fazlasil ? 'Fazlasını sil' : 'Son siparişi geçerli say'; } }, 4000); return; }
+    topluSiparisSil(n, fz, fz.dataset.fazlasil ? 'Fazla sipariş silindi.' : 'Önceki sipariş silindi, son sipariş geçerli.'); return;
+  }
   const a = e.target.closest('[data-ayri]');
   if (a){ let l; try { l = JSON.parse(oku(AGKEY) || '[]'); } catch(x){ l = []; } l.push(a.dataset.ayri); yaz(AGKEY, JSON.stringify(l.slice(-300))); ciz(); }
 });
+
+
+// ---- Silinen siparişler ve geri alma ----
+let silinenSip = [], geriNolar = [], geriZaman = null;
+function silinenSayCiz(){ $('silSay').textContent = silinenSip.length ? '(' + silinenSip.length + ')' : ''; }
+function silinenleriCiz(){
+  $('silListe').innerHTML = silinenSip.length ? silinenSip.map(s => `<div class="sil1"><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b><small>Teslimat: ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'} · ${s.urunler.length} ürün · silinme: ${esc(zaman(s.silinme))}</small><small>${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</small></div><button type="button" class="btn dolu" data-gerial="${esc(s.no)}">↩ Geri al</button></div>`).join('')
+    : '<p class="meta">Son 30 günde silinen sipariş yok.</p>';
+}
+async function geriAl(nolar){
+  const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'geriAl', sifre, nolar }) })).json();
+  if (!v.ok) throw new Error(v.hata || 'geri');
+  if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); }
+  await yukle(true); if ($('silD').open) silinenleriCiz();
+  return v;
+}
+function geriTeklif(nolar, yazi){
+  geriNolar = nolar.slice(); $('geriYazi').textContent = yazi; $('geriBant').hidden = false;
+  $('geriBtn').disabled = false; $('geriBtn').textContent = '↩ Geri al';
+  clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; }, 20000);
+}
+$('geriBtn').addEventListener('click', async () => {
+  const b = $('geriBtn'); b.disabled = true; b.textContent = 'Geri alınıyor…';
+  try { const v = await geriAl(geriNolar); $('geriYazi').textContent = `✓ ${v.geri} sipariş geri alındı.`; b.hidden = true; clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; b.hidden = false; }, 4000); }
+  catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = 'Geri alınamadı, “↩ Silinenler”den deneyin.'; }
+});
+$('geriKapat').addEventListener('click', () => { $('geriBant').hidden = true; });
+$('silAc').addEventListener('click', () => { $('silDHata').hidden = true; silinenleriCiz(); $('silD').showModal(); });
+$('silDKapat').addEventListener('click', () => $('silD').close());
+$('silListe').addEventListener('click', async e => {
+  const b = e.target.closest('[data-gerial]'); if (!b) return;
+  b.disabled = true; b.textContent = 'Geri alınıyor…';
+  try { await geriAl([b.dataset.gerial]); }
+  catch(x){ b.disabled = false; b.textContent = '↩ Geri al'; $('silDHata').textContent = 'Geri alınamadı, tekrar deneyin.'; $('silDHata').hidden = false; }
+});
+async function topluSiparisSil(nolar, btn, yazi){
+  btn.disabled = true; btn.textContent = 'Siliniyor…';
+  try {
+    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar }) })).json();
+    if (!v.ok) throw 0;
+    await yukle(true); geriTeklif(nolar, yazi);
+  } catch(x){ btn.disabled = false; btn.textContent = 'Tekrar deneyin'; $('hataKutu').hidden = false; $('hataKutu').textContent = 'Silinemedi, tekrar deneyin.'; }
+}
+$('yuAc').addEventListener('click', () => { cizYeniUrun(); $('yuD').showModal(); });
+$('yuKapat').addEventListener('click', () => $('yuD').close());
 
 // ---- Listede olmayan ürünler ----
 const YGKEY = 'csm-yeni-urun-gizle-v1';
@@ -757,8 +885,9 @@ function cizYeniUrun(){
   const gz = yeniUrunler(true), gzAnahtar = new Set(gz.map(x => x.anahtar));
   const gzDiger = [...new Set(ygOku())].filter(k => !gzAnahtar.has(k)).map(k => ({ anahtar: k, ad: ygAdlar()[k] || k, istekler: [] }));
   const gzTum = gz.concat(gzDiger);
-  $('yeniUrun').hidden = !l.length && !gzTum.length;
+  $('yeniUrun').hidden = !l.length && !gzTum.length; $('yuBos').hidden = !!l.length;
   $('yeniUrun').classList.toggle('sadegizli', !l.length);
+  $('yuSay').hidden = !l.length; $('yuSay').textContent = l.length; $('yuAc').classList.toggle('var', !!l.length);
   $('yeniUrun').innerHTML = (l.length ? `<div class="yb"><b>🆕 Müşteriler listede olmayan ürün istedi (${l.length})</b><span class="meta">İsterseniz ürünlere ekleyin; sipariş sayfasında herkes görür.</span></div>`
     + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">${KAT_TEMEL.some(k => gizliMi(k.n) && trN(k.n).trim() === x.anahtar) ? 'Geri ekle (kaldırılmıştı)' : 'Ürünlere ekle'}</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button></div>`).join('') : '')
     + (gzTum.length ? `<details class="gizlenen"${ygAcik ? ' open' : ''}><summary>🙈 Gizlediğiniz ürün istekleri (${gzTum.length})</summary>`
@@ -833,7 +962,7 @@ function ukListeCiz(araBitti){
     const ekBilgi = x.tur === 'e' && !x.gizli ? `<small class="ukd">${f ? '✓ Fotoğrafı ve ana sitedeki kaydı hazır' : 'Fotoğraf ve ana site kaydı “Siteye eşitle” ile hazırlanır'}</small>` : '';
     const dugmeler = x.gizli
       ? `<button type="button" class="geri" data-goster="${esc(x.n)}">Geri ekle</button><button type="button" class="sil" data-ksil="${esc(x.n)}">Sil</button>`
-      : `${x.tur === 'e' && f && fotoUretilir ? `<button type="button" class="fy" data-foto="${esc(x.n)}">Fotoğrafı yenile</button>` : ''}<button type="button" class="sil" data-gizle="${esc(x.n)}">Kaldır</button>`;
+      : `${x.tur === 'e' && fotoUretilir ? `<button type="button" class="fy" data-foto="${esc(x.n)}">📷 Fotoğraf dene</button>` : ''}<button type="button" class="sil" data-gizle="${esc(x.n)}">Kaldır</button>`;
     return `<div class="ukl${x.gizli ? ' kaldirildi' : ''}">${resim}<span>${esc(x.n)}${x.tur === 'e' ? '<span class="etk2 e">sonradan eklendi</span>' : ''}${x.gizli ? '<span class="etk2 k">kaldırıldı</span>' : ''} <small>· ${KAT_AD[x.c] || ''} · ${esc(x.u)}</small>${ekBilgi}</span><span class="btnlar">${dugmeler}</span></div>`;
   }).join('') : `<div class="meta">${ukGorunum.s === 'gizli' && !q ? 'Kaldırılan ürün yok.' : 'Bu aramada ürün yok.'}</div>`;
   if (!araBitti) siteDurumAra();
@@ -880,7 +1009,14 @@ $('esitleBtn').addEventListener('click', async () => {
 });
 // ---- Bağlantı ayarları ----
 function bgMesaj(m, iyi){ const e = $('bgMesaj'); e.hidden = !m; e.textContent = m || ''; e.classList.toggle('iyi', !!iyi); }
-$('baglantiAc').addEventListener('click', () => { bgMesaj(''); siteDurumCiz(); $('bg').showModal(); });
+function bgAc(){
+  bgMesaj(''); siteDurumCiz();
+  const d = siteDurum || {}; $('bagDetay').open = !(d.wpBagli && d.cfBagli);
+  $('bagOzet').textContent = d.wpBagli && d.cfBagli ? '✓ site ve fotoğraf bağlı' : '— kurulması gerekiyor';
+  $('denemeUrunler').innerHTML = KAT.map(k => `<option value="${esc(k.n)}"></option>`).join('');
+  if (!$('bg').open) $('bg').showModal();
+}
+$('baglantiAc').addEventListener('click', bgAc);
 $('bgKapat').addEventListener('click', () => $('bg').close());
 $('bgIptal').addEventListener('click', () => $('bg').close());
 $('wpBaglan').addEventListener('click', async () => {
@@ -920,21 +1056,47 @@ $('cfKaydet').addEventListener('click', async () => {
   const b = $('cfKaydet'); b.disabled = true; b.textContent = 'Deneniyor…';
   try {
     const v = await ukGonder({ islem: 'ayarKaydet', cfHesap: h, cfToken: t });
-    if (v.ok && v.cfTest){ bgMesaj('✓ Cloudflare bağlandı. Aşağıdan bir deneme fotoğrafı üretebilirsiniz.', true); $('cfToken').value = ''; }
+    if (v.ok && v.cfTest){ bgMesaj('✓ Cloudflare bağlandı. Yukarıdan bir deneme fotoğrafı üretebilirsiniz.', true); $('cfToken').value = ''; }
     else bgMesaj(v.ok ? 'Kaydedildi ama Cloudflare anahtarı kabul etmedi. Anahtarı ve izinlerini kontrol edin.' : 'Kaydedilemedi, tekrar deneyin.');
   } catch(e){ bgMesaj('Bağlantı hatası, tekrar deneyin.'); }
   b.disabled = false; b.textContent = 'Kaydet ve dene'; siteDurumCiz();
 });
-$('denemeBtn').addEventListener('click', async () => {
+let deneme = null; // { ad, resim }
+async function denemeUret(){
   const ad = $('denemeAd').value.trim() || 'Kestane';
-  const b = $('denemeBtn'); b.disabled = true; b.textContent = 'Üretiliyor…'; bgMesaj('');
+  const b = $('denemeBtn'), t = $('denemeTekrar'); b.disabled = t.disabled = true; b.textContent = 'Üretiliyor…'; t.textContent = 'Üretiliyor…'; bgMesaj(''); $('denemeSonuc').textContent = '';
   try {
     const v = await ukGonder({ islem: 'fotoDene', ad });
-    if (v.ok){ $('denemeImg').src = 'data:image/jpeg;base64,' + v.resim; $('denemeKutu').hidden = false; $('denemeYazi').textContent = `${ad} · ${v.model} model`; }
-    else bgMesaj(v.mesaj === 'cf-bagli-degil' ? 'Önce Cloudflare bağlantısını kurun.' : 'Fotoğraf üretilemedi' + (v.mesaj ? ': ' + v.mesaj : ''));
+    if (v.ok){
+      deneme = { ad, resim: v.resim };
+      $('denemeImg').src = 'data:image/jpeg;base64,' + v.resim; $('denemeKutu').hidden = false;
+      const urun = KAT.find(k => adAnah(k.n) === adAnah(ad));
+      $('denemeYazi').textContent = `${ad} · ${v.model} model`;
+      $('denemeEkle').hidden = !urun; $('denemeEkle').disabled = false; $('denemeEkle').textContent = `✓ Bu fotoğrafı “${urun ? urun.n : ad}” ürününe ekle`;
+      if (!urun) $('denemeSonuc').textContent = 'Bu adla bir ürün yok. Eklemek için önce “🧺 Ürünler”den ürünü ekleyin ya da listeden bir ad seçin.';
+    }
+    else bgMesaj(v.mesaj === 'cf-bagli-degil' ? 'Önce fotoğraf bağlantısını (Cloudflare) kurun.' : 'Fotoğraf üretilemedi' + (v.mesaj ? ': ' + v.mesaj : ''));
   } catch(e){ bgMesaj('Bağlantı hatası, tekrar deneyin.'); }
-  b.disabled = false; b.textContent = 'Fotoğraf üret'; siteDurumCiz();
+  b.disabled = t.disabled = false; b.textContent = 'Fotoğraf üret'; t.textContent = '↻ Beğenmedim, yeniden üret'; siteDurumCiz();
+}
+$('denemeBtn').addEventListener('click', denemeUret);
+$('denemeTekrar').addEventListener('click', denemeUret);
+$('denemeAd').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); denemeUret(); } });
+$('denemeEkle').addEventListener('click', async () => {
+  if (!deneme) return;
+  const urun = KAT.find(k => adAnah(k.n) === adAnah(deneme.ad)); if (!urun) return;
+  const b = $('denemeEkle'); b.disabled = true; b.textContent = 'Ekleniyor…';
+  try {
+    const v = await ukGonder({ islem: 'fotoKaydet', ad: urun.n, resim: deneme.resim });
+    if (!v.ok) throw v;
+    if (v.url) siteFoto[adAnah(urun.n)] = v.url;
+    if ($('uk').open) ukListeCiz(true);
+    b.textContent = '✓ Eklendi';
+    $('denemeSonuc').textContent = v.durum === 'bekliyor' ? `✓ Fotoğraf saklandı. “${urun.n}” henüz sitede yok; “Siteye eşitle”ye basınca bu fotoğrafla eklenecek.` : `✓ “${urun.n}” ürününün sitedeki fotoğrafı bununla değişti.`;
+  } catch(x){ b.disabled = false; b.textContent = '✓ Bu fotoğrafı ürüne ekle'; $('denemeSonuc').textContent = x && x.hata === 'wp-bagli-degil' ? 'Önce ana site bağlantısını kurun.' : 'Eklenemedi' + (x && x.mesaj ? ': ' + x.mesaj : '') + ', tekrar deneyin.'; }
 });
+// Ürün listesindeki "Fotoğrafı yenile": önce önizleme üretir, beğenirseniz eklersiniz.
+function fotoOnizle(ad){ bgAc(); $('denemeAd').value = ad; $('denemeKutu').hidden = true; deneme = null; denemeUret(); }
 function ukAc(ad, ornekMiktar){
   const a = String(ad || '').trim();
   $('ukAd').value = a ? a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1) : '';
@@ -993,17 +1155,7 @@ $('ukListe').addEventListener('click', async e => {
     return;
   }
   const fb = e.target.closest('[data-foto]');
-  if (fb){
-    if (!fb.classList.contains('emin')){ fb.classList.add('emin'); fb.textContent = 'Yeniden üretilsin mi?'; setTimeout(() => { if (!fb.disabled){ fb.classList.remove('emin'); fb.textContent = 'Fotoğrafı yenile'; } }, 4000); return; }
-    fb.disabled = true; fb.textContent = 'Üretiliyor…';
-    try {
-      const v = await ukGonder({ islem: 'fotoYenile', ad: fb.dataset.foto });
-      if (!v.ok) throw v;
-      if (v.url) siteFoto[adAnah(fb.dataset.foto)] = v.url;
-      $('ukDurum').textContent = `✓ ${fb.dataset.foto} için yeni fotoğraf üretildi (${v.model} model).`; ukListeCiz(true);
-    } catch(x){ fb.disabled = false; fb.classList.remove('emin'); fb.textContent = 'Fotoğrafı yenile'; $('ukHata').textContent = 'Fotoğraf üretilemedi' + (x && x.mesaj ? ': ' + x.mesaj : '') + '.'; $('ukHata').hidden = false; }
-    return;
-  }
+  if (fb){ fotoOnizle(fb.dataset.foto); return; }
   const ks = e.target.closest('[data-ksil]');
   if (ks){
     if (!ks.classList.contains('emin')){ ks.classList.add('emin'); ks.textContent = 'Kalıcı silinsin mi?'; setTimeout(() => { if (!ks.disabled){ ks.classList.remove('emin'); ks.textContent = 'Sil'; } }, 4000); return; }
@@ -1030,7 +1182,9 @@ async function siparisSil(no, btn){
     const r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem:'sil', sifre, no }) });
     const v = await r.json();
     if (!v.ok && v.hata !== 'bulunamadi') throw new Error(v.hata || 'sil');
+    const s = siparisler.find(x => x.no === no);
     siparisler = siparisler.filter(x => x.no !== no); ciz();
+    geriTeklif([no], `${s && s.firma ? s.firma + ' siparişi' : 'Sipariş'} silindi.`); yukle(true);
   } catch(e){
     btn.disabled = false; btn.textContent = 'Sil'; btn.classList.remove('emin');
     $('hataKutu').hidden = false; $('hataKutu').textContent = 'Sipariş silinemedi, tekrar deneyin.';
@@ -1188,28 +1342,78 @@ $('yeniSiparis').addEventListener('click', () => edAc('yeni'));
 let xl = { tarih: '', model: null };
 const GENIS = { A: 105, B: 105, C: 106, D: 101, E: 98, G: 75, H: 109, I: 244 };
 function xlSiparisleri(){ return siparisler.filter(s => teslim(s) === xl.tarih); }
-// Excel'deki firma sırası: varsayılan, siparişin geliş saatidir (ilk gelen en üstte). Panelde oklarla ya da sürükleyerek
+// Excel'deki firma sırası: varsayılan, eski listelerdeki dağıtım sırasıdır (aşağıda). Panelde oklarla ya da sürükleyerek
 // değiştirilebilir; sıra o teslim günü için bu tarayıcıda saklanır. Listede en üstteki firma Excel'de de ilk yazılır.
 const XSKEY = 'csm-xl-sira-v1';
 const xlSiraTum = () => { try { return JSON.parse(oku(XSKEY) || '{}') || {}; } catch(e){ return {}; } };
 function xlSiraYaz(nolar){
   const t = xlSiraTum(); if (nolar) t[xl.tarih] = nolar; else delete t[xl.tarih];
+  if (nolar) firmaOgren(nolar);
   const sinir = isoT(new Date(Date.now() - 30 * 864e5)); Object.keys(t).forEach(k => { if (k < sinir) delete t[k]; });
   yaz(XSKEY, JSON.stringify(t));
 }
+// Varsayılan firma sırası: eski kağıt listelerinizdeki dağıtım sırası (19 listeden çıkarıldı; her gün aynı).
+// "|" ile ayrılanlar aynı firmanın farklı yazılışlarıdır. Listede olmayan yeni bir firmayı bir kez elle yerine
+// koyduğunuzda o yer hatırlanır (sunucuda saklanır, her cihazda aynı).
+const FIRMA_SIRA_VARSAYILAN = ['ANK.ÜNİVERSİTESİ|ANKARA ÜNİVERSİTESİ|ANK ÜNİ|ANKARA ÜNİ|ANK ÜNİVERSİTE', 'PİLİTA', 'PİLİTA KAHVALTI', 'BAYINDIR OTEL|BAYINDIR',
+  'SPATULA JR|SPATULA JUNIOR|SPATULA JUNİOR', 'LOOK BURGER|LOOK', 'CANSU', 'FİLİZ', 'KAJUN CAFE|KAJUN', 'ESNAF LOKANTA|ESNAF', 'ÇAY SİMİT',
+  'SU CAFE', 'SPATULA', 'HÜDAVERDİ', 'HÜDAVERDİ EMRE|HDVRDİ EMRE', 'MUSTAFA', 'EV'];
+let firmaSira = FIRMA_SIRA_VARSAYILAN.slice();
+const fAnah = t => String(t || '').toLocaleUpperCase('tr-TR').replace(/[İIı]/g, 'I').replace(/Ş/g, 'S').replace(/Ğ/g, 'G').replace(/Ü/g, 'U').replace(/Ö/g, 'O').replace(/Ç/g, 'C').replace(/[^A-Z0-9]/g, '');
+function benzerlik(a, b){
+  if (!a || !b) return 0;
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++){ let onceki = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++){ const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, onceki + (a[i - 1] === b[j - 1] ? 0 : 1)); onceki = t; } }
+  return 1 - d[b.length] / Math.max(a.length, b.length);
+}
+// Firma adını sıra listesindeki yerine eşler; bulamazsa -1.
+function firmaYeri(ad){
+  const f = fAnah(ad); if (!f) return -1;
+  let en = -1, puan = 0;
+  firmaSira.forEach((g, i) => g.split('|').forEach(y => {
+    const k = fAnah(y); if (!k) return;
+    let p = 0;
+    if (f === k) p = 100;
+    else if (k.length >= 4 && f.startsWith(k)) p = 50 + k.length;
+    else if (f.length >= 4 && k.startsWith(f)) p = 40 + f.length;
+    else if (f.length >= 5 && k.length >= 5){ const b = benzerlik(f, k); if (b >= 0.8) p = 30 + b * 10; }
+    if (p > puan){ puan = p; en = i; }
+  }));
+  return en;
+}
+// Elle sıraladığınız günde listede olmayan firma varsa, önündeki firmanın hemen arkasına eklenir ve kaydedilir.
+function firmaOgren(nolar){
+  const l = nolar.map(no => siparisler.find(s => s.no === no)).filter(Boolean);
+  let degisti = false;
+  l.forEach((s, i) => {
+    if (!s.firma || firmaYeri(s.firma) > -1) return;
+    let once = -1; for (let j = i - 1; j >= 0 && once < 0; j--) once = firmaYeri(l[j].firma);
+    firmaSira.splice(once + 1, 0, String(s.firma).trim().toLocaleUpperCase('tr-TR')); degisti = true;
+  });
+  if (degisti) fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'firmaSiraKaydet', sifre, sira: firmaSira }) }).catch(() => {});
+}
+// Varsayılan: firma sırası listesine göre; listede olmayan firmalar en sona, geliş saatine göre.
+function xlVarsayilan(){
+  const yer = s => { const i = firmaYeri(s.firma); return i < 0 ? 1e6 : i; };
+  return xlSiparisleri().map((s, j) => ({ s, j, y: yer(s) }))
+    .sort((a, b) => a.y - b.y || String(a.s.tarih).localeCompare(String(b.s.tarih)) || a.j - b.j);
+}
 function xlSirali(){
-  const kayit = xlSiraTum()[xl.tarih] || [];
-  const idx = no => { const i = kayit.indexOf(no); return i < 0 ? 1e9 : i; };
-  return xlSiparisleri().map((s, j) => ({ s, j }))
-    .sort((a, b) => String(a.s.tarih).localeCompare(String(b.s.tarih)) || a.j - b.j)
-    .map((x, j) => ({ s: x.s, j }))
-    .sort((a, b) => idx(a.s.no) - idx(b.s.no) || a.j - b.j).map(x => x.s); // yeni gelen siparişler sona eklenir
+  const kayit = xlSiraTum()[xl.tarih], v = xlVarsayilan();
+  if (!kayit) return v.map(x => x.s);
+  // Elle sıralanmış günde sonradan gelen sipariş, firmasının liste sırasındaki yerine girer (bilinmeyen firma sona).
+  const son = kayit.map(no => v.find(x => x.s.no === no)).filter(Boolean);
+  v.filter(x => !kayit.includes(x.s.no)).forEach(x => {
+    const i = x.y < 1e6 ? son.findIndex(z => z.y < 1e6 && z.y > x.y) : -1;
+    if (i < 0) son.push(x); else son.splice(i, 0, x);
+  });
+  return son.map(x => x.s);
 }
 function xlSecimCiz(){
   if (xl.cikarTarih !== xl.tarih){ xl.cikar = new Set(); xl.cikarTarih = xl.tarih; }
   const l = xlSirali(), ozel = !!xlSiraTum()[xl.tarih];
-  $('xlSecim').innerHTML = l.length ? `<div class="xsb"><b>Excel'e girecek siparişler</b>${ozel ? '<button type="button" class="xsifir" data-xsifir>Geliş sırasına dön</button>' : ''}</div>`
-    + `<p class="xsi">Sırayı değiştirmek için okları kullanın ya da ⠿ tutup sürükleyin. En üstteki firma Excel'de ilk yazılır.</p>`
+  $('xlSecim').innerHTML = l.length ? `<div class="xsb"><b>Excel'e girecek siparişler</b>${ozel ? '<button type="button" class="xsifir" data-xsifir>Liste sırasına dön</button>' : ''}</div>`
+    + `<p class="xsi">Sıra, eski listelerinizdeki dağıtım sırasıdır. Değiştirmek için okları kullanın ya da ⠿ tutup sürükleyin. En üstteki firma Excel'de ilk yazılır.</p>`
     + l.map((s, i) => `<div class="xs" data-xno="${esc(s.no)}"><span class="tut" title="Tutup sürükleyin" aria-hidden="true">⠿</span><span class="xsn">${i + 1}.</span><label><input type="checkbox" data-xno="${esc(s.no)}"${xl.cikar.has(s.no) ? '' : ' checked'}> ${esc(s.firma || 'Firma adı yok')} <span class="meta">(${s.urunler.length} ürün)</span></label>`
       + `<span class="xok"><button type="button" data-xyon="-1" aria-label="${esc(s.firma || 'Sipariş')} yukarı taşı"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-xyon="1" aria-label="${esc(s.firma || 'Sipariş')} aşağı taşı"${i === l.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
     : `<span class="meta">${esc(tarihUzun(xl.tarih))} için sipariş yok.</span>`;

@@ -149,6 +149,11 @@ main{padding:18px 0 140px}
 .bulamadin span{font-size:14px;color:var(--mute)}
 .bulamadin button,.empty-ekle{border:0;background:var(--g);color:#fff;border-radius:999px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
 .bulamadin.alt{margin-top:28px}
+.bulamadin.ekle1{border-color:#c77700;background:color-mix(in srgb,#f0954a 12%,var(--bg))}
+.bulamadin.ekle1 button{background:#c77700}
+.hatirla{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
+.hatirla input{width:22px;height:22px;accent-color:var(--g)}
+.onayDugme .gonder{background:var(--g);border-color:var(--g);color:#fff}
 .empty-ekle{margin-top:14px}
 dialog.ozel{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(460px,100vw - 20px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
@@ -183,6 +188,10 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .etk{display:inline-block;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:2px}
 </style>
 <main class="wrap">
+  <div class="bulamadin ekle1" role="note">
+    <div class="bt"><b>➕ Hâlihazırda verdiğiniz siparişe bir ürün mü eklemek istiyorsunuz?</b><span>Unuttuğunuz veya eklemek istediğiniz bir ürün mü var? Siparişi baştan yazmayın; sadece o ürünü aynı firma adıyla gönderin, siparişinize eklenir.</span></div>
+    <button type="button" id="ekleNasil">Nasıl eklerim?</button>
+  </div>
   <div class="bulamadin" role="note">
     <div class="bt"><b>🔎 İstediğiniz ürünü bulamadınız mı?</b><span>Ürünün adını ve miktarını kendiniz yazıp sepete ekleyin.</span></div>
     <button type="button" data-ozel>✍️ Ürünü kendim yazayım</button>
@@ -264,6 +273,14 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
 </dialog>
 <div class="tesekkur" id="tesekkur" role="status" hidden><span>✅ Siparişiniz WhatsApp'a aktarıldı. Mesajı gönderdiyseniz işlem tamam; sepetiniz temizlendi.</span><button type="button" onclick="this.parentNode.hidden=true" aria-label="Kapat">✕</button></div>
+<dialog class="ozel onay" id="ekBilgi" aria-labelledby="ekBilgiBaslik">
+  <div class="onayIc">
+    <h2 id="ekBilgiBaslik">Sepetinizi kontrol ettiniz mi?</h2>
+    <p class="aciklama" id="ekBilgiMetin"><b>Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa siparişi tekrar oluşturmayın.</b> Sadece istediğiniz ürünü <b>aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.</p>
+    <label class="hatirla" id="ekBilgiTik"><input type="checkbox" id="ekBilgiGizle"> Bunu bir daha gösterme</label>
+    <div class="onayDugme"><button type="button" class="vazgec" id="ekBilgiGeri">Sepete dön</button><button type="button" class="gonder" id="ekBilgiTamam">Sepetimi kontrol ettim, gönder</button></div>
+  </div>
+</dialog>
 <dialog class="ozel onay" id="silOnay" aria-labelledby="silBaslik">
   <div class="onayIc">
     <h2 id="silBaslik">Ürünü silmek istiyor musunuz?</h2>
@@ -566,12 +583,41 @@ $('wa').addEventListener('click', e => {
     if (ilk.scrollIntoView) ilk.scrollIntoView({ block: 'center', behavior: 'smooth' }); ilk.focus({ preventScroll: true });
     return;
   }
+  // Gönderilmeden önce: "unuttuğunuz ürünü aynı firma adıyla gönderin" hatırlatması (bir daha gösterme → 1 hafta gösterilmez)
+  if (!ekBilgiGecildi && ekBilgiGosterilsin()){ e.preventDefault(); ekBilgiAc(true); return; }
+  ekBilgiGecildi = false;
   saveFirma(); siparisKaydet();
   // Sipariş gönderildi: sepet boşaltılır (firma bilgileri kalır). WhatsApp bağlantısı bu tıklamada zaten açıldığı için
   // sayfa bir sonraki adımda yenilenir.
   state.cart = []; state.form.snot = ''; $('not').value = ''; Object.keys(draft).forEach(k => delete draft[k]); Object.keys(taslakBirim).forEach(k => delete taslakBirim[k]); save();
   setTimeout(() => { closeCart(); renderList(); renderCart(); tesekkur(); }, 0);
 });
+// ---- Siparişe ürün ekleme hatırlatması ----
+const EKB_KEY = 'csm-ek-hatirlatma-v1', HAFTA_MS = 7 * 864e5;
+let ekBilgiGecildi = false;
+function ekBilgiGosterilsin(){ try { const t = +localStorage.getItem(EKB_KEY) || 0; return !(t && Date.now() - t < HAFTA_MS); } catch(e){ return true; } }
+function ekBilgiAc(gonderme){
+  const d = $('ekBilgi'); d.dataset.gonder = gonderme ? '1' : '';
+  $('ekBilgiBaslik').textContent = gonderme ? 'Sepetinizi kontrol ettiniz mi?' : 'Siparişinize ürün eklemek mi istiyorsunuz?';
+  $('ekBilgiMetin').innerHTML = gonderme
+    ? '<b>Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa siparişi tekrar oluşturmayın.</b> Sadece istediğiniz ürünü <b>aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.'
+    : 'Siparişi baştan yazmanıza gerek yok. <b>Sadece eklemek istediğiniz ürünü</b> sepete ekleyin ve <b>aynı firma adıyla</b> WhatsApp\'a gönderin; ürün verdiğiniz siparişe eklenecektir.';
+  $('ekBilgiTik').hidden = !gonderme; $('ekBilgiGizle').checked = false;
+  $('ekBilgiGeri').textContent = gonderme ? 'Sepete dön' : 'Kapat';
+  $('ekBilgiTamam').textContent = gonderme ? 'Sepetimi kontrol ettim, gönder' : 'Anladım, ürünü seçeyim';
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  $('ekBilgiTamam').focus();
+}
+function ekBilgiKapat(){ const d = $('ekBilgi'); if (d.close) d.close(); else d.removeAttribute('open'); }
+$('ekBilgiGeri').addEventListener('click', ekBilgiKapat);
+$('ekBilgiTamam').addEventListener('click', () => {
+  const gonder = $('ekBilgi').dataset.gonder === '1';
+  if (gonder && $('ekBilgiGizle').checked){ try { localStorage.setItem(EKB_KEY, String(Date.now())); } catch(e){} }
+  ekBilgiKapat();
+  if (gonder){ ekBilgiGecildi = true; $('wa').click(); } // aynı dokunuşla WhatsApp açılır
+  else { const q = $('q'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); } // klavye açılmasın diye odaklanmaz
+});
+$('ekleNasil').addEventListener('click', () => ekBilgiAc(false));
 // ---- Ana ekrana ekle ----
 // Android/Chrome tarayıcı izin verirse tek dokunuşla ekler; iPhone'da (Safari) ve diğerlerinde adımları gösterir.
 // Sayfa zaten ana ekrandan açıldıysa düğme görünmez.
