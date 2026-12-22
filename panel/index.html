@@ -68,13 +68,19 @@ dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
 .geriBant{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--g);border-radius:14px;padding:8px 10px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px)}
 .sil1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
 .sil1 .yi{flex:1 1 240px;min-width:0}
+.sil1.secili{border-color:var(--g)}
+.sil1 .silsec,.silhep input{width:20px;height:20px;accent-color:var(--g)}
+.silbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;background:var(--card);padding:6px 0;z-index:1}
+.silhep{display:flex;gap:8px;align-items:center;font-weight:600;margin-right:auto}
+.btn.tehlike.emin,.btn.kalici.emin{background:var(--r);border-color:var(--r);color:#fff}
+.btn.kalici{color:var(--r);border-color:color-mix(in srgb,var(--r) 50%,var(--line))}
 .sil1 small{display:block;color:var(--mute)}
 .fark{margin:4px 0 0;padding-left:18px;font-size:14px}
-.fark .ek{color:#2e9e4f;font-weight:600}.fark .cik{color:#d93025;font-weight:600}.fark .deg{color:#c77700;font-weight:600}
-.ayniuyari{font-weight:700;color:#c77700}
-.ekuyari{font-weight:700;color:#2e7dd1}
-.rozet.gec{background:color-mix(in srgb,#8a5cf5 20%,transparent);color:#6a3fd1}
-.rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:#b35c00}
+.fark .ek{color:var(--g);font-weight:600}.fark .cik{color:var(--r);font-weight:600}.fark .deg{color:light-dark(#a35f00,#ffc266);font-weight:600}
+.ayniuyari{font-weight:700;color:light-dark(#a35f00,#ffc266)}
+.ekuyari{font-weight:700;color:light-dark(#1d5fa8,#8fc2ff)}
+.rozet.gec{background:color-mix(in srgb,#8a5cf5 20%,transparent);color:light-dark(#5a32b8,#c9b3ff)}
+.rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:light-dark(#9a4f00,#ffc08a)}
 .denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
 .deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
 .kart .secbox{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--r);cursor:pointer}
@@ -824,9 +830,23 @@ $('ayniFirma').addEventListener('click', e => {
 // ---- Silinen siparişler ve geri alma ----
 let silinenSip = [], geriNolar = [], geriZaman = null;
 function silinenSayCiz(){ $('silSay').textContent = silinenSip.length ? '(' + silinenSip.length + ')' : ''; }
+let silSecili = new Set(), silEminNo = null, silEminZaman = null;
 function silinenleriCiz(){
-  $('silListe').innerHTML = silinenSip.length ? silinenSip.map(s => `<div class="sil1"><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b><small>Teslimat: ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'} · ${s.urunler.length} ürün · silinme: ${esc(zaman(s.silinme))}</small><small>${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</small></div><button type="button" class="btn dolu" data-gerial="${esc(s.no)}">↩ Geri al</button></div>`).join('')
+  silSecili = new Set([...silSecili].filter(no => silinenSip.some(s => s.no === no)));
+  const n = silSecili.size, emin = k => silEminNo === k;
+  $('silListe').innerHTML = silinenSip.length
+    ? `<div class="silbar"><label class="silhep"><input type="checkbox" id="silHepsiSec"${n && n === silinenSip.length ? ' checked' : ''}> Tümünü seç</label>`
+      + `<button type="button" class="btn" data-sgeri ${n ? '' : 'disabled'}>↩ Seçilenleri geri al${n ? ' (' + n + ')' : ''}</button>`
+      + `<button type="button" class="btn tehlike${emin('#secili') ? ' emin' : ''}" data-skalici="#secili" ${n ? '' : 'disabled'}>${emin('#secili') ? `Emin misiniz? ${n} sipariş kalıcı silinecek` : '🗑 Seçilenleri kalıcı sil' + (n ? ' (' + n + ')' : '')}</button>`
+      + `<button type="button" class="btn tehlike${emin('#hepsi') ? ' emin' : ''}" data-skalici="#hepsi">${emin('#hepsi') ? `Emin misiniz? ${silinenSip.length} siparişin hepsi kalıcı silinecek` : '🗑 Hepsini kalıcı sil'}</button></div>`
+      + silinenSip.map(s => `<div class="sil1${silSecili.has(s.no) ? ' secili' : ''}"><input type="checkbox" class="silsec" data-ssec="${esc(s.no)}" aria-label="${esc(s.firma || 'Sipariş')} seç"${silSecili.has(s.no) ? ' checked' : ''}><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b><small>Teslimat: ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'} · ${s.urunler.length} ürün · silinme: ${esc(zaman(s.silinme))}</small><small>${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</small></div><button type="button" class="btn dolu" data-gerial="${esc(s.no)}">↩ Geri al</button><button type="button" class="btn sade kalici${emin(s.no) ? ' emin' : ''}" data-skalici="${esc(s.no)}">${emin(s.no) ? 'Emin misiniz? Geri alınamaz' : 'Kalıcı sil'}</button></div>`).join('')
     : '<p class="meta">Son 30 günde silinen sipariş yok.</p>';
+}
+async function kaliciSil(govde){
+  const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'silinenKaliciSil', sifre, ...govde }) })).json();
+  if (!v.ok) throw new Error(v.hata || 'sil');
+  if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); }
+  silEminNo = null; silinenleriCiz(); return v;
 }
 async function geriAl(nolar){
   const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'geriAl', sifre, nolar }) })).json();
@@ -846,13 +866,39 @@ $('geriBtn').addEventListener('click', async () => {
   catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = 'Geri alınamadı, “↩ Silinenler”den deneyin.'; }
 });
 $('geriKapat').addEventListener('click', () => { $('geriBant').hidden = true; });
-$('silAc').addEventListener('click', () => { $('silDHata').hidden = true; silinenleriCiz(); $('silD').showModal(); });
+$('silAc').addEventListener('click', () => { $('silDHata').hidden = true; silSecili.clear(); silEminNo = null; silinenleriCiz(); $('silD').showModal(); });
 $('silDKapat').addEventListener('click', () => $('silD').close());
+$('silListe').addEventListener('change', e => {
+  if (e.target.id === 'silHepsiSec'){ silSecili = e.target.checked ? new Set(silinenSip.map(s => s.no)) : new Set(); silEminNo = null; silinenleriCiz(); return; }
+  const c = e.target.closest('[data-ssec]'); if (!c) return;
+  if (c.checked) silSecili.add(c.dataset.ssec); else silSecili.delete(c.dataset.ssec); silEminNo = null; silinenleriCiz();
+});
 $('silListe').addEventListener('click', async e => {
-  const b = e.target.closest('[data-gerial]'); if (!b) return;
-  b.disabled = true; b.textContent = 'Geri alınıyor…';
-  try { await geriAl([b.dataset.gerial]); }
-  catch(x){ b.disabled = false; b.textContent = '↩ Geri al'; $('silDHata').textContent = 'Geri alınamadı, tekrar deneyin.'; $('silDHata').hidden = false; }
+  const hata = m => { $('silDHata').textContent = m; $('silDHata').hidden = false; };
+  $('silDHata').hidden = true;
+  const b = e.target.closest('[data-gerial]');
+  if (b){
+    b.disabled = true; b.textContent = 'Geri alınıyor…';
+    try { await geriAl([b.dataset.gerial]); silSecili.delete(b.dataset.gerial); silinenleriCiz(); }
+    catch(x){ b.disabled = false; b.textContent = '↩ Geri al'; hata('Geri alınamadı, tekrar deneyin.'); }
+    return;
+  }
+  const sg = e.target.closest('[data-sgeri]');
+  if (sg && silSecili.size){
+    sg.disabled = true; sg.textContent = 'Geri alınıyor…';
+    try { await geriAl([...silSecili]); silSecili.clear(); silinenleriCiz(); } catch(x){ silinenleriCiz(); hata('Geri alınamadı, tekrar deneyin.'); }
+    return;
+  }
+  const k = e.target.closest('[data-skalici]'); if (!k) return;
+  const hedef = k.dataset.skalici;
+  // İki adımda: ilk dokunuş "Emin misiniz?" sorar, 5 sn içinde ikinci dokunuş kalıcı siler.
+  if (silEminNo !== hedef){ silEminNo = hedef; clearTimeout(silEminZaman); silEminZaman = setTimeout(() => { silEminNo = null; if ($('silD').open) silinenleriCiz(); }, 5000); silinenleriCiz(); return; }
+  clearTimeout(silEminZaman); k.disabled = true; k.textContent = 'Siliniyor…';
+  try {
+    const v = await kaliciSil(hedef === '#hepsi' ? { hepsi: true } : { nolar: hedef === '#secili' ? [...silSecili] : [hedef] });
+    if (hedef !== '#hepsi' && hedef !== '#secili') silSecili.delete(hedef); else silSecili.clear();
+    silinenleriCiz(); $('silDHata').hidden = false; $('silDHata').textContent = `✓ ${v.silinen} sipariş kalıcı olarak silindi.`;
+  } catch(x){ silEminNo = null; silinenleriCiz(); hata('Silinemedi, tekrar deneyin.'); }
 });
 async function topluSiparisSil(nolar, btn, yazi){
   btn.disabled = true; btn.textContent = 'Siliniyor…';

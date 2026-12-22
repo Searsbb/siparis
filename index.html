@@ -152,6 +152,8 @@ main{padding:18px 0 140px}
 .gecuyari{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#f0954a 18%,var(--bg));border:1px solid #f0954a;font-size:14px;color:var(--ink)}
 .bulamadin.ekle1{border-color:#c77700;background:color-mix(in srgb,#f0954a 12%,var(--bg))}
 .bulamadin.ekle1 button{background:#c77700}
+.aciklama .kirmizi{color:var(--r);font-weight:800}
+.aciklama .yesil{color:var(--g);font-weight:800}
 .hatirla{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
 .hatirla input{width:22px;height:22px;accent-color:var(--g)}
 .onayDugme .gonder{background:var(--g);border-color:var(--g);color:#fff}
@@ -607,8 +609,8 @@ function ekBilgiAc(gonderme){
   const d = $('ekBilgi'); d.dataset.gonder = gonderme ? '1' : '';
   $('ekBilgiBaslik').textContent = gonderme ? 'Sepetinizi kontrol ettiniz mi?' : 'Siparişinize ürün eklemek mi istiyorsunuz?';
   $('ekBilgiMetin').innerHTML = gonderme
-    ? '<b>Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa siparişi tekrar oluşturmayın.</b> Sadece istediğiniz ürünü <b>aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.'
-    : 'Siparişi baştan yazmanıza gerek yok. <b>Sadece eklemek istediğiniz ürünü</b> sepete ekleyin ve <b>aynı firma adıyla</b> WhatsApp\'a gönderin; ürün verdiğiniz siparişe eklenecektir.';
+    ? 'Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sadece istediğiniz ürünü</b> <b class="yesil">aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.'
+    : '<b class="kirmizi">Siparişi baştan yazmanıza gerek yok.</b> <b class="yesil">Sadece eklemek istediğiniz ürünü</b> sepete ekleyin ve <b class="yesil">aynı firma adıyla</b> WhatsApp\'a gönderin; ürün verdiğiniz siparişe eklenecektir.';
   $('ekBilgiTik').hidden = !gonderme; $('ekBilgiGizle').checked = false;
   $('ekBilgiGeri').textContent = gonderme ? 'Sepete dön' : 'Kapat';
   $('ekBilgiTamam').textContent = gonderme ? 'Sepetimi kontrol ettim, gönder' : 'Anladım, ürünü seçeyim';
