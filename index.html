@@ -425,9 +425,14 @@ const draft = {};
 
 function inCart(id){ return state.cart.find(x=>x.id===id); }
 
+// Aramada ürünün adı dışında tanınan adlar: Excel'deki kısa adı (Hıyar, Kır Biber…) ve halk arasındaki adlar.
+const ARAMA_EK = { 'Biber (Cappy)': 'kapya kırmızı biber', "Aysberk (Kasa 6-9'lu)": 'iceberg marul', "Kıvırcık (Kasa 6'lı)": 'marul',
+  "Kırmızı Kıvırcık (Kasa 8'li)": 'marul', 'Domates (Kokteyl)': 'çeri cherry', 'Salatalık': 'hıyar', 'Biber (Sivri)': 'acı biber' };
+const aramaMetni = x => ' ' + norm(x.n + ' ' + (((window.EXCEL_ADLARI || {})[x.n] || [])[0] || '') + ' ' + (ARAMA_EK[x.n] || '')).replace(/[()'’\-\/]/g, ' ').replace(/\s+/g, ' ');
 function renderList(){
-  const q = norm(state.q.trim());
-  const show = P.filter(x => !x.gizli && (!state.cat || x.c===state.cat) && (!q || (' '+norm(x.n)).replace(/[()'’]/g,' ').includes(' '+q)));
+  const q = norm(state.q.trim()), kelimeler = q.split(/\s+/).filter(Boolean);
+  // Her kelime bir kelime başında geçmeli (sıra önemsiz): "biber kapya", "kapya", "domates lüx" hepsi bulur.
+  const show = P.filter(x => !x.gizli && (!state.cat || x.c===state.cat) && (!q || (h => kelimeler.every(k => h.includes(' ' + k)))(aramaMetni(x))));
   if (!show.length){ $('list').innerHTML = `<div class="empty">“${esc(state.q.trim())}” listede bulunamadı. Farklı bir isim ya da ilk birkaç harfini deneyin.<br><button type="button" class="empty-ekle" data-ozel data-ad="${esc(state.q.trim())}">✍️ “${esc(state.q.trim())}” ürününü kendim ekleyeyim</button></div>`; return; }
   $('list').innerHTML = Object.keys(CAT).filter(c=>show.some(x=>x.c===c)).map(c => `
     <section class="sec" data-c="${c}"><h2><span class="ik" aria-hidden="true">${SIMGE[c][0]}</span><span>${CAT[c]} <small>${show.filter(x=>x.c===c).length} ürün</small></span><span class="em" aria-hidden="true">${SIMGE[c][1]}</span></h2><div class="grid">
@@ -523,7 +528,7 @@ $('list').addEventListener('click', e => {
   draft[id] = toNum(inp.value);
   if (b.dataset.a === 'add'){
     const us = $('u-'+id), u = us ? us.dataset.v : byId[id].u;
-    const q = fix(inp.value, u); if (!q){ inp.value = '1'; inp.focus(); return; }
+    const q = fix(inp.value, u); if (!q){ inp.value = '1'; return; } // 0 yazıldıysa 1'e döner; odaklanmaz (telefonda klavye açılmasın)
     delete draft[id]; delete taslakBirim[id];
     const pos = state.cart.findIndex(x=>x.id===id);
     if (pos > -1) state.cart.splice(pos,1);

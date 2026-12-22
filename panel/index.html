@@ -531,6 +531,7 @@ async function yukle(sessiz){
     if (!v.ok && v.hata === 'sifre'){ cikis(true); return; }
     if (!v.ok || !Array.isArray(v.siparisler)) throw new Error('cevap');
     const yeniGelen = ilkYukleme ? [] : v.siparisler.filter(s => s.no && !siparisler.some(x => x.no === s.no));
+    const yeniTekrar = ilkYukleme ? [] : v.siparisler.filter(s => s.tekrar > 0 && s.tekrar > ((siparisler.find(x => x.no === s.no) || {}).tekrar || 0));
     siparisler = v.siparisler;
     if (Array.isArray(v.gizli)) gizliListe = v.gizli.map(String);
     if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
@@ -548,6 +549,11 @@ async function yukle(sessiz){
     $('hataKutu').hidden = true;
     $('durumYazi').textContent = 'Son güncelleme ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) + ' · her dakika kendiliğinden yenilenir';
     ciz();
+    if (yeniTekrar.length && !yeniGelen.length){
+      zil(); setTimeout(zil, 700); try { navigator.vibrate?.(200); } catch(e){}
+      document.title = '⚠️ Aynı sipariş 2 kez geldi – Sipariş paneli';
+      $('ayniFirma').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
     if (yeniGelen.length){
       bildir(yeniGelen.length);
       const cift = yeniGelen.filter(s => cifteSiparisNo.has(s.no)), deg = yeniGelen.filter(s => ekSiparisTur.get(s.no) === 'degisik');
@@ -692,7 +698,7 @@ function ciz(){
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
       </div>
-      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
+      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${s.tekrar > 0 ? ` <span class="rozet cift">⚠️ ${s.tekrar + 1} kez gönderildi (tek sayıldı)</span>` : ''}${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
       <div class="bilgi">
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
@@ -742,14 +748,21 @@ function grupTuru(l){
   const ekMi = l.slice(1).every((s, i) => { const once = new Set(l.slice(0, i + 1).flatMap(x => x.urunler.map(ad))); return s.urunler.every(u => !once.has(ad(u))); });
   return ekMi ? 'ek' : 'degisik';
 }
+// Birebir aynı sipariş aynı gün yeniden gönderilince sunucu onu ikinci kez yazmaz, ilk siparişe "tekrar" sayısı ekler.
+function tekrarlananlar(){
+  let ayri; try { ayri = new Set(JSON.parse(oku(AGKEY) || '[]')); } catch(e){ ayri = new Set(); }
+  const bugun = bugunK();
+  return siparisler.filter(s => s.tekrar > 0 && (!teslim(s) || teslim(s) >= bugun) && !ayri.has('T' + s.no + ':' + s.tekrar));
+}
 function cizAyniFirma(){
-  const gr = ayniFirmaGruplari();
+  const gr = ayniFirmaGruplari(), tk = tekrarlananlar();
   ekSiparisNo = new Set(gr.flatMap(l => l.slice(1).map(s => s.no)));
   cifteSiparisNo = new Set(gr.flatMap(l => l.slice(1).filter((s, i) => !siparisFarki(l[i], s).length).map(s => s.no)));
   ekSiparisTur = new Map(gr.flatMap(l => { const t = grupTuru(l); return l.slice(1).map(s => [s.no, t]); }));
-  $('ayniFirma').hidden = !gr.length;
+  $('ayniFirma').hidden = !gr.length && !tk.length;
   const nolar = l => esc(l.map(s => s.no).join(','));
-  $('ayniFirma').innerHTML = gr.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “↩ Silinenler”den geri alınabilir.</span></div>`
+  $('ayniFirma').innerHTML = gr.length || tk.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length + tk.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “↩ Silinenler”den geri alınabilir.</span></div>`
+    + tk.map(s => `<div class="yu"><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b> <small style="display:inline">· ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'}</small><span class="sp ayniuyari">⚠️ Aynı sipariş ${s.tekrar + 1} kez gönderildi (ilk: ${esc(zaman(s.tarih))}, son: ${esc(zaman(s.tekrarSon))}). Tekrarlar sayılmadı; Excel'de tek sipariş olarak var.</span><span class="sp">${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span></div><button type="button" class="btn sade" data-ayri="${esc('T' + s.no + ':' + s.tekrar)}">Tamam, gördüm</button></div>`).join('')
     + gr.map(l => {
       const farklar = l.slice(1).map((s, i) => siparisFarki(l[i], s)), tur = grupTuru(l), ayni = tur === 'ayni', ek = tur === 'ek';
       return `<div class="yu"><div class="yi"><b>${esc(l[0].firma)}</b> <small style="display:inline">· ${esc(tarihUzun(teslim(l[0])))} · ${l.length} sipariş</small>`
