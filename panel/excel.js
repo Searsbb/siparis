@@ -36,6 +36,43 @@
   const genislik = t => [...String(t)].reduce((a, c) => a + (/\d/.test(c) ? 556 : (ARIAL[c] || 600)), 0) * 10 * 96 / 72 / 1000;
   const SUTUN_GENISLIK = { A: 14.99, B: 14.99, C: 15.13, D: 14.41, E: 13.99 }; // şablondaki sütun genişlikleri
   const sigar = (t, sutun) => genislik(t) <= SUTUN_GENISLIK[sutun || 'A'] * 7.33 + 0.5;
+  // Firma adının yanındaki parça sayısı: "PİLİTA (12)". Ad kalın 9 punto, parantez ince 7 punto yazılır. Ad uzunsa sığana kadar
+  // en az 7 puntoya küçültülür; yine sığmazsa sayı başa alınır ki hücrenin sonunda kesilip kaybolmasın: "(12) ÇOK UZUN AD".
+  const ARIAL_KALIN = { ' ': 278, A: 722, B: 722, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 556, K: 722, L: 611, M: 833,
+    N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611, '.': 278, ',': 278, '-': 333, '&': 722, "'": 238, '/': 278, '(': 333, ')': 333 };
+  const kalinGenislik = (t, punto) => [...String(t).replace(/ı/g, 'I').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()]
+    .reduce((a, c) => a + (/\d/.test(c) ? 556 : (ARIAL_KALIN[c] || 722)), 0) * punto * 96 / 72 / 1000;
+  const PARCA_PUNTO = 7;
+  function adBicim(ad, parca, sutun) {
+    const ek = [...` (${yaziSayi(parca)})`].reduce((a, c) => a + (/\d/.test(c) ? 556 : c === ' ' || c === ',' ? 278 : 333), 0) * PARCA_PUNTO * 96 / 72 / 1000;
+    const yer = SUTUN_GENISLIK[sutun] * 7 - 3; // hücrenin iç boşluğu ve kalın kenarlığı düşülür
+    for (const punto of [9, 8.5, 8, 7.5, 7]) if (kalinGenislik(ad, punto) + ek <= yer) return { punto, basta: false };
+    return { punto: 7, basta: true };
+  }
+  // Bir satırın kaç parça olduğu, yazısından. Kasa/çuval (birimsiz) kendi sayısı kadar; kg/Pk/Bğ/Adt satırı 1; ot satırında her ot 1.
+  // Önizlemede elle yapılan düzeltmeler de bu kuralla sayılır.
+  function satirParca(yazi) {
+    const t = String(yazi).trim();
+    // Ot satırı; elle yazılan biçimleri de tanır: "20N/5M/7D", "Ku/3D/3R", "5Rey/15Roka", "20/M", "20M"
+    if (t.includes('/') || /^\d+(?:[.,]\d+)?(M|D|N|Re|R|T|Ku|K|S|F)$/.test(t))
+      return t.split('/').filter(p => /[a-zçğıöşü]/i.test(p) && !/^\s*0+(?![\d.,])/.test(p)).length;
+    const m = /^(\d+(?:[.,]\d+)?)\s*(\S*)/.exec(t);
+    if (!m || !(sayi(m[1]) > 0)) return 0;
+    return /^(kg|pk|bğ|adt|adet)\.?$/i.test(m[2]) ? 1 : sayi(m[1]);
+  }
+  const yuvarla = n => Math.round(n * 100) / 100;
+  // Firma adı hücresinden sonraki kalın hücreye (bakiye satırı ya da sonraki firma) kadar olan satırların parça toplamı.
+  // Firma iki sütuna bölünmüşse sayım sonraki sütunun başından sürer. oku(ref) -> { yazi, kalin }
+  function firmaParca(ref, oku) {
+    let s = SUTUN.indexOf(ref[0]), r = +ref.slice(1) + 1, t = 0;
+    for (; s < SUTUN.length; s++, r = ILK) for (; r <= SON + 1; r++) {
+      const h = oku(SUTUN[s] + r); if (!h) continue;
+      if (h.kalin) return yuvarla(t);
+      if (!h.ekBakiye) t += satirParca(h.yazi);
+    }
+    return yuvarla(t);
+  }
+
   const OT_KASA = { M: 20, N: 20, D: 20, R: 20, T: 20, S: 20, Re: 20, Ku: 20, F: 20 };
   const var_ = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // Panelde seçilebilen birimler ve Excel'deki karşılıkları
@@ -299,6 +336,8 @@
         const tasacak = boy - (SON + 2 - r);
         if (tasima && r !== ILK && tasacak > TASMA_SINIR && boy <= SON + 2 - ILK) { s++; r = ILK; }
         koy(f.ad, true);
+        const adRef = s < SUTUN.length ? SUTUN[s] + (r - 1) : null;
+        if (adRef) sol[adRef].parca = yuvarla(f.kalemler.reduce((a, k) => a + (k.tur === 'adet' ? k.q : 1), 0) + Object.values(f.otlar).filter(q => q > 0).length);
         f.satirlar.forEach(y => {
           // Ot satırı dar bir sütuna (D, E) düştüyse ve sığmıyorsa "Ku" yerine "K" yazılır
           const sut = SUTUN[r > SON ? s + 1 : s];
@@ -358,6 +397,15 @@
     return xml.replace(re, yeni);
   }
 
+  // Firma adı + parça sayısı: tek hücrede iki farklı yazı biçimi (ad kalın, parantez ince ve küçük)
+  function adHucre(xml, ref, v) {
+    const b = adBicim(v.yazi, v.parca, ref[0]), sy = yaziSayi(v.parca);
+    const rp = (kalin, punto) => `<rPr>${kalin ? '<b/>' : ''}<sz val="${punto}"/><rFont val="Arial"/><family val="2"/><charset val="162"/></rPr>`;
+    const r = (t, kalin, punto) => `<r>${rp(kalin, punto)}<t xml:space="preserve">${xmlKac(t)}</t></r>`;
+    const ic = b.basta ? r(`(${sy}) `, false, PARCA_PUNTO) + r(v.yazi, true, b.punto) : r(v.yazi, true, b.punto) + r(` (${sy})`, false, PARCA_PUNTO);
+    return hucre(xml, ref, '', STIL.kalin).replace(`<c r="${ref}" s="${STIL.kalin}"/>`, () => `<c r="${ref}" s="${STIL.kalin}" t="inlineStr"><is>${ic}</is></c>`);
+  }
+
   const STIL = { kalin: '5', duz: '6' };
 
   async function yaz(m, sablon, JSZip, cikti) {
@@ -366,7 +414,7 @@
     let xml = await zip.file(yol).async('string');
     xml = hucre(xml, 'A1', m.baslik.sol);
     xml = hucre(xml, 'G1', m.baslik.sag);
-    for (const [ref, v] of Object.entries(m.sol)) xml = hucre(xml, ref, v.yazi, v.kalin ? STIL.kalin : STIL.duz);
+    for (const [ref, v] of Object.entries(m.sol)) xml = v.kalin && v.yazi && v.parca > 0 ? adHucre(xml, ref, v) : hucre(xml, ref, v.yazi, v.kalin ? STIL.kalin : STIL.duz);
     m.sag.forEach((x, i) => {
       const r = ILK + i;
       xml = hucre(xml, 'H' + r, x.ad);
@@ -377,6 +425,6 @@
     return zip.generateAsync({ type: cikti || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   }
 
-  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ekBakiye, ILK, SON, SUTUN };
+  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ekBakiye, adBicim, satirParca, firmaParca, ILK, SON, SUTUN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.ExcelSablon = api;
 })(typeof window !== 'undefined' ? window : globalThis);

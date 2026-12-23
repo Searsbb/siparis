@@ -189,6 +189,9 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px}
 .sayfa td.b{font-weight:700}
+.sayfa td[data-parca]::after{content:" (" attr(data-parca) ")";font-weight:400;font-size:7pt;line-height:0}
+.sayfa td[data-parca].pbas::after{content:none}
+.sayfa td[data-parca].pbas::before{content:"(" attr(data-parca) ") ";font-weight:400;font-size:7pt;line-height:0}
 .sayfa td[data-not]{position:relative}
 /* Önizlemede renkler (yalnızca panelde; indirilen Excel ve baskı tamamen siyah-beyaz) */
 .sayfa td[data-durum="elle"]{background:#cdeccf}
@@ -505,7 +508,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=15"></script>
-<script src="excel.js?v=20"></script>
+<script src="excel.js?v=21"></script>
 <script>
 (() => {
 const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
@@ -1521,6 +1524,7 @@ function xlCiz(){
   }
   g += '</table>';
   $('xlSayfa').innerHTML = h + g;
+  Object.keys(m.sol).forEach(parcaGoster);
   requestAnimationFrame(xlSigdir);
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
   if (!xl.listeKoru) kasaListeCiz(m);
@@ -1644,9 +1648,31 @@ const xlHucre = ref => $('xlSayfa').querySelector(`td[data-ref="${ref}"]`);
 $('xlBakiye').addEventListener('input', e => { const i = e.target.closest('[data-bref]'); if (!i) return; const d = i.value.trim(); xlHucre(i.dataset.bref).textContent = d; bakiyeYaz(i.dataset.bfirma, d); });
 $('xlBakiye').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
 $('xlSayfa').addEventListener('input', e => { const td = e.target.closest('td[data-ref]'); if (!td) return; const i = $('xlBakiye').querySelector(`[data-bref="${td.dataset.ref}"]`); if (i){ i.value = td.textContent.trim(); bakiyeYaz(i.dataset.bfirma, i.value); } });
+// Firma adının yanındaki parça sayısı ("PİLİTA (12)"): hücrenin yazısına karışmaz, ad düzenlenirken sayı bozulmaz.
+function parcaGoster(ref){
+  const v = xl.model.sol[ref], td = xlHucre(ref); if (!v || !td || !v.kalin || v.parca == null) return;
+  const ad = td.textContent.trim(), n = v.parca;
+  if (!ad || !(n > 0)) { delete td.dataset.parca; td.classList.remove('pbas'); td.style.fontSize = ''; return; }
+  const b = ExcelSablon.adBicim(ad, n, ref[0]);
+  td.dataset.parca = String(n).replace('.', ','); td.classList.toggle('pbas', b.basta); td.style.fontSize = b.punto === 9 ? '' : b.punto + 'pt';
+}
+// Önizlemede bir satır elle değişince firmanın parça sayısı ve sağ alttaki genel toplam yeniden hesaplanır.
+function parcaSay(){
+  const sol = xl.model.sol; let fark = 0;
+  const oku = ref => { const y = xlHucre(ref).textContent.trim(), e = sol[ref]; return y || e ? { ...e, yazi: y } : null; };
+  Object.keys(sol).forEach(ref => {
+    const v = sol[ref]; if (!v.kalin || v.parca == null) return;
+    const n = ExcelSablon.firmaParca(ref, oku); fark += n - v.parca; v.parca = n; parcaGoster(ref);
+  });
+  if (!fark) return;
+  const son = [...$('xlSayfa').querySelectorAll('td[data-k="deger"]')].filter(t => t.textContent.trim()).pop();
+  if (son && !son.previousElementSibling.textContent.trim() && /^\d+(,\d+)?$/.test(son.textContent.trim()))
+    son.textContent = String(Math.round((parseFloat(son.textContent.replace(',', '.')) + fark) * 100) / 100).replace('.', ',');
+}
+$('xlSayfa').addEventListener('input', e => { if (e.target.closest('td[data-ref]')) parcaSay(); });
 function xlModelOku(){
   const m = xl.model, sol = {};
-  $('xlSayfa').querySelectorAll('td[data-ref]').forEach(td => { const y = td.textContent.replace(/\s+$/,''); const eski = m.sol[td.dataset.ref]; if (y || (eski && eski.kalin)) sol[td.dataset.ref] = { yazi: y, kalin: !!(eski && eski.kalin) }; });
+  $('xlSayfa').querySelectorAll('td[data-ref]').forEach(td => { const y = td.textContent.replace(/\s+$/,''); const eski = m.sol[td.dataset.ref]; if (y || (eski && eski.kalin)) sol[td.dataset.ref] = { yazi: y, kalin: !!(eski && eski.kalin), ...(eski && eski.parca != null ? { parca: eski.parca } : {}) }; });
   const sag = [];
   for (let r = 2; r <= 45; r++){
     const ad = ($('xlSayfa').querySelector(`td[data-sag="${r}"][data-k="ad"]`).textContent || '').trim();
@@ -1739,6 +1765,9 @@ function yazdir(){
 .sayfa table{border-collapse:collapse;table-layout:fixed;font:9pt Arial,Helvetica,sans-serif}
 .sayfa caption{font:bold 12pt Arial,Helvetica,sans-serif;padding-bottom:2px;white-space:pre;color:#000}
 .sayfa td{border-top:1px solid #000;border-bottom:1px solid #000;border-left:2px solid #000;border-right:2px solid #000;height:17px;padding:0 3px;white-space:nowrap;overflow:hidden;line-height:15px;color:#000;background:#fff}
+.sayfa td[data-parca]::after{content:" (" attr(data-parca) ")";font-weight:400;font-size:7pt;line-height:0}
+.sayfa td[data-parca].pbas::after{content:none}
+.sayfa td[data-parca].pbas::before{content:"(" attr(data-parca) ") ";font-weight:400;font-size:7pt;line-height:0}
 .sayfa td.b{font-weight:700}.sayfa .sg td{font-size:10pt}.sayfa .sg td.v{text-align:center;border-left:0}.sayfa .sg td.t{border-left:2px solid #000}.sayfa tr.ilk td{border-top:2px solid #000}`;
   const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
   document.body.appendChild(f);
