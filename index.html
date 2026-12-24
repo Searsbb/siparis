@@ -147,6 +147,23 @@ main{padding:18px 0 140px}
 .steps li{padding:3px 9px}
 .bar{padding:10px 0}
 }
+/* Masaüstü ve tablet: telefondaki belirgin düğmelerin aynısı */
+@media(min-width:601px){
+.item{align-content:start}
+.item .row{flex-direction:column;align-items:stretch;gap:8px}
+.item .qty{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;width:100%;border:0;background:transparent;overflow:visible}
+.item .qty input{width:100%;height:52px;font-size:21px;font-weight:800;padding:0}
+.item .qty button{width:52px;height:52px;border-radius:14px;font-size:28px;font-weight:600;cursor:pointer;transition:background .15s}
+.item .qty button[data-a="inc"]{background:var(--g);color:#fff}
+.item .qty button[data-a="dec"]:hover{background:color-mix(in srgb,var(--g) 22%,var(--card))}
+.item .qty button[data-a="inc"]:hover,.item .add:hover{background:color-mix(in srgb,var(--g) 86%,#000)}
+.item .qty button[data-a="dec"]:active{background:var(--g);color:#fff}
+.item .qty button[data-a="inc"]:active{background:color-mix(in srgb,var(--g) 75%,#000)}
+.item .unit{display:none}
+.item .birimler{gap:6px;width:100%}
+.item .birimler button{flex:1 1 0;min-width:0;min-height:42px;padding:0 8px;border-radius:10px;cursor:pointer}
+.item .add{margin-left:0;width:100%;min-height:48px;font-size:16px;cursor:pointer}
+}
 </style>
 <style>
 .bulamadin{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 6px;padding:12px 14px;border:2px dashed var(--g);border-radius:14px;background:var(--gsoft)}
