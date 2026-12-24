@@ -1,0 +1,234 @@
+// Üyelik, geçmiş siparişler ("sık aldıklarım", "geçen siparişi tekrarla"), hatırlatma ve hesap durumu.
+// Geçmiş siparişler üyeliksiz de çalışır (bu tarayıcıda durur). Üyelik düğmesi yalnız sunucuda üyelik kuruluysa görünür.
+(() => {
+const C = window.CSM; if (!C) return;
+const { esc, qn } = C, $ = id => document.getElementById(id);
+const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch (e) { return y; } };
+const yaz = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const GK = 'csm-gecmis-v1', OK = 'csm-oturum-v1', UK = 'csm-uye-v1';
+const GUNLER = ['Pazartesi', 'Çarşamba', 'Cuma'];
+let oturum = oku(OK, null), veri = oturum ? oku(UK, null) : null, bildirimAnahtari = '', sekme = 'siparis';
+
+async function post(g) {
+  const v = await (await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(g) })).json();
+  if (v && v.hata === 'oturum') { cikisYap(); }
+  return v || {};
+}
+const HATA = { giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız bize yazın.',
+  zayifSifre: 'Şifre en az 6 karakter olsun ve 123456 gibi kolay bir şifre olmasın.', ad: 'Adınızı ve soyadınızı yazın.', firma: 'Firma adınızı yazın.', eposta: 'E-posta adresini kontrol edin ya da boş bırakın.',
+  aydinlatma: 'Devam etmek için aydınlatma metnini okuduğunuzu işaretleyin.', cokDeneme: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar deneyin.', kapali: 'Üyeliğiniz kapalı. Lütfen bize yazın.', yogun: 'Şu an çok yoğun, biraz sonra tekrar deneyin.',
+  gun: 'En az bir gün seçin.', oturum: 'Oturumunuz kapanmış, lütfen yeniden giriş yapın.' };
+const hataYazi = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, lütfen tekrar deneyin.';
+// Kuruştan yazıya: hesap yapılmadan, tam sayıyla.
+const tl = k => { const a = Math.abs(k); return (k < 0 ? '−' : '') + Math.floor(a / 100).toLocaleString('tr-TR') + ',' + String(a % 100).padStart(2, '0') + ' TL'; };
+const tarihYaz = t => /^\d{4}-\d\d-\d\d/.test(t) ? t.slice(8, 10) + '.' + t.slice(5, 7) + '.' + t.slice(0, 4) : '';
+
+// ---- Geçmiş siparişler ----
+function gecmis() {
+  const l = new Map();
+  oku(GK, []).filter(s => s && Array.isArray(s.urunler)).forEach(s => l.set(s.no, s));
+  ((veri && veri.siparisler) || []).forEach(s => l.set(s.no, s));
+  return [...l.values()].sort((a, b) => a.tarih < b.tarih ? 1 : -1);
+}
+// Eski siparişteki ürünü bugünkü listede bul; kaldırılmışsa null.
+function bul(u) {
+  let p = C.byId[u.id];
+  if (!p || p.ozel) p = C.P.find(x => C.adAnahtar(x.n) === C.adAnahtar(u.ad)) || (/^x/.test(u.id) ? { ozel: true, n: u.ad } : null);
+  if (!p || p.gizli) return null;
+  if (p.ozel) return C.BIRIMLER.includes(u.u) ? p : null;
+  return (p.ub || [p.u]).includes(u.u) ? p : null;
+}
+const sepetteki = (p, u) => p.ozel ? C.state.cart.find(x => C.byId[x.id].ozel && C.norm(C.byId[x.id].n) === C.norm(u.ad) && C.byId[x.id].u === u.u) : C.inCart(p.id);
+function sepeteKoy(u) {
+  const p = bul(u); if (!p || sepetteki(p, u)) return null;
+  const q = C.fix(u.q, u.u); if (!q) return null;
+  let id = p.id;
+  if (p.ozel) { id = 'x' + Date.now().toString(36) + C.state.cart.length; const x = { id, q, ad: u.ad, u: u.u }; C.ozelKaydet(x); C.state.cart.push(x); }
+  else C.state.cart.push((p.ub || []).length > 1 ? { id, q, u: u.u } : { id, q });
+  return id;
+}
+// Son 20 siparişte en az iki kez alınanlar; miktar olarak en son alınan miktar gelir.
+function siklar() {
+  const m = new Map();
+  gecmis().slice(0, 20).forEach(s => { const g = new Set(); s.urunler.forEach(u => { const p = bul(u); if (!p) return; const k = p.ozel ? C.norm(u.ad) : p.id; if (g.has(k)) return; g.add(k); const e = m.get(k); if (e) e.n++; else m.set(k, { n: 1, u, p }); }); });
+  return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 15);
+}
+function gecmisCiz() {
+  const l = gecmis(), k = $('gecmisKutu'); k.hidden = !l.length;
+  if (!l.length) { k.innerHTML = ''; return; }
+  const s = l[0], sk = siklar(), kay = k.querySelector('.sikserit'), yer = kay ? kay.scrollLeft : 0;
+  k.innerHTML = `<div class="tekrar"><div><b>Geçen siparişiniz</b><span>${esc(s.gun || tarihYaz(s.tarih))} · ${s.urunler.length} ürün</span></div><button type="button" class="ubtn" data-tekrar="${esc(s.no)}">↻ Geçen siparişi tekrarla</button></div>` +
+    (sk.length ? `<div class="sik"><h3>⭐ Sık aldıklarınız</h3><div class="sikserit">${sk.map(({ u, p }, i) => { const v = sepetteki(p, u); return `<button type="button" data-sik="${i}" class="${v ? 'in' : ''}" aria-label="${esc(u.ad)} ${v ? 'sepette' : `${qn(u.q)} ${u.u} ekle`}">${p.img ? `<img src="${esc(p.img)}"${p.yedek ? ` data-yedek="${esc(p.yedek)}"` : ''} alt="" loading="lazy">` : `<span class="fy">${p.ozel ? '✍️' : C.SIMGE[p.c][0]}</span>`}<span class="sa">${esc(u.ad)}</span><span class="se">${v ? `✓ ${qn(v.q)} ${esc(C.birimi(v))}` : `+ ${qn(u.q)} ${esc(u.u)}`}</span></button>`; }).join('')}</div></div>` : '');
+  const y = k.querySelector('.sikserit'); if (y) y.scrollLeft = yer;
+}
+$('gecmisKutu').addEventListener('click', e => {
+  const t = e.target.closest('[data-tekrar]'), b = e.target.closest('[data-sik]');
+  if (t) tekrarAc(t.dataset.tekrar);
+  if (b) { const x = siklar()[+b.dataset.sik]; if (!x) return; if (sepetteki(x.p, x.u)) { C.sepetiAc(); return; } const id = sepeteKoy(x.u); if (id) { C.ciz(); C.bildir(id, true); } }
+});
+function tekrarAc(no) {
+  const s = gecmis().find(x => x.no === no); if (!s) return;
+  const l = s.urunler.map((u, i) => { const p = bul(u), v = p && sepetteki(p, u); return `<label class="tk${p && !v ? '' : ' yok'}"><input type="checkbox" value="${i}"${p && !v ? ' checked' : ' disabled'}><span>${esc(u.ad)}${!p ? '<br><small>Şu an listemizde yok</small>' : v ? `<br><small>Sepetinizde zaten var: ${qn(v.q)} ${esc(C.birimi(v))}</small>` : ''}</span><span class="m">${qn(u.q)} ${esc(u.u)}</span></label>`; }).join('');
+  ac('Siparişi tekrarla', `<p class="usoluk">${esc(s.gun || tarihYaz(s.tarih))} siparişiniz. İstemediklerinizin işaretini kaldırın; miktarları sepette değiştirebilirsiniz.</p><div id="tkListe">${l}</div><div class="ualt"><button type="button" class="ubtn bos" data-kapat>Vazgeç</button><button type="button" class="ubtn" id="tkEkle"></button></div>`);
+  const say = () => { const n = $('tkListe').querySelectorAll('input:checked').length; $('tkEkle').textContent = `Sepete ekle (${n})`; $('tkEkle').disabled = !n; }; say();
+  $('tkListe').addEventListener('change', say);
+  $('tkEkle').addEventListener('click', () => {
+    const n = [...$('tkListe').querySelectorAll('input:checked')].filter(i => sepeteKoy(s.urunler[+i.value])).length;
+    kapat(); C.ciz(); C.bildirYaz(`<b>${n} ürün</b> sepete eklendi`); C.sepetiAc();
+  });
+}
+document.addEventListener('siparis-gonderildi', e => {
+  const s = { ...e.detail, tarih: new Date().toISOString() }, l = oku(GK, []).filter(x => x.no !== s.no);
+  if (oturum) s.bekleyen = true;
+  yaz(GK, [s, ...l].slice(0, 30)); bekleyenGonder();
+});
+// Sipariş üyeliğe işlenemediyse (internet kesildi) sonraki açılışta yeniden denenir.
+async function bekleyenGonder() {
+  if (!oturum) return;
+  for (const s of oku(GK, []).filter(x => x.bekleyen)) {
+    try {
+      const v = await (await fetch(C.API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ islem: 'uyeSiparis', oturum, no: s.no, gun: s.gun, urunler: s.urunler }) })).json();
+      if (v.ok) yaz(GK, oku(GK, []).map(x => x.no === s.no ? { ...x, bekleyen: undefined, uye: true } : x));
+    } catch (e) { return; }
+  }
+}
+// Sepet değişince şeritteki "sepette" işaretleri de değişsin.
+new MutationObserver(() => { clearTimeout(gecmisCiz.z); gecmisCiz.z = setTimeout(gecmisCiz, 30); }).observe($('items'), { childList: true });
+
+// ---- Pencere ----
+document.body.insertAdjacentHTML('beforeend', '<dialog class="ozel uye" id="uyeD" aria-labelledby="uyeBaslik"><div class="uic"><div class="ust"><h2 id="uyeBaslik"></h2><button type="button" class="x" data-kapat aria-label="Kapat">✕</button></div><div id="uyeIc" class="uform"></div></div></dialog>');
+const D = $('uyeD');
+function ac(baslik, html) { $('uyeBaslik').textContent = baslik; $('uyeIc').innerHTML = html; if (!D.open) D.showModal(); D.querySelector('.uic').scrollTop = 0; }
+function kapat() { D.close(); }
+D.addEventListener('click', e => { if (e.target === D || e.target.closest('[data-kapat]')) kapat(); const y = e.target.closest('[data-tekrar]'); if (y) tekrarAc(y.dataset.tekrar); });
+const mesaj = (id, yazi, iyi) => { const e = $(id); if (!e) return; e.className = iyi ? 'uiyi' : 'uhata'; e.textContent = yazi; e.hidden = !yazi; if (yazi) e.scrollIntoView({ block: 'nearest' }); };
+async function yolla(form, hataId, g) {
+  const b = form.querySelector('[type=submit]'), y = b.textContent; b.disabled = true; b.textContent = 'Bekleyin…'; mesaj(hataId, '');
+  try { const v = await post(g); if (v.ok) return v; mesaj(hataId, hataYazi(v)); } catch (e) { mesaj(hataId, hataYazi()); } finally { b.disabled = false; b.textContent = y; }
+  return null;
+}
+
+// ---- Giriş ve üye olma ----
+function girisAc(uyeOl) {
+  const f = C.state.form;
+  ac(uyeOl ? 'Üye olun' : 'Üye girişi', `<div class="sekme" role="tablist"><button type="button" role="tab" id="sGiris" aria-selected="${!uyeOl}">Giriş yap</button><button type="button" role="tab" id="sUye" aria-selected="${!!uyeOl}">Üye ol</button></div>` + (uyeOl ? `
+    <ul class="avantaj"><li>Geçen siparişinizi tek dokunuşla tekrarlarsınız.</li><li>Sipariş vermeyi unutursanız akşam hatırlatırız; isterseniz kapatırsınız.</li><li>Borcunuzu ve ödemelerinizi buradan görürsünüz.</li><li>Firma adınız, adresiniz ve vergi numaranız her siparişte kendiliğinden gelir.</li></ul>
+    <form class="uform" id="uyeOlF" novalidate>
+      <label class="f">Ad soyad<input name="ad" autocomplete="name" maxlength="80"></label>
+      <label class="f">Firma adı<input name="firma" autocomplete="organization" maxlength="120" value="${esc(f.firma || '')}"></label>
+      <label class="f"><span>Adres <small>(isteğe bağlı)</small></span><input name="adres" autocomplete="street-address" maxlength="300" value="${esc(f.adres || '')}"></label>
+      <label class="f"><span>Vergi dairesi ve numarası <small>(isteğe bağlı)</small></span><input name="vergi" maxlength="120" value="${esc(f.vergi || '')}"></label>
+      <p class="usoluk">Bu bilgiler sonraki siparişlerinizde kendiliğinden gelir. Siz yalnız sepetinizi hazırlayıp teslimat gününü seçersiniz.</p>
+      <label class="f">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx"></label>
+      <label class="f">Şifre (en az 6 karakter)<input name="sifre" type="password" autocomplete="new-password" maxlength="72"></label>
+      <label class="f"><span>E-posta <small>(isteğe bağlı, hatırlatma için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
+      <label class="uonay"><input type="checkbox" name="aydinlatma"><span><button type="button" class="ulink" id="ayd">Kişisel verilerle ilgili aydınlatma metnini</button> okudum.</span></label>
+      <div id="aydMetin" class="usoluk" hidden>Çiçek Sebze Meyve olarak adınızı, firma adınızı, telefonunuzu, varsa e-posta ve adres bilgilerinizi, siparişlerinizi ve hesap hareketlerinizi; siparişlerinizi hazırlamak, hesabınızı takip etmek ve isterseniz size hatırlatma göndermek için işliyoruz. Bilgileriniz Google'ın sunucularında saklanır, satılmaz ve reklam için kullanılmaz. Bilgilerinizi görmek, düzeltmek ya da üyeliğinizi sildirmek için 0507 549 39 49 numaralı WhatsApp hattımıza yazabilirsiniz.</div>
+      <p class="usoluk">🔔 Sipariş hatırlatması açık gelir; telefonunuz bildirim izni sorarsa izin verin. İstemezseniz Hesabım bölümünden kapatırsınız.</p>
+      <p id="uh" hidden></p><button type="submit" class="ubtn">Üye ol</button></form>` : `
+    <form class="uform" id="girisF" novalidate>
+      <label class="f">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="username" placeholder="05xx xxx xx xx"></label>
+      <label class="f">Şifre<input name="sifre" type="password" autocomplete="current-password" maxlength="72"></label>
+      <p id="uh" hidden></p><button type="submit" class="ubtn">Giriş yap</button>
+      <a class="usoluk" href="https://wa.me/${C.TEL}?text=${encodeURIComponent('Merhaba, sipariş sayfasındaki üyelik şifremi unuttum.')}" target="_blank" rel="noopener">Şifremi unuttum, WhatsApp'tan yazayım</a></form>`));
+  $('sGiris').addEventListener('click', () => girisAc(false)); $('sUye').addEventListener('click', () => girisAc(true));
+  if (uyeOl) $('ayd').addEventListener('click', () => { $('aydMetin').hidden = !$('aydMetin').hidden; });
+  const form = $(uyeOl ? 'uyeOlF' : 'girisF');
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const x = form.elements;
+    // İzin sorusu dokunuşun hemen ardından sorulmalı; sunucu cevabı beklenirse tarayıcı soruyu göstermez.
+    let izin = null; if (uyeOl && x.aydinlatma.checked && bildirimVar() && bildirimAnahtari && Notification.permission !== 'denied') try { izin = Notification.requestPermission(); } catch (h) {}
+    const v = await yolla(form, 'uh', uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value });
+    if (!v) return;
+    oturum = v.oturum; yaz(OK, oturum); delete v.oturum; veriAl(v); doldur();
+    sekme = v.uye.gecici ? 'bilgi' : 'siparis'; hesapAc();
+    if (izin) try { if (await izin === 'granted') await aboneOl(); } catch (h) {}
+  });
+}
+function veriAl(v) { veri = { uye: v.uye, siparisler: v.siparisler, hatirlatma: v.hatirlatma, cari: v.cari }; yaz(UK, { ...veri, cari: null }); dugme(); gecmisCiz(); }
+function doldur() { const f = C.state.form; let d = false; C.BILGI.forEach(k => { if (!(f[k] || '').trim() && veri.uye[k]) { f[k] = veri.uye[k]; d = true; } }); if (d) { C.bilgiYaz(); C.ciz(); C.saveFirma(); } }
+function cikisYap() { oturum = null; veri = null; yaz(OK, null); yaz(UK, null); yaz(GK, oku(GK, []).filter(s => !s.uye && !s.bekleyen)); dugme(); gecmisCiz(); if (D.open) girisAc(false); }
+function dugme() { const b = $('uyeBtn'); b.textContent = veri ? '👤 Hesabım' : '👤 Üye girişi'; b.hidden = !(veri || oku('csm-uyelik-acik', false)); } // sunucuda üyelik kurulu değilse düğme hiç görünmez
+$('uyeBtn').addEventListener('click', () => { if (oturum && veri) { hesapAc(); yenile(); } else girisAc(!oku('csm-uye-oldu', false)); });
+
+// ---- Hesabım ----
+async function yenile() { if (!oturum) return; try { const v = await post({ islem: 'uyeBilgi', oturum }); if (v.ok) { veriAl(v); if (D.open && $('hesapIc') && !D.querySelector('form:focus-within')) hesapCiz(); } } catch (e) {} }
+function hesapAc() {
+  yaz('csm-uye-oldu', true);
+  const s = [['siparis', 'Siparişlerim'], ['cari', 'Hesap durumu'], ['hat', 'Hatırlatma'], ['bilgi', 'Bilgilerim']];
+  ac('Hesabım', `<div class="sekme" role="tablist">${s.map(([k, a]) => `<button type="button" role="tab" data-sekme="${k}" aria-selected="${k === sekme}">${a}</button>`).join('')}</div><div id="hesapIc" class="uform"></div>`);
+  hesapCiz();
+}
+D.addEventListener('click', e => { const b = e.target.closest('[data-sekme]'); if (b) { sekme = b.dataset.sekme; hesapAc(); } });
+const onayBaglanti = () => `https://wa.me/${C.TEL}?text=${encodeURIComponent(`Merhaba, sipariş sayfasına üye oldum.\nFirma: ${veri.uye.firma}\nAd: ${veri.uye.ad}\nOnay kodu: ${veri.uye.kod}`)}`;
+const bekliyor = () => veri.uye.durum === 'Bekliyor' ? `<div class="bekle"><span><b>Üyeliğiniz onay bekliyor.</b> Hesap durumunuzu açabilmemiz için aşağıdaki düğmeyle bize WhatsApp'tan yazın. Sipariş vermek için beklemeniz gerekmez.</span><a class="ubtn" style="display:grid;place-items:center;text-decoration:none" href="${esc(onayBaglanti())}" target="_blank" rel="noopener">WhatsApp'tan onaylat</a></div>` : '';
+function hesapCiz() {
+  const k = $('hesapIc'), u = veri.uye;
+  if (sekme === 'siparis') {
+    const l = gecmis();
+    k.innerHTML = bekliyor() + (l.length ? l.map(s => `<div class="gs"><div class="g1"><b>${esc(s.gun || tarihYaz(s.tarih))}</b><button type="button" class="ubtn bos" data-tekrar="${esc(s.no)}">↻ Tekrarla</button></div><div class="urun">${s.urunler.map(x => `${esc(x.ad)} ${qn(x.q)} ${esc(x.u)}`).join(', ')}</div></div>`).join('') : '<p class="usoluk">Henüz siparişiniz yok. Bundan sonra verdiğiniz siparişler burada görünür.</p>');
+  }
+  if (sekme === 'cari') {
+    const c = veri.cari, TUR = { devir: 'Önceki hesap', borc: 'Teslimat', odeme: 'Ödemeniz', iade: 'İade', iptal: 'Düzeltme' };
+    k.innerHTML = c && c.bakim ? '<p class="usoluk">Hesabınız kontrol ediliyor, kısa süre sonra yeniden bakın.</p>' : !c ? (bekliyor() || '<p class="usoluk">Hesap durumunuz henüz açılmadı. Açılınca borcunuzu ve ödemelerinizi burada göreceksiniz.</p>') :
+      `<div class="bakiye${c.bakiye > 0 ? ' borc' : ''}"><span>${c.bakiye > 0 ? 'Kalan borcunuz' : c.bakiye < 0 ? 'Bizden alacağınız' : 'Borcunuz yok'}</span><b>${tl(Math.abs(c.bakiye))}</b></div><h3>Hesap hareketleri</h3><div>${c.hareketler.length ? c.hareketler.map(h => `<div class="hrk${h.iptalEdildi ? ' ipt' : ''}"><span>${TUR[h.tur] || ''}<br><small>${tarihYaz(h.tarih)}${h.aciklama ? ' · ' + esc(h.aciklama) : ''}</small></span><span class="sag">${h.etki > 0 ? '+' : ''}${tl(h.etki)}<br><small>Kalan ${tl(h.kalan)}</small></span></div>`).join('') : '<p class="usoluk">Henüz hareket yok.</p>'}</div><p class="usoluk">Artı (+) borcunuza eklenen, eksi (−) borcunuzdan düşen tutardır. Uymayan bir şey görürseniz bize yazın.</p>`;
+  }
+  if (sekme === 'hat') hatirlatmaCiz(k);
+  if (sekme === 'bilgi') bilgiCiz(k, u);
+}
+function bilgiCiz(k, u) {
+  k.innerHTML = `${u.gecici ? '<div class="bekle"><b>Size verilen şifre geçici.</b> Aşağıdan kendi şifrenizi belirleyin.</div>' : ''}
+    <form class="uform" id="bilgiF" novalidate${u.gecici ? ' hidden' : ''}><label class="f">Ad soyad<input name="ad" maxlength="80" value="${esc(u.ad)}"></label><label class="f">Firma adı<input name="firma" maxlength="120" value="${esc(u.firma)}"></label><label class="f">Adres<input name="adres" maxlength="300" value="${esc(u.adres)}"></label><label class="f">Vergi dairesi ve numarası<input name="vergi" maxlength="120" value="${esc(u.vergi)}"></label><label class="f">E-posta<input name="eposta" type="email" maxlength="120" value="${esc(u.eposta)}"></label><p class="usoluk">Telefonunuz: ${esc(u.telefon)}. Değiştirmek için bize yazın.</p><p id="bh" hidden></p><button type="submit" class="ubtn">Kaydet</button></form>
+    <form class="uform" id="sifreF" novalidate><h3>Şifre değiştir</h3><label class="f">${u.gecici ? 'Geçici şifre' : 'Şu anki şifre'}<input name="eski" type="password" autocomplete="current-password" maxlength="72"></label><label class="f">Yeni şifre<input name="yeni" type="password" autocomplete="new-password" maxlength="72"></label><p id="sh" hidden></p><button type="submit" class="ubtn bos">Şifreyi değiştir</button></form>
+    <button type="button" class="ubtn bos" id="cikis">Çıkış yap</button>`;
+  $('bilgiF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'bh', { islem: 'uyeGuncelle', oturum, ad: x.ad.value, firma: x.firma.value, adres: x.adres.value, vergi: x.vergi.value, eposta: x.eposta.value.trim() }); if (v) { veriAl(v); C.BILGI.forEach(b => { C.state.form[b] = v.uye[b]; }); C.bilgiYaz(); C.ciz(); C.saveFirma(); mesaj('bh', '✓ Kaydedildi.', true); } });
+  $('sifreF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'sh', { islem: 'uyeSifre', oturum, eski: x.eski.value, yeni: x.yeni.value }); if (v) { veri.uye.gecici = false; x.eski.value = x.yeni.value = ''; $('bilgiF').hidden = false; mesaj('sh', '✓ Şifreniz değişti.', true); } });
+  $('cikis').addEventListener('click', async () => { let a = ''; try { const s = await abonelik(); if (s) { a = s.endpoint; await s.unsubscribe(); } } catch (e) {} post({ islem: 'uyeCikis', oturum, bildirim: a }).catch(() => {}); cikisYap(); kapat(); });
+}
+
+// ---- Hatırlatma ----
+const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const bildirimVar = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function abonelik() { if (!bildirimVar()) return null; const r = await navigator.serviceWorker.getRegistration(); return r && r.pushManager.getSubscription(); }
+async function aboneOl() {
+  if (!bildirimVar()) return 'yok';
+  if (await Notification.requestPermission() !== 'granted') return 'izin';
+  await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready;
+  const ham = atob(bildirimAnahtari.replace(/-/g, '+').replace(/_/g, '/')), s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(ham, c => c.charCodeAt(0)) });
+  const v = await post({ islem: 'uyeBildirimEkle', oturum, adres: s.endpoint }); return v.ok ? 'tamam' : 'hata';
+}
+async function hatirlatmaCiz(k) {
+  const h = veri.hatirlatma;
+  k.innerHTML = `<label class="anahtar"><span>Sipariş hatırlatması</span><input type="checkbox" role="switch" id="hatAc"${h.acik ? ' checked' : ''}></label>
+    <p class="usoluk">Teslimattan bir gün önce, akşam 18.00 ile 19.00 arasında hâlâ sipariş vermediyseniz size haber veririz. Sipariş verdiyseniz haber gelmez. İstediğiniz zaman kapatabilirsiniz.</p>
+    <div${h.acik ? '' : ' hidden'} id="hatAyar" class="uform"><h3>Hangi teslimatlar için?</h3><div class="hgun">${GUNLER.map(g => `<button type="button" data-hgun="${g}" aria-pressed="${h.gunler.includes(g)}">${g}</button>`).join('')}</div><div id="hatYol" class="usoluk"></div></div><p id="hh" hidden></p>`;
+  $('hatAc').addEventListener('change', async e => {
+    const acik = e.target.checked; e.target.disabled = true; mesaj('hh', '');
+    try { if (acik) await aboneOl(); } catch (x) {}
+    await hatKaydet(acik, veri.hatirlatma.gunler.length ? veri.hatirlatma.gunler : GUNLER);
+  });
+  k.querySelector('.hgun').addEventListener('click', e => { const b = e.target.closest('[data-hgun]'); if (!b) return; const g = GUNLER.filter(x => x === b.dataset.hgun ? !veri.hatirlatma.gunler.includes(x) : veri.hatirlatma.gunler.includes(x)); if (!g.length) { mesaj('hh', HATA.gun); return; } hatKaydet(true, g); });
+  if (!h.acik) return;
+  let s = null; try { s = await abonelik(); } catch (e) {}
+  const y = $('hatYol'); if (!y) return;
+  if (s || veri.uye.eposta) { y.textContent = s ? '🔔 Bu telefona bildirim gelecek.' : `✉️ ${veri.uye.eposta} adresine e-posta gelecek.`; return; }
+  // Ne bildirim ne e-posta varsa hatırlatma ulaşmaz; bu açıkça söylenir ve yolu gösterilir.
+  const red = bildirimVar() && Notification.permission === 'denied', sor = bildirimVar() && !red;
+  y.className = 'bekle';
+  y.innerHTML = `<span><b>Hatırlatma açık ama size henüz ulaşamıyoruz.</b> ${sor ? 'Aşağıdaki düğmeyle bildirime izin verin' : red ? 'Tarayıcı ayarlarından bu siteye bildirim izni verin' : iphone ? 'iPhone\'da sayfayı önce ana ekrana ekleyin (Paylaş > Ana Ekrana Ekle), oradan açın' : 'Bu tarayıcı bildirim göstermiyor'}${sor || red || iphone ? ' ya da' : ';'} “Bilgilerim” bölümüne e-posta yazın.</span>${sor ? '<button type="button" class="ubtn" id="hatIzin">Bu telefona bildirim gelsin</button>' : ''}`;
+  if (sor) $('hatIzin').addEventListener('click', async e => { e.target.disabled = true; let r = ''; try { r = await aboneOl(); } catch (x) {} if ($('hesapIc') && sekme === 'hat') { await hatirlatmaCiz($('hesapIc')); if (r === 'tamam') mesaj('hh', '✓ Hatırlatma bu telefona gelecek.', true); } });
+}
+async function hatKaydet(acik, gunler) {
+  let v = {}; try { v = await post({ islem: 'uyeHatirlatma', oturum, acik, gunler }); } catch (e) {}
+  if (v.ok) { veri.hatirlatma = v.hatirlatma; yaz(UK, { ...veri, cari: null }); if ($('hesapIc') && sekme === 'hat') await hatirlatmaCiz($('hesapIc')); mesaj('hh', acik ? '✓ Hatırlatma açık.' : 'Hatırlatma kapandı.', true); }
+  else if (oturum && $('hesapIc') && sekme === 'hat') { await hatirlatmaCiz($('hesapIc')); mesaj('hh', hataYazi(v)); }
+}
+
+// ---- Başlangıç ----
+gecmisCiz(); dugme();
+fetch(C.API + '?uyelik=1').then(r => r.json()).then(v => {
+  yaz('csm-uyelik-acik', !!(v && v.uyelik)); dugme();
+  if (!v || !v.uyelik) return;
+  bildirimAnahtari = v.bildirimAnahtari || ''; dugme(); if (oturum) { bekleyenGonder().then(yenile); }
+}).catch(() => {});
+})();

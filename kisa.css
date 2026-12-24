@@ -1,0 +1,36 @@
+/* Telefonda ürünler ilk ekranda başlasın: tek satır başlık, bilgi kutuları yerine kısayol düğmeleri (kisa.js) */
+.kisayol{display:none}
+@media (max-width:640px){
+.top{padding:8px 0;border-bottom-width:3px}
+.top .wrap{display:block}
+.top .wrap>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
+.top a.marka{margin:0 auto 0 0;gap:6px;flex:0 1 auto}
+.marka img{height:32px}
+.marka span{font-size:min(17px,4.25vw);white-space:nowrap}
+.top .wrap>a,.top .steps{display:none}
+.top .lead{order:9;flex:1 0 100%;font-size:13.5px;font-weight:600;color:var(--mute);margin-top:4px}
+body.gecmisli .top .lead{display:none}
+.top .anaekran{margin:0!important;min-height:38px;padding:0 9px;font-size:13px;border-width:1.5px;white-space:nowrap}
+.bar{padding:8px 0 6px}
+.bar .wrap{gap:8px}
+.search{min-height:44px;flex-basis:100%}
+.chip{min-height:38px}
+main.wrap{padding-top:8px}
+.kisayol{display:flex;flex-wrap:wrap;gap:6px}
+.kisayol button{flex:1 1 auto;min-height:42px;padding:0 9px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;white-space:nowrap}
+.kisayol .bir{background:var(--g);border-color:var(--g);color:#fff}
+.kisayol .ek{border-color:#c77700;background:color-mix(in srgb,#f0954a 16%,var(--bg))}
+.kisayol [aria-expanded=true]{background:var(--gsoft);border-color:var(--g)}
+.kisayol button{-webkit-tap-highlight-color:transparent}
+main>.bulamadin:not(.alt),#gecmisKutu .tekrar,#gecmisKutu .sik,#gecmisKutu .sik h3{display:none}
+#gecmisKutu{margin:0;display:block}
+#gecmisKutu.acik .sik{display:block;margin-top:8px}
+.sec h2{margin:8px 0;font-size:18px;padding:5px 12px 5px 6px}
+.sec h2 .ik{width:30px;height:30px;font-size:17px}
+.sec h2 .em{white-space:nowrap}
+}
+@media (max-width:360px){
+.kisayol button{font-size:12.5px;padding:0 6px}
+.sec h2 .em{display:none}
+.top .anaekran{padding:0 7px;font-size:12px}
+}

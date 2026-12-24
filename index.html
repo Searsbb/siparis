@@ -57,6 +57,7 @@ button{cursor:pointer}
         <li><b>3</b> Sepetten WhatsApp'a gönderin</li>
       </ol>
       <button type="button" class="anaekran" id="anaEkran" hidden>📲 Ana ekrana ekle</button>
+      <button type="button" class="anaekran uyebtn" id="uyeBtn" hidden></button>
     </div>
     <a href="https://ciceksebzemeyve.com">← Siteye dön</a>
   </div>
@@ -107,7 +108,8 @@ main{padding:18px 0 140px}
 .price{color:var(--g);font-weight:700;font-size:15px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-.qty button{width:44px;height:44px;border:0;background:transparent;font-size:22px;color:var(--g)}
+.qty button{width:48px;height:46px;border:0;background:var(--gsoft);font-size:26px;font-weight:700;line-height:1;color:var(--g);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.qty button:active{background:var(--g);color:#fff}
 .qty input{width:56px;height:44px;border:0;background:transparent;text-align:center;font-size:16px;font-weight:700;-moz-appearance:textfield}
 .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .unit{color:var(--mute);font-size:14px;min-width:34px}
@@ -117,21 +119,25 @@ main{padding:18px 0 140px}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
 @media(max-width:600px){
-.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.item{padding:6px;gap:6px;border-radius:12px}
-.ph{margin:0;aspect-ratio:1/1;border-radius:8px}
-.name{font-size:13px;line-height:1.2}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.item{padding:10px;gap:8px;border-radius:12px}
+.ph{margin:0;aspect-ratio:4/3;border-radius:8px}
+.name{font-size:15px;line-height:1.2}
 .price{font-size:12px}
 .item .row{flex-direction:column;align-items:stretch;gap:6px}
 .item .qty{width:100%}
-.item .qty button{width:30px;height:36px;font-size:20px;flex:none}
-.item .qty input{flex:1;min-width:0;width:auto;height:36px;font-size:15px;padding:0}
+.item .qty{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;align-items:center;border:0;background:transparent;overflow:visible}
+.item .qty input{width:100%;height:50px;font-size:20px;font-weight:800;padding:0}
+/* Telefonda büyük − ve +: yan yana iki ürün, düğmeler 50x50 */
+.item .qty button{width:50px;height:50px;border-radius:14px;font-size:28px;font-weight:600}
+.item .qty button[data-a="inc"]{background:var(--g);color:#fff}
+.item .qty button[data-a="inc"]:active{background:color-mix(in srgb,var(--g) 75%,#000)}
 .item .unit{display:none}
 .item .birimler{gap:4px;width:100%}
 .item .birimler button{flex:1 1 auto;min-width:0;min-height:36px;padding:0 6px;font-size:14px;border-radius:9px;border-width:2px}
 .item .birimler .bsec{min-height:36px;padding:0 12px;font-size:14px;border-radius:9px}
-.item .add{margin-left:0;width:100%;min-height:38px;padding:0 4px;font-size:13px;border-radius:9px}
-.incart{font-size:11px}
+.item .add{margin-left:0;width:100%;min-height:44px;padding:0 4px;font-size:15px;border-radius:9px}
+.incart{font-size:13px}
 .sec h2{font-size:20px;margin:18px 0 10px;padding:8px 12px 8px 8px;gap:10px}.sec h2 .ik{width:38px;height:38px;font-size:21px}.sec h2 .em{font-size:16px;letter-spacing:1px}
 .chips{flex-wrap:nowrap;width:100%;justify-content:space-between;gap:6px}
 .chip{flex:1 1 auto;padding:0 8px;min-height:40px;font-size:14px}
@@ -174,6 +180,11 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .onay .aciklama{margin:0;font-size:16px;color:var(--ink)}
 .tesekkur{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 24px));background:var(--g);color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;font-size:16px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start}
 .tesekkur[hidden]{display:none}
+/* "Sepete eklendi" bildirimi: 2,5 saniye görünür, dokunmayı engellemez */
+.eklendi{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:55;max-width:min(440px,calc(100vw - 24px));width:max-content;background:var(--g);color:#fff;border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.3;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.28);display:flex;gap:10px;align-items:center;pointer-events:none;opacity:0;transition:transform .22s ease-out,opacity .22s}
+.eklendi.ac{transform:translate(-50%,0);opacity:1}
+.eklendi .tik{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#1f7a3d;font-weight:800;font-size:16px}
+.eklendi b{font-weight:800}
 .tesekkur button{margin-left:auto;background:transparent;border:0;color:#fff;font-size:20px;line-height:1;padding:0 2px}
 .onayDugme{display:flex;gap:10px}
 .onayDugme button{flex:1;min-height:50px;border-radius:12px;font-weight:800;font-size:16px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
@@ -191,6 +202,7 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .etk{display:inline-block;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:2px}
 </style>
 <main class="wrap">
+  <section id="gecmisKutu" aria-label="Geçmiş siparişleriniz" hidden></section>
   <div class="bulamadin ekle1" role="note">
     <div class="bt"><b>➕ Hâlihazırda verdiğiniz siparişe bir ürün mü eklemek istiyorsunuz?</b><span>Unuttuğunuz veya eklemek istediğiniz bir ürün mü var? Siparişi baştan yazmayın; sadece o ürünü aynı firma adıyla gönderin, siparişinize eklenir.</span></div>
     <button type="button" id="ekleNasil">Nasıl eklerim?</button>
@@ -275,6 +287,7 @@ legend{font-weight:700;margin-bottom:6px}
     <div class="onayDugme"><button type="button" class="vazgec" id="aeKapat">Tamam</button></div>
   </div>
 </dialog>
+<div class="eklendi" id="eklendi" role="status" aria-live="polite"></div>
 <div class="tesekkur" id="tesekkur" role="status" hidden><span>✅ Siparişiniz WhatsApp'a aktarıldı. Mesajı gönderdiyseniz işlem tamam; sepetiniz temizlendi.</span><button type="button" onclick="this.parentNode.hidden=true" aria-label="Kapat">✕</button></div>
 <dialog class="ozel onay" id="ekBilgi" aria-labelledby="ekBilgiBaslik">
   <div class="onayIc">
@@ -537,7 +550,7 @@ $('list').addEventListener('click', e => {
     const pos = state.cart.findIndex(x=>x.id===id);
     if (pos > -1) state.cart.splice(pos,1);
     state.cart.push(us ? {id, q, u} : {id, q});
-    save(); renderList(); renderCart();
+    save(); renderList(); renderCart(); bildir(id, pos < 0);
     const again = document.querySelector(`.item[data-id="${id}"] .add`); if (again) again.focus();
   }
 });
@@ -578,6 +591,8 @@ function siparisKaydet(){
   const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun), not: (f.snot||'').trim(),
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + birimi(x) })) };
   try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
+  // Geçmiş siparişler (uye.js): "sık aldıklarım" ve "geçen siparişi tekrarla" buradan beslenir.
+  document.dispatchEvent(new CustomEvent('siparis-gonderildi', { detail: { no: veri.id, gun: veri.gun, urunler: state.cart.map(x => ({ id: x.id, ad: byId[x.id].n, q: x.q, u: birimi(x) })) } }));
 }
 // Firma adı zorunlu: yazılmadan WhatsApp açılmaz, alan kırmızı olur ve oraya gidilir.
 function firmaHata(goster){ $('firmaHata').hidden = !goster; $('firma').classList.toggle('hatali', goster); $('firma').setAttribute('aria-invalid', String(goster)); }
@@ -646,6 +661,16 @@ $('anaEkran').addEventListener('click', async () => {
 });
 $('aeKapat').addEventListener('click', () => { const d = $('anaEkranYol'); if (d.close) d.close(); else d.removeAttribute('open'); });
 
+// Ürün sepete girince (ya da miktarı güncellenince) üstte kısa bildirim: "Domates (Lüx) 5 kg sepete eklendi"
+function bildir(id, yeni){
+  const x = inCart(id); if (!x) return;
+  bildirYaz(`<b>${esc(byId[id].n)}</b> ${yeni ? `${qn(x.q)} ${birimi(x)} sepete eklendi` : `sepette ${qn(x.q)} ${birimi(x)} oldu`}`);
+}
+function bildirYaz(html){
+  const el = $('eklendi'); el.innerHTML = `<span class="tik" aria-hidden="true">✓</span><span>${html}</span>`;
+  el.classList.add('ac'); clearTimeout(bildirYaz.z);
+  bildirYaz.z = setTimeout(() => el.classList.remove('ac'), 2500);
+}
 function tesekkur(){
   const t = $('tesekkur'); t.hidden = false; clearTimeout(tesekkur.z);
   tesekkur.z = setTimeout(() => { t.hidden = true; }, 9000);
@@ -717,9 +742,10 @@ $('ozelForm').addEventListener('submit', e => {
   if (hata){ $('ozelHata').textContent = hata; $('ozelHata').hidden = false; (!yazi ? $('ozelAd') : $('ozelMik')).focus(); return; }
   // Aynı ad ve birimle daha önce eklendiyse miktarı arttır.
   const var_ = state.cart.find(x => byId[x.id] && byId[x.id].ozel && norm(byId[x.id].n) === norm(ad) && byId[x.id].u === ozelBirim);
+  let eklenen = var_;
   if (var_) var_.q = Math.round((var_.q + q) * 100) / 100;
-  else { const x = { id: 'x' + Date.now().toString(36), q, ad, u: ozelBirim }; ozelKaydet(x); state.cart.push(x); }
-  save(); renderCart(); $('ozel').close();
+  else { const x = { id: 'x' + Date.now().toString(36), q, ad, u: ozelBirim }; ozelKaydet(x); state.cart.push(x); eklenen = x; }
+  save(); renderCart(); $('ozel').close(); bildir(eklenen.id, !var_);
 });
 
 let last = null;
@@ -769,9 +795,16 @@ if (typeof fetch === 'function') fetch(KAYIT_URL + '?urunler=1').then(r => r.jso
   }
   fotoAra();
 }).catch(() => {});
+// uye.js (üyelik, geçmiş siparişler, hatırlatma) bu işlevleri kullanır.
+window.CSM = { esc, norm, qn, fix, P, byId, state, SIMGE, BIRIMLER, BILGI, birimi, adAnahtar, ozelKaydet, inCart, bildir, bildirYaz, saveFirma, API: KAYIT_URL, TEL,
+  ciz(){ save(); renderList(); renderCart(); }, sepetiAc: openCart, bilgiYaz(){ BILGI.forEach(k => $(k).value = state.form[k] || ''); renderCart(); } };
 window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }
 </script>
+<link rel="stylesheet" href="uye.css?v=1">
+<script src="uye.js?v=3"></script>
+<link rel="stylesheet" href="kisa.css?v=1">
+<script src="kisa.js?v=1"></script>
 </body>
 </html>
