@@ -2,16 +2,16 @@
 // Sunucuda sipariş takibi (Takip.gs) kurulu değilse hiçbir düğme görünmez.
 (() => {
 const P = window.PANEL, { esc, gonder, girildi, tl, tarihYaz, bugun, norm, kurus, bekle, iki } = P, $ = id => document.getElementById(id);
-document.body.insertAdjacentHTML('beforeend', [['tesD', 'Teslim ve irsaliye'], ['fatD', 'Faturalar']].map(([id, ad]) => `<dialog class="ed up" id="${id}" aria-labelledby="${id}B"><div class="eb"><h2 id="${id}B">${ad}</h2><button type="button" class="btn sade" data-kapat aria-label="Kapat">✕</button></div><div class="ic" id="${id}I"></div></dialog>`).join(''));
-['tesD', 'fatD'].forEach(id => $(id).addEventListener('click', e => { if (e.target.closest('[data-kapat]')) $(id).close(); }));
+document.body.insertAdjacentHTML('beforeend', [['tesD', 'Teslim ve irsaliye']].map(([id, ad]) => `<dialog class="ed up" id="${id}" aria-labelledby="${id}B"><div class="eb"><h2 id="${id}B">${ad}</h2><button type="button" class="btn sade" data-kapat aria-label="Kapat">✕</button></div><div class="ic" id="${id}I"></div></dialog>`).join(''));
+$('tesD').addEventListener('click', e => { if (e.target.closest('[data-kapat]')) $('tesD').close(); });
 const HATA = { fiyat: 'Gelen her ürünün fiyatını yazın ya da hiçbirine yazmayıp yalnız toplamı girin.', miktarYazi: 'Fiyatı olan üründe miktarı “7,8 kg” gibi yazın; binlik nokta koymayın.', hesap: 'Toplam tutmadı. Sayfayı yenileyip yeniden deneyin.', tutar: 'Tutarı 1250 ya da 1.250,50 şeklinde yazın.', tarih: 'Tarih geçersiz ya da ileri bir tarih.', miktar: 'Gelen miktarı boş bırakmayın; gelmediyse “Bulunamadı”yı işaretleyin.', hepsiYok: 'Hiçbir ürün gelmediyse tutar yazılmaz.', irsVar: 'Bu irsaliye numarası başka bir siparişte var.', cari: 'Borcun yazılacağı cariyi seçin.', firma: 'Siparişte firma adı yok, önce “Düzenle”den yazın.', faturali: 'Bu siparişin faturası kesildi olarak işaretli. Değiştirmek için önce Faturalar bölümünden işareti kaldırın.',
   bulunamadi: 'Sipariş bulunamadı, sayfayı yenileyin.', teslimDegil: 'Teslim edilmemiş sipariş faturalanamaz.', ayriFirma: 'Farklı firmaların teslimatlarını ayrı ayrı işaretleyin.', defter: 'Cari tablosunda elle değiştirilmiş kayıt var; düzeltilmeden borç yazılmaz.', dogrulanamadi: 'Borç yazıldı ama bakiye beklenenle uyuşmadı. Cari hareketlerini kontrol edin.', sifre: 'Panel şifresi değişmiş, çıkıp yeniden girin.', fatura: 'Fatura bilgisi eksik ya da bozuk.' };
 const hata = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, tekrar deneyin.';
 let K = null, gorulen = {}; try { gorulen = JSON.parse(localStorage.getItem('csm-panel-duzen') || '{}') || {}; } catch (e) {}
 const gunK = k => `${['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][new Date(k + 'T12:00:00').getDay()]} ${k.slice(8)}.${k.slice(5, 7)}.${k.slice(0, 4)}`;
-function al(v) { if (!v || !v.ok || !v.takip) return false; K = v; $('fatAc').hidden = false; susle(); return true; }
+function al(v) { if (!v || !v.ok || !v.takip) return false; K = v; $('fatAc').hidden = false; susle(); fatTaze(); return true; }
 let kurulu = true; // sunucu bu işlemi tanımıyorsa her dakika boşuna sorulmaz
-async function yukle() { if (!girildi() || !kurulu) return; try { const v = await gonder({ islem: 'panelTakip' }); if (!al(v) && !K && v && !v.hata) kurulu = false; } catch (e) {} }
+async function yukle() { if (!girildi() || !kurulu) return false; try { const v = await gonder({ islem: 'panelTakip' }); if (al(v)) return true; if (!K && v && !v.hata) kurulu = false; } catch (e) {} return false; }
 document.addEventListener('siparisler-yuklendi', yukle); document.addEventListener('siparisler-cizildi', susle);
 
 // ---- Sipariş kartlarına eklenenler ----
@@ -99,11 +99,22 @@ async function teslimAc(no) {
 
 // ---- Faturalar ----
 let sekme = 'kes', G = null, fAra = '';
-$('fatAc').addEventListener('click', async () => { $('fatD').showModal(); fatCiz(); await yukle(); if ($('fatD').open && sekme !== 'gelen') fatCiz(); });
+P.sayfaEkle('faturalar', 'fatD', 'Faturalar', 'fatAc', async () => {
+  if (K) fatCiz(); else $('fatDI').innerHTML = P.iskelet;
+  P.durum('faturalar', 'Güncelleniyor…'); gelenAl(); const v = await yukle();
+  if (v) return P.guncel('faturalar'); P.durum('faturalar', K ? 'Güncellenemedi, eski bilgi görünüyor' : '');
+  if (!K && P.acik('faturalar')) { $('fatDI').innerHTML = `<p class="uyari">${hata()}</p><div><button type="button" class="btn" id="fTekrar">Tekrar dene</button></div>`; $('fTekrar').addEventListener('click', () => P.git('faturalar')); }
+});
+$('fatAc').addEventListener('click', () => P.git('faturalar'));
+document.addEventListener('panel-kapandi', () => { K = G = null; $('fatDI').innerHTML = ''; });
+// Yeni bilgi gelince sayfa yalnız değişiklik varsa ve o sırada seçim yapılmıyorsa yeniden çizilir.
+function fatTaze() { if (P.acik('faturalar') && sekme !== 'gelen' && fatCiz.son !== JSON.stringify(K) && !$('fatDI').querySelector('.fsat input:checked')) fatCiz(); }
+// Gelen faturalar sayfa açılırken alınır, sekmesine geçince hazır olur.
+const gelenAl = async () => { if (G) return { ok: true }; let v = {}; try { v = await gonder({ islem: 'panelGelen' }); } catch (e) {} if (v.ok && !G) G = v.faturalar; return v; };
 $('fatDI').addEventListener('click', e => { const b = e.target.closest('[data-fsek]'); if (b) { sekme = b.dataset.fsek; fatCiz(); } });
 const teslimler = () => Object.entries(K.takip).filter(([, t]) => t.teslim).map(([no, t]) => ({ no, ...t, gunK: (m => m ? `${m[3]}-${m[2]}-${m[1]}` : t.irsTarih)(t.gun.match(/(\d\d)\.(\d\d)\.(\d{4})/)), anahtar: t.cari || norm(t.firma), ad: (K.cariler.find(c => c.no === t.cari) || t).firma }));
 function fatCiz(mesaj) {
-  if (!K) return; const l = teslimler(), acik = l.filter(t => !t.fatTarih), kesik = l.filter(t => t.fatTarih);
+  if (!K) return; fatCiz.son = JSON.stringify(K); const l = teslimler(), acik = l.filter(t => !t.fatTarih), kesik = l.filter(t => t.fatTarih);
   $('fatDI').innerHTML = `<div class="satir" role="group" aria-label="Fatura bölümleri">${[['kes', `Faturası kesilecekler (${acik.length})`], ['kesik', `Kesilenler (${kesik.length})`], ['gelen', 'Bize kesilenler (Luca)']].map(([k, a]) => `<button type="button" class="chip" data-fsek="${k}" aria-pressed="${k === sekme}">${a}</button>`).join('')}</div><p class="uiyi" id="fIyi" role="status">${mesaj || ''}</p><div id="fIc" class="uliste"></div>`;
   if (sekme === 'gelen') return gelenCiz();
   const m = new Map(); (sekme === 'kes' ? acik : kesik).sort((a, b) => a.gunK < b.gunK ? -1 : 1).forEach(t => { const k = sekme === 'kes' ? t.anahtar : `${t.anahtar}|${t.fatNo}|${t.fatTarih}`; m.set(k, [...(m.get(k) || []), t]); });
@@ -154,7 +165,7 @@ function ublOku(buf) {
 }
 const para = f => f.para && f.para !== 'TRY' ? tl(f.tutar).replace('TL', f.para) : tl(f.tutar), iadeMi = f => f.tur === 'IADE';
 async function gelenCiz(mesaj) {
-  if (!G) { $('fIc').innerHTML = '<p class="meta">Yükleniyor…</p>'; let v = {}; try { v = await gonder({ islem: 'panelGelen' }); } catch (e) {} if (sekme !== 'gelen') return; if (!v.ok) { $('fIc').innerHTML = `<p class="uyari">${hata(v)}</p>`; return; } G = v.faturalar; }
+  if (!G) { $('fIc').innerHTML = P.iskelet; const v = await gelenAl(); if (sekme !== 'gelen') return; if (!v.ok) { $('fIc').innerHTML = `<p class="uyari">${hata(v)}</p>`; return; } }
   const q = norm(fAra), l = G.filter(f => !q || norm(`${f.satici} ${f.no} ${f.kalem.map(k => k.ad).join(' ')}`).includes(q)), acik = G.filter(f => !f.odendi && f.para === 'TRY').reduce((a, f) => a + (iadeMi(f) ? -f.tutar : f.tutar), 0);
   $('fIc').innerHTML = `<div class="ukutu"><b>Luca'dan indirdiğiniz faturaları seçin</b><p class="meta">Luca'da gelen e-faturaları XML ya da ZIP olarak bilgisayara ya da telefona indirip buradan seçin. Birden çok dosya birlikte seçilebilir, aynı fatura ikinci kez eklenmez. Luca şifreniz hiçbir yere yazılmaz.</p><div class="satir"><label class="btn dolu dosya">📥 XML ya da ZIP seç<input type="file" id="gDos" accept=".xml,.zip" multiple></label></div><p id="gMes" role="status">${mesaj || ''}</p></div>
     ${G.length ? `<div class="cbuyuk"><span>Ödenmemiş gelen faturalar</span><b class="cbak">${tl(acik)}</b></div><input class="t" id="gAra" type="search" placeholder="Satıcı, ürün ya da fatura no ara" aria-label="Gelen fatura ara" value="${esc(fAra)}">` : ''}

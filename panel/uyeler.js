@@ -1,10 +1,8 @@
 // Panel: üyeler ve cari hesap. Sunucuda üyelik kurulu değilse düğmeler görünmez.
 (() => {
-const { esc, gonder, girildi } = window.PANEL, $ = id => document.getElementById(id);
-document.body.insertAdjacentHTML('beforeend', ['uyelerD|Üyeler', 'cariD|Cari hesap'].map(x => { const [id, ad] = x.split('|'); return `<dialog class="ed up" id="${id}" aria-labelledby="${id}B"><div class="eb"><h2 id="${id}B">${ad}</h2><button type="button" class="btn sade" data-kapat aria-label="Kapat">✕</button></div><div class="ic" id="${id}I"></div></dialog>`; }).join(''));
-['uyelerD', 'cariD'].forEach(id => $(id).addEventListener('click', e => { if (e.target.closest('[data-kapat]')) $(id).close(); }));
+const P = window.PANEL, { esc, gonder, girildi } = P, $ = id => document.getElementById(id);
 const HATA = { ad: 'Ad soyad boş olamaz.', firma: 'Firma adı boş olamaz.', telefon: 'Telefon 05xx xxx xx xx şeklinde olmalı.', telefonVar: 'Bu telefon başka bir üyede kayıtlı.', eposta: 'E-posta adresi hatalı.', firmaVar: 'Bu adla bir cari zaten var.', sifre: 'Panel şifresi değişmiş, çıkıp yeniden girin.',
-  tutar: 'Tutar geçersiz.', tarih: 'Tarih geçersiz ya da ileri bir tarih.', bulunamadi: 'Kayıt bulunamadı, pencereyi kapatıp yeniden açın.', defter: 'Tabloda elle değiştirilmiş kayıt var; düzeltilmeden yeni kayıt yapılmaz.', dogrulanamadi: 'Kayıt yazıldı ama bakiye beklenenle uyuşmadı. Yeni kayıt girmeden önce hareketleri kontrol edin.', irsaliyeli: 'Bu borç bir siparişin irsaliyesinden geldi. Siparişteki “Teslim ve irsaliye”den düzeltin, burası kendiliğinden değişir.', degismez: 'Bu kayıt düzeltilemez, yeni kayıt girin.', ikiKez: 'Aynı firma iki kez yazılmış.', iptalinIptali: 'İptal kaydı yeniden iptal edilemez; doğru tutarı yeni kayıt olarak girin.' };
+  tutar: 'Tutar geçersiz.', tarih: 'Tarih geçersiz ya da ileri bir tarih.', bulunamadi: 'Kayıt bulunamadı, sayfayı yenileyin.', defter: 'Tabloda elle değiştirilmiş kayıt var; düzeltilmeden yeni kayıt yapılmaz.', dogrulanamadi: 'Kayıt yazıldı ama bakiye beklenenle uyuşmadı. Yeni kayıt girmeden önce hareketleri kontrol edin.', irsaliyeli: 'Bu borç bir siparişin irsaliyesinden geldi. Siparişteki “Teslim ve irsaliye”den düzeltin, burası kendiliğinden değişir.', degismez: 'Bu kayıt düzeltilemez, yeni kayıt girin.', ikiKez: 'Aynı firma iki kez yazılmış.', iptalinIptali: 'İptal kaydı yeniden iptal edilemez; doğru tutarı yeni kayıt olarak girin.' };
 const hata = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, tekrar deneyin.';
 const tl = k => { const a = Math.abs(k); return (k < 0 ? '−' : '') + Math.floor(a / 100).toLocaleString('tr-TR') + ',' + String(a % 100).padStart(2, '0') + ' TL'; };
 const tarihYaz = t => /^\d{4}-\d\d-\d\d/.test(t || '') ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}` : '';
@@ -28,13 +26,23 @@ function bakiyeOku(s) { s = String(s).trim(); const eksi = /^[-−]/.test(s), y 
 const bakYaz = k => tl(k).replace(' TL', '');
 
 // ---- Üyeler ----
-let U = { uyeler: [], cariler: [], hatirlatma: null }, ara = '';
-function uyeAl(v) { if (!v || !v.ok) return false; U = v; const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; $('uyelerAc').hidden = $('cariAc').hidden = false; return true; }
+let U = { uyeler: [], cariler: [], hatirlatma: null }, uVar = false, uYer = '', ara = '';
+function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; $('uyelerAc').hidden = $('cariAc').hidden = false; return true; }
 const uyeYukle = async () => { if (!girildi()) return false; try { return uyeAl(await gonder({ islem: 'panelUyeler' })); } catch (e) { return false; } };
-document.addEventListener('panel-acildi', uyeYukle); setInterval(() => { if (!document.hidden && !$('uyelerD').open && !$('cariD').open) uyeYukle(); }, 300000);
-if (girildi()) uyeYukle();
+// Panel açılır açılmaz üyeler ve cariler arkadan alınır; sayfalarına girildiğinde hazır olurlar.
+const onHazirla = async () => { if (await uyeYukle()) listeAl(); };
+document.addEventListener('panel-acildi', onHazirla); setInterval(() => { if (!document.hidden && !P.acik('uyeler') && !P.acik('cari')) onHazirla(); }, 300000);
 const TAG = { Bekliyor: ['bek', 'Onay bekliyor'], 'Onaylı': ['', 'Onaylı'], 'Kapalı': ['kap', 'Kapalı'] }, tag = d => `<span class="utag ${TAG[d][0]}">${TAG[d][1]}</span>`;
-$('uyelerAc').addEventListener('click', async () => { ara = ''; $('uyelerD').showModal(); uyeListe(); if (await uyeYukle() && $('uAra')) uyeListe(); });
+P.sayfaEkle('uyeler', 'uyelerD', 'Üyeler', 'uyelerAc', async no => {
+  uYer = no; const ciz = () => no ? uyeAc(no) : uyeListe(); if (uVar) ciz(); else $('uyelerDI').innerHTML = P.iskelet;
+  const once = JSON.stringify(U), vardi = uVar; P.durum('uyeler', 'Güncelleniyor…');
+  if (!await uyeYukle()) { P.durum('uyeler', vardi ? 'Güncellenemedi, eski bilgi görünüyor' : ''); if (!vardi && P.acik('uyeler')) { $('uyelerDI').innerHTML = `<p class="uyari">${hata()}</p><div><button type="button" class="btn" id="uTekrar">Tekrar dene</button></div>`; $('uTekrar').addEventListener('click', () => P.git('uyeler', no)); } return; }
+  P.guncel('uyeler'); if (!P.acik('uyeler') || uYer !== no) return;
+  if (!vardi) ciz(); else if (!no && JSON.stringify(U) !== once) yerinde('uAra', uyeListe);
+});
+// Yeniden çizerken arama kutusundaki imleci korur.
+function yerinde(id, ciz) { const a = $(id), o = a && document.activeElement === a ? a.selectionStart : null; ciz(); if (o != null && $(id)) { $(id).focus({ preventScroll: true }); $(id).setSelectionRange(o, o); } }
+$('uyelerAc').addEventListener('click', () => { ara = ''; P.git('uyeler'); });
 function uyeListe() {
   const h = U.hatirlatma || {}, y = h.yarin;
   $('uyelerDI').innerHTML = `<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
@@ -49,9 +57,10 @@ function uyeSatirlar() {
   const l = U.uyeler.filter(u => !q || norm(`${u.ad} ${u.firma} ${u.telefon}`).includes(q)).sort((a, b) => sira[a.durum] - sira[b.durum]);
   $('uListe').innerHTML = l.map(u => `<button type="button" class="usatir" data-uye="${esc(u.no)}"><b>${esc(u.firma)}</b>${tag(u.durum)}<span class="meta">${esc(u.ad)} · ${esc(u.telefon)} · ${u.siparis} sipariş${u.hatirlatma ? ' · 🔔' : ''}</span><span class="meta">${u.cari ? '💰 Cari bağlı' : ''}</span></button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan üye yok.' : 'Henüz üye yok. Müşteriler sipariş sayfasındaki “Üye girişi” düğmesinden üye olur.'}</p>`;
 }
-$('uyelerDI').addEventListener('click', e => { const b = e.target.closest('[data-uye]'); if (b) uyeAc(b.dataset.uye); });
+$('uyelerDI').addEventListener('click', e => { const b = e.target.closest('[data-uye]'); if (b) { uyeAc(b.dataset.uye); scrollTo(0, 0); } });
 function uyeAc(no, mesaj) {
-  const u = U.uyeler.find(x => x.no === no); if (!u) return uyeListe();
+  const u = U.uyeler.find(x => x.no === no); if (!u) { uYer = ''; P.yer('uyeler'); return uyeListe(); }
+  uYer = no; P.yer('uyeler', no);
   const uygun = !u.cari && U.cariler.find(c => norm(c.firma) === norm(u.firma));
   $('uyelerDI').innerHTML = `<div><button type="button" class="btn sade" id="uGeri">← Tüm üyeler</button></div>
     <div class="satir" style="justify-content:space-between"><h3>${esc(u.firma)}</h3>${tag(u.durum)}</div>
@@ -69,9 +78,9 @@ function uyeAc(no, mesaj) {
     <div class="ukutu"><p class="meta">Üyelik: ${tarihYaz(u.tarih)} · Son giriş: ${tarihYaz(u.giris)} · ${u.siparis} sipariş${u.sonSiparis ? ` (son: ${tarihYaz(u.sonSiparis)})` : ''} · Hatırlatma: ${u.hatirlatma ? `açık (${esc(u.gunler.join(', '))})${u.bildirim ? ', telefona bildirim' : u.eposta ? ', e-posta' : ''}` : 'kapalı'}</p>
       <div class="satir"><button type="button" class="btn" id="uSifre">🔑 Şifresini unuttu, geçici şifre ver</button><button type="button" class="btn kalici" id="uSil">Üyeliği sil</button></div><div id="uSonuc" role="status"></div></div>`;
   const f = $('uForm'), x = f.elements;
-  $('uGeri').addEventListener('click', uyeListe);
+  $('uGeri').addEventListener('click', () => P.git('uyeler', '', true));
   if ($('uUygun')) $('uUygun').addEventListener('click', () => { x.cari.value = uygun.no; });
-  const kaydet = async b => { $('uHata').hidden = true; $('uIyi').textContent = ''; const v = await bekle(b, () => gonder({ islem: 'panelUyeKaydet', no, ...Object.fromEntries(['ad', 'firma', 'telefon', 'eposta', 'adres', 'vergi', 'durum', 'cari', 'not'].map(k => [k, x[k].value.trim()])) })); if (uyeAl(v)) uyeAc(no, '✓ Kaydedildi.'); else { $('uHata').hidden = false; $('uHata').textContent = hata(v); } };
+  const kaydet = async b => { $('uHata').hidden = true; $('uIyi').textContent = ''; const v = await bekle(b, () => gonder({ islem: 'panelUyeKaydet', no, ...Object.fromEntries(['ad', 'firma', 'telefon', 'eposta', 'adres', 'vergi', 'durum', 'cari', 'not'].map(k => [k, x[k].value.trim()])) })); if (uyeAl(v)) { uyeAc(no, '✓ Kaydedildi.'); listeAl(); } else { $('uHata').hidden = false; $('uHata').textContent = hata(v); } };
   f.addEventListener('submit', e => { e.preventDefault(); kaydet(f.querySelector('[type=submit]')); });
   if ($('uOnay')) $('uOnay').addEventListener('click', e => { x.durum.value = 'Onaylı'; kaydet(e.target); });
   $('uSifre').addEventListener('click', async e => {
@@ -81,35 +90,45 @@ function uyeAc(no, mesaj) {
   });
   $('uSil').addEventListener('click', async e => {
     if (!iki(e.target, 'Bilgileri tamamen silinecek, emin misiniz?')) return;
-    const v = await bekle(e.target, () => gonder({ islem: 'panelUyeSil', no })); if (uyeAl(v)) uyeListe(); else $('uSonuc').innerHTML = `<p class="uyari">${hata(v)}</p>`;
+    const v = await bekle(e.target, () => gonder({ islem: 'panelUyeSil', no })); if (uyeAl(v)) { listeAl(); P.git('uyeler', '', true); } else $('uSonuc').innerHTML = `<p class="uyari">${hata(v)}</p>`;
   });
-  $('uyelerDI').scrollTop = 0;
 }
 
 // ---- Cari hesap ----
-let CL = null, cAra = '', cKapali = false;
+// CL: son alınan cari listesi. eski: borç değişti, yenisi gelene kadar CL'deki rakamlar gösterilmez.
+let CL = P.saklanan('cari'), H = {}, eski = false, cYer = '', cSira = 0, cAra = '', cKapali = false, alSaat = 0;
+const clAl = v => { CL = v; P.sakla('cari', v); U.cariler = v.cariler; return v; };
+async function listeAl() { if (!girildi()) return {}; let v = {}; try { v = await gonder({ islem: 'cariListe' }); } catch (e) {} if (v.ok) { eski = false; clAl(v); } return v; }
+document.addEventListener('borc-degisti', () => { eski = true; H = {}; P.sakla('cari', null); clearTimeout(alSaat); alSaat = setTimeout(listeAl, 1500); });
+document.addEventListener('panel-kapandi', () => { CL = null; H = {}; uVar = false; U = { uyeler: [], cariler: [], hatirlatma: null }; ['uyelerDI', 'cariDI'].forEach(i => { $(i).innerHTML = ''; }); });
 const TUR = { devir: 'Devir', borc: 'Teslimat', odeme: 'Ödeme', iade: 'İade', iptal: 'İptal', duzeltme: 'Düzeltme' };
 const bak = k => `<span class="cbak ${k > 0 ? 'bo' : k < 0 ? 'al' : ''}">${tl(Math.abs(k))}<br><small class="meta">${k > 0 ? 'bize borçlu' : k < 0 ? 'alacaklı' : 'borcu yok'}</small></span>`;
-$('cariAc').addEventListener('click', () => { cAra = ''; $('cariD').showModal(); cariYukle(); });
+P.sayfaEkle('cari', 'cariD', 'Cari hesap', 'cariAc', a => a === 'toplu' ? topluAc() : a ? cariAc(a) : cariYukle());
+$('cariAc').addEventListener('click', () => { cAra = ''; P.git('cari'); });
+const cariHata = (v, yine) => { $('cariDI').innerHTML = `<p class="uyari">${hata(v)}</p><div><button type="button" class="btn" id="cTekrar">Tekrar dene</button></div>`; $('cTekrar').addEventListener('click', yine); };
+// Eldeki liste hemen çizilir; yenisi gelince yalnız rakamlar ve satırlar değişir, yazılan yazı bozulmaz.
 async function cariYukle() {
-  $('cariDI').innerHTML = '<p class="meta">Yükleniyor…</p>';
-  let v = {}; try { v = await gonder({ islem: 'cariListe' }); } catch (e) {}
-  if (!v.ok) { $('cariDI').innerHTML = `<p class="uyari">${hata(v)}</p><div><button type="button" class="btn" id="cTekrar">Tekrar dene</button></div>`; $('cTekrar').addEventListener('click', cariYukle); return; }
-  CL = v; cariListe();
+  cYer = ''; const bu = ++cSira, hazir = CL && !eski; if (hazir) cariListe(); else $('cariDI').innerHTML = P.iskelet;
+  P.durum('cari', 'Güncelleniyor…'); const v = await listeAl(); if (v.ok) P.guncel('cari'); else P.durum('cari', hazir ? 'Güncellenemedi, eski bilgi görünüyor' : '');
+  if (bu !== cSira) return; if (v.ok) hazir ? cariSatirlar() : cariListe(); else if (!hazir) cariHata(v, cariYukle);
+}
+async function topluAc() {
+  cYer = 'toplu'; const bu = ++cSira; if (CL && !eski) return topluBorc(); $('cariDI').innerHTML = P.iskelet; P.durum('cari', 'Güncelleniyor…'); const v = await listeAl(); if (v.ok) P.guncel('cari'); else P.durum('cari', '');
+  if (bu === cSira) v.ok ? topluBorc() : cariHata(v, topluAc);
 }
 const bozuk = l => l && l.length ? `<div class="uyari"><b>⚠️ Google tablosunda elle değiştirilmiş kayıt var.</b> Bakiyeler yanlış olabilir, bu yüzden yeni kayıt kapatıldı ve müşterilere rakam gösterilmiyor. Tabloyu açıp Dosya > Sürüm geçmişi'nden değişiklikten önceki hâline dönün.<ul class="chatlar">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
 function cariListe() {
-  $('cariDI').innerHTML = bozuk(CL.hatalar) + `<div class="cbuyuk"><span>Toplam alacağımız</span>${bak(CL.toplam)}</div>
+  $('cariDI').innerHTML = `<div id="cBoz"></div><div class="cbuyuk"><span>Toplam alacağımız</span><span id="cTop"></span></div>
     <div class="satir"><input class="t" id="cAra" type="search" placeholder="Firma ara" aria-label="Firma ara" style="flex:1;min-width:180px" value="${esc(cAra)}"><button type="button" class="btn dolu" id="cYeni">+ Yeni cari</button><button type="button" class="btn" id="cToplu">Borçları toplu gir</button></div>
     <form class="ukutu" id="cYeniF" hidden novalidate><label class="f">Firma adı<input class="t" id="cFirma" maxlength="120" autocomplete="off"></label><p class="meta">Borcu varsa açtıktan sonra “Borcu düzenle” ile yazın.</p><p class="uyari" id="cYeniH" hidden></p><div class="satir"><button type="submit" class="btn dolu">Cariyi aç</button></div></form>
-    <div class="uliste" id="cListe"></div>${CL.cariler.some(c => c.durum === 'Kapalı') ? `<label class="meta"><input type="checkbox" id="cKap"${cKapali ? ' checked' : ''}> Kapalı carileri de göster</label>` : ''}`;
+    <div class="uliste" id="cListe"></div><label class="meta" id="cKapK"><input type="checkbox" id="cKap"${cKapali ? ' checked' : ''}> Kapalı carileri de göster</label>`;
   cariSatirlar();
   $('cAra').addEventListener('input', e => { cAra = e.target.value; cariSatirlar(); });
-  if ($('cKap')) $('cKap').addEventListener('change', e => { cKapali = e.target.checked; cariSatirlar(); });
-  $('cToplu').addEventListener('click', topluBorc);
+  $('cKap').addEventListener('change', e => { cKapali = e.target.checked; cariSatirlar(); });
+  $('cToplu').addEventListener('click', () => P.git('cari', 'toplu'));
   $('cYeni').addEventListener('click', () => { $('cYeniF').hidden = false; $('cFirma').focus(); });
   const id = kod('C').slice(0, 19);
-  $('cYeniF').addEventListener('submit', async e => { e.preventDefault(); $('cYeniH').hidden = true; const v = await bekle(e.target.querySelector('[type=submit]'), () => gonder({ islem: 'cariEkle', id, firma: $('cFirma').value })); if (v.ok) { CL = v; U.cariler = v.cariler; cariAc(id); } else { $('cYeniH').hidden = false; $('cYeniH').textContent = hata(v); } });
+  $('cYeniF').addEventListener('submit', async e => { e.preventDefault(); $('cYeniH').hidden = true; const v = await bekle(e.target.querySelector('[type=submit]'), () => gonder({ islem: 'cariEkle', id, firma: $('cFirma').value })); if (v.ok) { clAl(v); cariAc(id); } else { $('cYeniH').hidden = false; $('cYeniH').textContent = hata(v); } });
 }
 // İlk borçlar: bütün cariler ve siparişlerde adı geçip carisi olmayan firmalar tek ekranda; yalnız değişenler gönderilir.
 function topluBorc() {
@@ -120,7 +139,7 @@ function topluBorc() {
     <form id="bForm" novalidate><div id="bL"></div><div class="satir" style="margin-top:10px"><button type="button" class="btn" id="bEk">+ Başka firma</button></div><p class="uyari" id="bH" hidden></p><div id="bO"></div><div class="satir" style="margin-top:12px"><button type="submit" class="btn dolu">Devam</button></div></form>`;
   const satir = (c, i) => `<div class="btop" data-i="${i}"><span>${c.elle ? '<input class="t" style="text-align:left" data-firma placeholder="Firma adı" maxlength="120" aria-label="Firma adı">' : `<b>${esc(c.firma)}</b>`}<small class="meta">${c.yeni ? 'cari açılacak' : `şu an ${tl(c.bakiye)}`}</small></span><input class="t" inputmode="text" data-tut placeholder="${bakYaz(c.bakiye)}" aria-label="${esc(c.firma || 'Yeni firma')} borcu" autocomplete="off"></div>`;
   $('bL').innerHTML = l.map(satir).join('') || '<p class="meta">Henüz firma yok, “Başka firma” ile ekleyin.</p>';
-  $('bGeri').addEventListener('click', cariYukle);
+  $('bGeri').addEventListener('click', () => P.git('cari', '', true));
   $('bEk').addEventListener('click', () => { l.push({ firma: '', bakiye: 0, yeni: true, elle: true }); $('bL').insertAdjacentHTML('beforeend', satir(l[l.length - 1], l.length - 1)); $('bL').lastElementChild.querySelector('input').focus(); });
   const goster = m => { $('bH').hidden = !m; $('bH').textContent = m || ''; };
   $('bL').addEventListener('input', e => { const r = e.target.closest('.btop'), t = r.querySelector('[data-tut]').value.trim(); r.classList.toggle('deg', !!t && bakiyeOku(t) != null); $('bO').innerHTML = ''; goster(''); });
@@ -133,36 +152,46 @@ function topluBorc() {
       $('bO').innerHTML = `<div class="conay"><b>${g.length} firmanın borcu değişecek</b><div class="eskiyeni">${g.map(x => `<span>${esc(x.firma)}</span><b>${tl(x.beklenen)} yerine ${tl(x.hedef)}</b>`).join('')}</div></div>`; b.textContent = '✓ Doğru, kaydet'; $('bO').scrollIntoView({ block: 'end' }); return;
     }
     const v = await bekle(b, () => gonder({ islem: 'cariBakiye', satirlar: g, aciklama: '' }));
-    if (v.ok) { CL = v; U.cariler = v.cariler; cariListe(); $('cariDI').insertAdjacentHTML('afterbegin', `<p class="uiyi" role="status">✓ ${v.yazilan} firmanın borcu kaydedildi.</p>`); return; }
+    if (v.ok) { clAl(v); H = {}; cYer = ''; cSira++; P.yer('cari'); cariListe(); scrollTo(0, 0); $('cariDI').insertAdjacentHTML('afterbegin', `<p class="uiyi" role="status">✓ ${v.yazilan} firmanın borcu kaydedildi.</p>`); return; }
     $('bO').innerHTML = ''; b.textContent = 'Devam';
-    if (v.hata === 'bakiyeDegisti') { CL = { ...v, ok: true }; goster(`Bu sırada bakiyesi değişen firma var: ${v.firmalar.join(', ')}. Hiçbiri kaydedilmedi; listeyi yeniden açıp tekrar girin.`); } else goster((v.firma ? v.firma + ': ' : '') + hata(v));
+    if (v.hata === 'bakiyeDegisti') { clAl({ ...v, ok: true }); goster(`Bu sırada bakiyesi değişen firma var: ${v.firmalar.join(', ')}. Hiçbiri kaydedilmedi; listeyi yeniden açıp tekrar girin.`); } else goster((v.firma ? v.firma + ': ' : '') + hata(v));
   });
 }
 function cariSatirlar() {
+  if (!$('cListe')) return; $('cBoz').innerHTML = bozuk(CL.hatalar); $('cBoz').hidden = !CL.hatalar.length; $('cTop').innerHTML = bak(CL.toplam); $('cKapK').hidden = !CL.cariler.some(c => c.durum === 'Kapalı');
   const q = norm(cAra), l = CL.cariler.filter(c => (cKapali || c.durum !== 'Kapalı' || c.bakiye) && (!q || norm(c.firma).includes(q))).sort((a, b) => b.bakiye - a.bakiye || a.firma.localeCompare(b.firma, 'tr'));
   $('cListe').innerHTML = l.map(c => `<button type="button" class="usatir" data-cari="${esc(c.no)}"><span><b>${esc(c.firma)}</b>${c.durum === 'Kapalı' ? ' <span class="utag kap">Kapalı</span>' : ''}<br><span class="meta">${c.sonOdeme ? `Son ödeme ${tarihYaz(c.sonOdeme)}` : 'Ödeme kaydı yok'}${c.uyeler.length ? ` · 👥 ${esc(c.uyeler.join(', '))}` : ''}</span></span>${bak(c.bakiye)}</button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan cari yok.' : 'Henüz cari yok. “Yeni cari” ile ilk firmayı açın.'}</p>`;
 }
 $('cariDI').addEventListener('click', e => { const b = e.target.closest('[data-cari]'); if (b) cariAc(b.dataset.cari); });
+// Firma adı ve borcu listeden hemen gelir, yeni kayıt girilebilir; hareketler arkadan eklenir.
 async function cariAc(no, mesaj) {
-  $('cariDI').innerHTML = '<p class="meta">Yükleniyor…</p>';
-  let v = {}; try { v = await gonder({ islem: 'cariHareketler', no }); } catch (e) {}
-  if (!v.ok) { $('cariDI').innerHTML = `<p class="uyari">${hata(v)}</p>`; return; }
-  cariCiz(v, mesaj);
+  P.yer('cari', no); cYer = no; const ben = ++cSira;
+  const satir = () => CL.cariler.find(x => x.no === no);
+  if (!CL || eski || !satir()) { $('cariDI').innerHTML = P.iskelet; const v = await listeAl(); if (ben !== cSira) return; if (!v.ok || !satir()) return cariHata(v.ok ? { hata: 'bulunamadi' } : v, () => v.ok ? P.git('cari') : cariAc(no, mesaj)); }
+  const s = satir(), elde = H[no] && H[no].bakiye === s.bakiye && H[no].firma === s.firma ? H[no] : { ok: true, no, firma: s.firma, bakiye: s.bakiye, saglam: !CL.hatalar.length, hareketler: null };
+  const taze = cariCiz({ ...elde }, mesaj), bu = cSira; if (P.acik('cari')) scrollTo(0, 0);
+  P.durum('cari', 'Güncelleniyor…'); let v = {}; try { v = await gonder({ islem: 'cariHareketler', no }); } catch (e) {}
+  if (v.ok) { H[no] = v; P.guncel('cari'); } else P.durum('cari', '');
+  if (bu !== cSira) return; if (v.ok) taze(v); else { $('cHar').innerHTML = `<p class="uyari">${hata(v)}</p><div><button type="button" class="btn" id="cTekrar">Tekrar dene</button></div>`; $('cTekrar').addEventListener('click', () => cariAc(no)); }
+}
+// Kayıt yapıldı: listedeki borç da hemen değişir, ayrıntısı arkadan tazelenir.
+function cariYazildi(v, mesaj) {
+  H[v.no] = v; const s = CL.cariler.find(x => x.no === v.no); if (s) { CL.toplam += v.bakiye - s.bakiye; s.bakiye = v.bakiye; P.sakla('cari', CL); } listeAl(); if (cYer === v.no) { cariCiz(v, mesaj); if (P.acik('cari')) scrollTo(0, 0); }
 }
 function cariCiz(c, mesaj) {
+  cSira++;
   const bilgi = CL.cariler.find(x => x.no === c.no) || { durum: 'Açık' };
   let tur = '', bekleyen = null, duzelt = null;
   $('cariDI').innerHTML = `<div><button type="button" class="btn sade" id="cGeri">← Tüm cariler</button></div>${c.saglam ? '' : bozuk(CL.hatalar.length ? CL.hatalar : ['Ayrıntı için carilerin listesine dönün'])}
-    <div class="cbuyuk"><h3>${esc(c.firma)}</h3>${bak(c.bakiye)}</div><p class="uiyi" id="cIyi" role="status">${mesaj || ''}</p>
-    <div class="ukutu" id="cGir"${c.saglam ? '' : ' hidden'}><b>Yeni kayıt</b><div class="turler" id="cTur" role="group" aria-label="Kayıt türü">${[['odeme', 'Ödeme aldım', 'borçtan düşer'], ['borc', 'Teslimat', 'borca ekler'], ['iade', 'İade / indirim', 'borçtan düşer'], ['hedef', 'Borcu düzenle', 'toplamı elle yaz'], ['devir', 'Devir', 'önceki hesap']].map(([k, a, n]) => `<button type="button" class="turd" data-tur="${k}" aria-pressed="false"><b>${a}</b><small>${n}</small></button>`).join('')}</div>
+    <div class="cbuyuk"><h3>${esc(c.firma)}</h3><span id="cBak">${bak(c.bakiye)}</span></div><p class="uiyi" id="cIyi" role="status">${mesaj || ''}</p>
+    <div class="cduzen"><div class="ukutu" id="cGir"${c.saglam ? '' : ' hidden'}><b>Yeni kayıt</b><div class="turler" id="cTur" role="group" aria-label="Kayıt türü">${[['odeme', 'Ödeme aldım', 'borçtan düşer'], ['borc', 'Teslimat', 'borca ekler'], ['iade', 'İade / indirim', 'borçtan düşer'], ['hedef', 'Borcu düzenle', 'toplamı elle yaz'], ['devir', 'Devir', 'önceki hesap']].map(([k, a, n]) => `<button type="button" class="turd" data-tur="${k}" aria-pressed="false"><b>${a}</b><small>${n}</small></button>`).join('')}</div>
       <form id="cForm" class="ic" style="padding:0;max-height:none" novalidate hidden><div class="iki2"><label class="f"><span id="cTutarA">Tutar (TL)</span><input class="t" id="cTutar" inputmode="decimal" autocomplete="off" placeholder="Örnek: 1.250,50"></label><label class="f">Tarih<input class="t" id="cTarih" type="date" max="${bugun()}" value="${bugun()}"></label></div><div class="cokunan" id="cOkunan" aria-live="polite"></div>
       <label id="cAlacakK" hidden><input type="checkbox" id="cAlacak"> Müşteri bizden alacaklı (borçlu değil)</label>
       <label class="f">Açıklama (müşteri de görür)<input class="t" id="cAcik" maxlength="200" placeholder="Örnek: İrsaliye 1042, elden, havale"></label><p class="uyari" id="cHata" hidden></p><div class="satir"><button type="submit" class="btn dolu">Devam</button></div></form><div id="cOnay"></div></div>
-    <h3>Hareketler</h3>${c.hareketler.length ? `<table class="ctablo"><thead><tr><th>Tarih</th><th>Kayıt</th><th class="s">Tutar</th><th class="s">Kalan</th><th></th></tr></thead><tbody>${c.hareketler.map(h => `<tr class="${h.iptalEdildi ? 'ipt' : ''}"><td>${tarihYaz(h.tarih)}</td><td>${TUR[h.tur]}${h.aciklama ? `<br><span class="meta">${esc(h.aciklama)}</span>` : ''}</td><td class="s">${h.etki > 0 ? '+' : ''}${tl(h.etki)}</td><td class="s k">${tl(h.kalan)}</td><td class="d s">${h.iptal ? '' : h.iptalEdildi ? '<span class="meta">iptal edildi</span>' : c.saglam ? `${/^Hi[0-9a-f]{12}n/.test(h.no) ? '<span class="meta">irsaliyeden</span>' : `${h.tur === 'duzeltme' ? '' : `<button type="button" class="duz" data-kduz="${esc(h.no)}">Düzelt</button>`}<button type="button" class="duz" data-iptal="${esc(h.no)}">İptal et</button>`}` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">Henüz kayıt yok.</p>'}
-    <details class="ukutu"><summary><b>Cari ayarları</b></summary><form id="cDuz" class="ic" style="padding:10px 0 0;max-height:none" novalidate><label class="f">Firma adı<input class="t" id="cDuzAd" maxlength="120" value="${esc(c.firma)}"></label><label><input type="checkbox" id="cDuzKap"${bilgi.durum === 'Kapalı' ? ' checked' : ''}> Artık çalışmıyoruz (listede gizle)</label><p class="uyari" id="cDuzH" hidden></p><div class="satir"><button type="submit" class="btn">Kaydet</button></div></form></details>`;
-  $('cariDI').scrollTop = 0;
+    <section class="chat" aria-label="Hareketler"><h3>Hareketler</h3><div id="cHar"></div></section>
+    <details class="ukutu cayar" id="cAyar"><summary><b>Cari ayarları</b></summary><form id="cDuz" class="ic" style="padding:10px 0 0;max-height:none" novalidate><label class="f">Firma adı<input class="t" id="cDuzAd" maxlength="120" value="${esc(c.firma)}"></label><label><input type="checkbox" id="cDuzKap"${bilgi.durum === 'Kapalı' ? ' checked' : ''}> Artık çalışmıyoruz (listede gizle)</label><p class="uyari" id="cDuzH" hidden></p><div class="satir"><button type="submit" class="btn">Kaydet</button></div></form></details></div>`;
   const goster = m => { $('cHata').hidden = !m; $('cHata').textContent = m || ''; };
-  $('cGeri').addEventListener('click', cariYukle);
+  $('cGeri').addEventListener('click', () => P.git('cari', '', true));
   $('cTur').addEventListener('click', e => { const b = e.target.closest('[data-tur]'); if (!b) return; tur = b.dataset.tur; bekleyen = null; $('cOnay').innerHTML = ''; $('cTur').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('cForm').hidden = false; duzelt = null; $('cAlacakK').hidden = tur !== 'devir'; $('cTarih').closest('label').hidden = tur === 'hedef'; $('cTutarA').textContent = tur === 'hedef' ? 'Bugünkü toplam borcu (TL); alacaklıysa başına eksi' : 'Tutar (TL)'; $('cTutar').inputMode = tur === 'hedef' ? 'text' : 'decimal'; $('cTutar').value = tur === 'hedef' ? bakYaz(c.bakiye) : ''; $('cOkunan').textContent = ''; goster(''); $('cTutar').focus(); });
   $('cTutar').addEventListener('input', () => { const k = kurus($('cTutar').value); $('cOkunan').textContent = k ? '= ' + tl(k) : ''; });
   $('cForm').addEventListener('submit', e => {
@@ -182,8 +211,9 @@ function cariCiz(c, mesaj) {
     $('cHayir').addEventListener('click', () => { bekleyen = null; $('cOnay').innerHTML = ''; $('cForm').hidden = false; });
     $('cEvet').addEventListener('click', async e => {
       let v = await bekle(e.target, () => gonder(g.islem === 'cariBakiye' ? { islem: g.islem, satirlar: [{ cari: c.no, firma: c.firma, hedef: g.hedef, beklenen: g.beklenen }], aciklama: g.aciklama } : g));
-      if (g.islem === 'cariBakiye') { const n = v.cariler && v.cariler.find(x => x.no === c.no); if (v.ok) { CL = v; return cariAc(c.no, `✓ Kaydedildi. Yeni borcu: ${tl(n.bakiye)}`); } if (n) v.bakiye = n.bakiye; }
-      if (v.ok) { cariCiz(v, `✓ Kaydedildi. Yeni borcu: ${tl(v.bakiye)}`); return; }
+      if (g.islem === 'cariBakiye') { const n = v.cariler && v.cariler.find(x => x.no === c.no); if (v.ok) { clAl(v); return cYer === c.no && cariAc(c.no, `✓ Kaydedildi. Yeni borcu: ${tl(n.bakiye)}`); } if (n) v.bakiye = n.bakiye; }
+      if (v.ok) { cariYazildi(v, `✓ Kaydedildi. Yeni borcu: ${tl(v.bakiye)}`); return; }
+      if (cYer !== c.no || !$('cOnay')) return;
       if (v.hata === 'bakiyeDegisti') return onayla(v.bakiye, 'Bu sırada başka bir kayıt girilmiş, bakiye değişti. Yeni rakamları kontrol edin.');
       if (v.hata === 'benzer') return onayla(bakiye, 'Bu firmaya aynı gün aynı tutarda bir kayıt zaten var. İkinci kez girmek istediğinizden emin misiniz?', true);
       if (v.hata === 'devirVar') return onayla(bakiye, 'Bu firmanın devir kaydı zaten var. İkinci bir devir eklemek istediğinizden emin misiniz?', true);
@@ -191,11 +221,25 @@ function cariCiz(c, mesaj) {
       onayla(bakiye, v.hata ? hata(v) : 'Cevap alınamadı. “Kaydet”e yeniden basın; ilk seferde yazıldıysa ikinci kez yazılmaz.', g.yineDe);
     });
   }
-  $('cariDI').querySelectorAll('[data-iptal]').forEach(b => { const id = kod('H'); b.addEventListener('click', async () => { if (!iki(b, 'Emin misiniz? İptal et')) return; const v = await bekle(b, () => gonder({ islem: 'cariIptal', id, kayit: b.dataset.iptal })); if (v.ok) cariCiz(v, `✓ Kayıt iptal edildi. Yeni borcu: ${tl(v.bakiye)}`); else { $('cIyi').innerHTML = `<span class="uyari">${hata(v)}</span>`; $('cariDI').scrollTop = 0; } }); });
-  $('cariDI').querySelectorAll('[data-kduz]').forEach(b => b.addEventListener('click', () => {
-    const h = c.hareketler.find(x => x.no === b.dataset.kduz); $('cTur').querySelector(`[data-tur="${h.tur}"]`).click(); duzelt = h;
-    $('cTutar').value = bakYaz(Math.abs(h.etki)); $('cTutar').dispatchEvent(new Event('input')); $('cTarih').value = h.tarih; $('cAcik').value = h.aciklama; $('cAlacak').checked = h.tur === 'devir' && h.etki < 0; $('cGir').scrollIntoView({ block: 'start' }); goster(`${tarihYaz(h.tarih)} tarihli ${tl(Math.abs(h.etki))} ${TUR[h.tur].toLocaleLowerCase('tr')} kaydını düzeltiyorsunuz.`);
-  }));
-  $('cDuz').addEventListener('submit', async e => { e.preventDefault(); $('cDuzH').hidden = true; const v = await bekle(e.target.querySelector('[type=submit]'), () => gonder({ islem: 'cariDuzenle', no: c.no, firma: $('cDuzAd').value, durum: $('cDuzKap').checked ? 'Kapalı' : 'Açık' })); if (v.ok) { CL = v; cariAc(c.no, '✓ Kaydedildi.'); } else { $('cDuzH').hidden = false; $('cDuzH').textContent = hata(v); } });
+  function harCiz() {
+    if (!c.hareketler) { $('cHar').innerHTML = P.iskelet; return; }
+    $('cHar').innerHTML = c.hareketler.length ? `<table class="ctablo"><thead><tr><th>Tarih</th><th>Kayıt</th><th class="s">Tutar</th><th class="s">Kalan</th><th></th></tr></thead><tbody>${c.hareketler.map(h => `<tr class="${h.iptalEdildi ? 'ipt' : ''}"><td>${tarihYaz(h.tarih)}</td><td>${TUR[h.tur]}${h.aciklama ? `<br><span class="meta">${esc(h.aciklama)}</span>` : ''}</td><td class="s">${h.etki > 0 ? '+' : ''}${tl(h.etki)}</td><td class="s k">${tl(h.kalan)}</td><td class="d s">${h.iptal ? '' : h.iptalEdildi ? '<span class="meta">iptal edildi</span>' : c.saglam ? `${/^Hi[0-9a-f]{12}n/.test(h.no) ? '<span class="meta">irsaliyeden</span>' : `${h.tur === 'duzeltme' ? '' : `<button type="button" class="duz" data-kduz="${esc(h.no)}">Düzelt</button>`}<button type="button" class="duz" data-iptal="${esc(h.no)}">İptal et</button>`}` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">Henüz kayıt yok.</p>';
+    $('cHar').querySelectorAll('[data-iptal]').forEach(b => { const id = kod('H'); b.addEventListener('click', async () => { if (!iki(b, 'Emin misiniz? İptal et')) return; const v = await bekle(b, () => gonder({ islem: 'cariIptal', id, kayit: b.dataset.iptal })); if (v.ok) cariYazildi(v, `✓ Kayıt iptal edildi. Yeni borcu: ${tl(v.bakiye)}`); else { $('cIyi').innerHTML = `<span class="uyari">${hata(v)}</span>`; scrollTo(0, 0); } }); });
+    $('cHar').querySelectorAll('[data-kduz]').forEach(b => b.addEventListener('click', () => {
+      const h = c.hareketler.find(x => x.no === b.dataset.kduz); $('cTur').querySelector(`[data-tur="${h.tur}"]`).click(); duzelt = h;
+      $('cTutar').value = bakYaz(Math.abs(h.etki)); $('cTutar').dispatchEvent(new Event('input')); $('cTarih').value = h.tarih; $('cAcik').value = h.aciklama; $('cAlacak').checked = h.tur === 'devir' && h.etki < 0; $('cGir').scrollIntoView({ block: 'start' }); goster(`${tarihYaz(h.tarih)} tarihli ${tl(Math.abs(h.etki))} ${TUR[h.tur].toLocaleLowerCase('tr')} kaydını düzeltiyorsunuz.`);
+    }));
+  }
+  harCiz();
+  $('cDuz').addEventListener('submit', async e => { e.preventDefault(); $('cDuzH').hidden = true; const v = await bekle(e.target.querySelector('[type=submit]'), () => gonder({ islem: 'cariDuzenle', no: c.no, firma: $('cDuzAd').value, durum: $('cDuzKap').checked ? 'Kapalı' : 'Açık' })); if (v.ok) { clAl(v); if (cYer === c.no) cariAc(c.no, '✓ Kaydedildi.'); } else { $('cDuzH').hidden = false; $('cDuzH').textContent = hata(v); } });
+  // Sunucudan gelen son hâl. Kayıt girilirken ekran baştan çizilmez, yalnız borç ve hareketler değişir.
+  return v => {
+    const ayni = v.bakiye === c.bakiye && v.firma === c.firma && v.saglam === c.saglam, mesgul = !$('cForm').hidden || bekleyen || $('cAyar').open;
+    if (!ayni && (!mesgul || !v.saglam)) { cariCiz(v, mesaj); return; }
+    const tablo = JSON.stringify(v.hareketler) !== JSON.stringify(c.hareketler); Object.assign(c, v); $('cBak').innerHTML = bak(c.bakiye); if (tablo) harCiz();
+  };
 }
+CL && (U.cariler = CL.cariler);
+const eskiU = P.saklanan('uye'); if (eskiU) uyeAl(eskiU);
+if (girildi()) onHazirla();
 })();
