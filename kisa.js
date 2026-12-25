@@ -15,7 +15,7 @@
     const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
     if (k === 'tekrar') bas('#gecmisKutu [data-tekrar]');
     if (k === 'ozel') bas('main>.bulamadin [data-ozel]');
-    if (k === 'ekle') $('ekleNasil').click();
+    if (k === 'ekle') $('ekleNasil').click(); // sipariş takibi açıksa bu düğme gizlidir (siparisim.css)
     if (k === 'sik') b.setAttribute('aria-expanded', kutu.classList.toggle('acik'));
   });
   new MutationObserver(ciz).observe(kutu, { childList: true }); ciz();

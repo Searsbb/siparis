@@ -28,6 +28,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
 </head>
 <body>
@@ -177,7 +178,6 @@ main{padding:18px 0 140px}
 .bulamadin span{font-size:14px;color:var(--mute)}
 .bulamadin button,.empty-ekle{border:0;background:var(--g);color:#fff;border-radius:999px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
 .bulamadin.alt{margin-top:28px}
-.gecuyari{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#f0954a 18%,var(--bg));border:1px solid #f0954a;font-size:14px;color:var(--ink)}
 .bulamadin.ekle1{border-color:#c77700;background:color-mix(in srgb,#f0954a 12%,var(--bg))}
 .bulamadin.ekle1 button{background:#c77700}
 .aciklama .kirmizi{color:var(--r);font-weight:800}
@@ -359,10 +359,11 @@ legend{font-weight:700;margin-bottom:6px}
       <div class="f" role="group" aria-labelledby="gunbaslik"><span id="gunbaslik">Teslimat günü <b class="zorunlu" aria-hidden="true">*</b></span>
         <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
         <p class="firma-hata" id="gunHata" role="alert" hidden>Lütfen teslimat gününü seçiniz.</p>
-        <p class="gunnot">Siparişler teslim tarihinden bir önceki gün saat 21.00'e kadar alınır.</p>
-        <p class="gecuyari" id="gecUyari" role="status" hidden>⏰ <b>Geç sipariş:</b> Siparişiniz listeye eklenecektir. Lütfen siparişlerinizi teslimattan önceki gün saat 21.00'den önce vermeye çalışalım.</p>
+        <p class="gunnot">Siparişler teslim tarihinden bir önceki gün saat 22.00'ye kadar alınır.</p>
+        <p class="kapandi" id="kapandi" role="status" hidden></p>
       </div>
       <label class="f"><span>Sipariş notu <small class="istege">(isteğe bağlı)</small></span><textarea id="not" rows="3" maxlength="500" placeholder="Örnek: Domatesler az olgun olsun, muzlar sarı olsun."></textarea></label>
+      <p class="kvk"><a href="aydinlatma.html" target="_blank" rel="noopener">Kişisel verilerinizi nasıl kullanıyoruz?</a></p>
     </fieldset>
   </div>
   <div class="foot">
@@ -622,6 +623,8 @@ function firmaHata(goster){ $('firmaHata').hidden = !goster; $('firma').classLis
 function gunHata(goster){ $('gunHata').hidden = !goster; $('gunler').classList.toggle('hatali', goster); }
 $('wa').addEventListener('click', e => {
   if (!state.cart.length) return;
+  // Sayfa saat 22.00'den önce açılıp sonra gönderildiyse gün yeniden seçtirilir; sipariş sessizce başka güne yazılmasın.
+  if (state.form.gunTarih !== bugun()){ gunYenile(); state.form.gun = ''; save(); paintGun(); renderCart(); }
   const firmaYok = !(state.form.firma || '').trim(), gunYok = !GUNLER.includes(state.form.gun);
   if (firmaYok || gunYok){
     e.preventDefault(); firmaHata(firmaYok); gunHata(gunYok);
@@ -645,7 +648,9 @@ function ekBilgiGosterilsin(){ try { const t = +localStorage.getItem(EKB_KEY) ||
 function ekBilgiAc(gonderme){
   const d = $('ekBilgi'); d.dataset.gonder = gonderme ? '1' : '';
   $('ekBilgiBaslik').textContent = gonderme ? 'Sepetinizi kontrol ettiniz mi?' : 'Siparişinize ürün eklemek mi istiyorsunuz?';
-  $('ekBilgiMetin').innerHTML = gonderme
+  $('ekBilgiMetin').innerHTML = gonderme && document.body.classList.contains('takipli')
+    ? 'Gönderdikten sonra ürün eklemek, çıkarmak ya da miktar değiştirmek isterseniz <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sayfanın başındaki siparişinizde “Sepetimi düzenle”ye</b> dokunun; teslimattan önceki gün saat 22.00\'ye kadar değiştirebilirsiniz.'
+    : gonderme
     ? 'Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sadece istediğiniz ürünü</b> <b class="yesil">aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.'
     : '<b class="kirmizi">Siparişi baştan yazmanıza gerek yok.</b> <b class="yesil">Sadece eklemek istediğiniz ürünü</b> sepete ekleyin ve <b class="yesil">aynı firma adıyla</b> WhatsApp\'a gönderin; ürün verdiğiniz siparişe eklenecektir.';
   $('ekBilgiTik').hidden = !gonderme; $('ekBilgiGizle').checked = false;
@@ -698,10 +703,9 @@ function tesekkur(){
   tesekkur.z = setTimeout(() => { t.hidden = true; }, 9000);
 }
 $('firma').addEventListener('input', () => { if ($('firma').value.trim()) firmaHata(false); });
-// Sipariş günü gece 02:00'de değişir: teslim gününün gece 02:00'sine kadar o günün siparişi verilebilir
-// (ör. Çarşamba 01:30'da hâlâ "Çarşamba" bugünü gösterir), 02:00'den sonra sıradaki teslim gününe geçilir.
-const KAPANIS_SAAT = 2;
-const taban = () => new Date(Date.now() - KAPANIS_SAAT * 3600e3);
+// Bir teslimatın siparişi önceki gün saat 22.00'de kapanır (ör. Salı 22.00'den sonra Çarşamba seçilince gelecek hafta gelir).
+const KAPANIS_SAAT = 22;
+const taban = () => new Date(Date.now() + (24 - KAPANIS_SAAT) * 3600e3);
 const bugun = () => { const d = taban(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[taban().getDay()] || ''; }
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
@@ -714,18 +718,21 @@ function gunEtiket(){
   [...document.querySelectorAll('#gunler button')].sort((a, b) => gunTarihi(a.dataset.g) - gunTarihi(b.dataset.g)).forEach(b => $('gunler').appendChild(b));
   document.querySelectorAll('#gunler button').forEach(b => { const d = gunTarihi(b.dataset.g); b.innerHTML = `${b.dataset.g}<small>${iki(d.getDate())}.${iki(d.getMonth()+1)}.${d.getFullYear()}</small>`; }); }
 gunEtiket();
-function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); gecBoya(); }
-// Seçilen teslimatın bir önceki günü 21.00 geçtiyse "geç sipariş" uyarısı (sipariş yine gece 02.00'ye kadar alınır).
-function gecMi(g){ const d = gunTarihi(g); if (!d) return false; const s = new Date(d); s.setDate(s.getDate() - 1); s.setHours(21, 0, 0, 0); return Date.now() >= s.getTime(); }
-function gecBoya(){ const e = $('gecUyari'); if (e) e.hidden = !(state.form.gun && gecMi(state.form.gun)); }
+function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === state.form.gun))); kapandiBoya(); }
+function kapandiBoya(){
+  // Siparişi kapanmış ama henüz yapılmamış teslimat (önceki akşam 22.00 ile teslim sabahı 08.30 arası)
+  const d = taban(), g = ({ 1:'Pazartesi', 3:'Çarşamba', 5:'Cuma' })[d.getDay()], s = new Date(), k = $('kapandi');
+  k.hidden = !(g && (s.getDay() !== d.getDay() || s.getHours() * 60 + s.getMinutes() < 510));
+  if (!k.hidden) k.innerHTML = `${g} teslimatının siparişi saat 22.00'de kapandı. Acil bir siparişiniz varsa <a href="https://wa.me/${TEL}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.`;
+}
 // Sayfa gece açık kalırsa: gün değişince tarihler ve seçilen gün yenilenir (geçmiş bir tarih seçili kalmasın).
 function gunYenile(){
-  gecBoya();
+  kapandiBoya();
   if (state.form.gunTarih && state.form.gunTarih !== bugun()){ state.form.gun = otomatikGun(); state.form.gunTarih = bugun(); save(); }
   gunEtiket(); paintGun(); renderCart();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gunYenile(); });
-setInterval(gunYenile, 10 * 60 * 1000);
+setInterval(gunYenile, 60 * 1000);
 $('gunler').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; state.form.gun = state.form.gun === b.dataset.g ? '' : b.dataset.g; state.form.gunTarih = bugun(); save(); paintGun(); renderCart(); if (state.form.gun) gunHata(false); });
 
 // ---- Listede olmayan ürün ----
@@ -771,7 +778,7 @@ $('ozelForm').addEventListener('submit', e => {
 });
 
 let last = null;
-function openCart(){ gecBoya(); last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
+function openCart(){ gunYenile(); last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
 function closeCart(){ $('shade').hidden = true; $('sheet').hidden = true; if (last) last.focus(); }
 $('open').addEventListener('click', openCart);
 $('stack').addEventListener('click', e => { if (e.target.closest('[data-open]')) openCart(); });
@@ -824,8 +831,10 @@ window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }
 </script>
-<link rel="stylesheet" href="uye.css?v=1">
-<script src="uye.js?v=3"></script>
+<link rel="stylesheet" href="uye.css?v=3">
+<script src="uye.js?v=5"></script>
+<link rel="stylesheet" href="siparisim.css?v=1">
+<script src="siparisim.js?v=1"></script>
 <link rel="stylesheet" href="kisa.css?v=1">
 <script src="kisa.js?v=1"></script>
 </body>

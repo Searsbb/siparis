@@ -1,0 +1,67 @@
+/* Üyeler ve cari hesap pencereleri (uyeler.js) */
+dialog.ed.up{max-width:900px;height:fit-content!important}
+.up .ic{max-height:calc(100dvh - 90px);overflow:auto;box-sizing:border-box}
+.up h3{margin:0;font-size:17px}
+.up p{margin:0}
+.up select.t,.up textarea.t{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px;width:100%;box-sizing:border-box}
+.up input.t{box-sizing:border-box;color:var(--ink)}
+.up .iki2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.usatir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+.usatir:hover{border-color:var(--g)}
+.usatir b{overflow-wrap:anywhere}
+.uliste{display:grid;gap:8px}
+.utag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--gsoft);color:var(--g);white-space:nowrap}
+.utag.bek{background:#f0954a;color:#1a1a1a}.utag.kap{background:var(--line);color:var(--mute)}
+.uiyi{color:var(--g);font-weight:700}
+.ukutu{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.cbak{font-size:18px;font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.cbak.bo{color:var(--r)}.cbak.al{color:var(--g)}
+.cbuyuk{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--gsoft)}
+.cbuyuk .cbak{font-size:28px}
+.cokunan{font-size:22px;font-weight:800;min-height:1.3em;font-variant-numeric:tabular-nums}
+.conay{display:grid;gap:10px;padding:16px;border-radius:14px;border:2px solid var(--g);font-size:17px}
+.conay .eskiyeni{display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-variant-numeric:tabular-nums}
+.conay .eskiyeni b{text-align:right}
+.chatlar{display:grid;gap:4px;margin:0;padding-left:20px}
+.ctablo{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.ctablo th{text-align:left;font-size:13px;color:var(--mute);padding:6px 8px;border-bottom:2px solid var(--line)}
+.ctablo td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctablo .s{text-align:right;white-space:nowrap}
+.ctablo tr.ipt td:not(.d){text-decoration:line-through;opacity:.55}
+@media(max-width:600px){.ctablo thead{display:none}.ctablo tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line);padding:8px 0}.ctablo td{border:0;padding:2px 4px}.ctablo td.d{grid-column:1/-1}.ctablo td.k::before{content:"Kalan ";color:var(--mute)}}
+.cbak small{display:block;line-height:1.3;font-size:13px}.cbak br{display:none}
+/* Teslim, irsaliye ve faturalar (takip.js) */
+.rozet.tes{background:var(--gsoft);color:var(--g)}
+ul.urun li.yoktu span{text-decoration:line-through;opacity:.6}
+ul.urun li em{font-style:normal;font-weight:700;color:var(--r);white-space:nowrap}
+.tkfark{padding:8px 10px;border-radius:10px;border:1px solid #f0954a;font-size:14px}
+.kart .tesbtn{flex:1 0 100%;order:9;min-height:44px}
+#tesBant{margin-bottom:14px;border:2px solid var(--g);background:var(--card)}
+#tesBant .satir{justify-content:space-between}
+.ts,.tsb{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px 110px 84px;gap:8px 12px;align-items:center}
+.tst{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tsf small{text-align:center;font-size:12px;min-height:1.4em}
+.tsh{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;font-size:16px;font-variant-numeric:tabular-nums}.tsh[hidden],.up .f[hidden]{display:none}.tsh b{text-align:right}.tsh :nth-last-child(-n+2){font-size:20px;font-weight:800}
+.tsb{font-size:13px;color:var(--mute);padding-bottom:4px;border-bottom:2px solid var(--line)}.tsb span:last-child{text-align:center}
+.ts{padding:7px 0;border-bottom:1px solid var(--line)}
+.ts small,.tste small,.fsat small,.gsum small{display:block;font-weight:400}
+.ts.yok b{text-decoration:line-through;color:var(--mute)}
+.up .ts input.t{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;font-size:16px;text-align:center}
+.up .ts input.t:disabled{opacity:.35}
+.tsy{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.up input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--g)}
+.tsy input[type=checkbox]{accent-color:var(--r)}
+.tste,.fhab,.fbas{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.fbas,.fhab{align-items:center}
+.fbas b{font-size:17px;flex:1}
+.fsat{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.fkes{display:grid;gap:12px}.fkes[hidden]{display:none}
+.gsum{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;list-style:none}
+.dosya{position:relative;display:inline-grid;place-items:center;cursor:pointer}.dosya input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.dosya:focus-within{outline:3px solid var(--g);outline-offset:2px}
+.btop{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.btop .t{text-align:right;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px;background:var(--bg);width:100%}
+.up .conay{margin-top:12px}.btop.deg{background:var(--gsoft)}.btop small{display:block}
+.ozet2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.up .f input.t{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+@media(max-width:600px){.gkal tr{grid-template-columns:1fr auto auto}}
+@media(max-width:640px){.tsb{display:none}.ts{grid-template-columns:1fr 1fr auto}.ts>:first-child{grid-column:1/3}.ts .tsy{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px}.ts .tsy::after{content:"Bulunamadı";font-size:12px;color:var(--mute)}.ts>input.t{align-self:start}.ts .tst{align-self:start;padding-top:11px;min-width:86px}}
+@media(min-width:641px){.tsf{padding-top:17px}.tsf small{display:block;height:17px;line-height:17px}.tsb span:nth-child(n+2):nth-child(-n+3){text-align:center}.tsb span:nth-child(4){text-align:right}}

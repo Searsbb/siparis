@@ -70,3 +70,17 @@ dialog.uye{width:min(540px,100vw - 20px);max-height:none}
 .sekme{flex-wrap:wrap}
 .sekme button{flex:1 1 40%}
 .ualt .ubtn{padding:0 8px;white-space:nowrap}
+/* Fiyatlı irsaliye */
+.irt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.irt caption{padding:10px 12px;border-radius:12px 12px 0 0;background:var(--gsoft);text-align:left}
+.irt caption span{float:right;color:var(--mute)}
+.irt th,.irt td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.irt th{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.irt td{text-align:right;font-weight:700;white-space:nowrap}
+.irt small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.irt i{font-style:normal}
+.irt .yok th{color:var(--mute);font-weight:400}.irt .yok td{color:var(--r)}
+.irt tfoot th{font-weight:400}.irt tfoot tr:not(.top) :is(th,td){border:0;padding-bottom:2px}
+.irt .top :is(th,td){font-size:18px;font-weight:800;border-bottom:0;border-top:2px solid var(--g)}
+.irt tbody tr:last-child :is(th,td){border-bottom:2px solid var(--line)}
+.irsd{grid-column:1/-1}.irsd summary{min-height:44px;display:flex;align-items:center;color:var(--g);font-weight:700;cursor:pointer;text-decoration:underline}

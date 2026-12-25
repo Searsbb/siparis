@@ -79,7 +79,6 @@ dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
 .fark .ek{color:var(--g);font-weight:600}.fark .cik{color:var(--r);font-weight:600}.fark .deg{color:light-dark(#a35f00,#ffc266);font-weight:600}
 .ayniuyari{font-weight:700;color:light-dark(#a35f00,#ffc266)}
 .ekuyari{font-weight:700;color:light-dark(#1d5fa8,#8fc2ff)}
-.rozet.gec{background:color-mix(in srgb,#8a5cf5 20%,transparent);color:light-dark(#5a32b8,#c9b3ff)}
 .rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:light-dark(#9a4f00,#ffc08a)}
 .denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
 .deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
@@ -326,6 +325,9 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button class="btn" id="listelerAc" type="button">📁 Kayıtlı listeler <span class="meta" id="listeSay"></span></button>
         <button class="btn dolu" id="yeniSiparis" type="button">+ Sipariş ekle</button>
         <button class="btn" id="urunlerAc" type="button">🧺 Ürünler</button>
+        <button class="btn" id="uyelerAc" type="button" hidden>👥 Üyeler <span class="rsay" id="uyeSay" hidden></span></button>
+        <button class="btn" id="cariAc" type="button" hidden>💰 Cari hesap</button>
+        <button class="btn" id="fatAc" type="button" hidden>🧾 Faturalar</button>
         <button class="btn" id="topluAc" type="button" aria-pressed="false">☑️ Toplu sil</button>
         <button class="btn" id="silAc" type="button">🗑 Çöp kutusu <span class="meta" id="silSay"></span></button>
         <button class="btn" id="yuAc" type="button">🆕 Yeni ürün istekleri <span class="rsay" id="yuSay" hidden></span></button>
@@ -561,7 +563,7 @@ async function yukle(sessiz){
     ilkYukleme = false;
     $('hataKutu').hidden = true;
     $('durumYazi').textContent = 'Son güncelleme ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) + ' · her dakika kendiliğinden yenilenir';
-    ciz();
+    ciz(); document.dispatchEvent(new Event('siparisler-yuklendi'));
     if (yeniTekrar.length && !yeniGelen.length){
       zil(); setTimeout(zil, 700); try { navigator.vibrate?.(200); } catch(e){}
       document.title = '⚠️ Aynı sipariş 2 kez geldi – Sipariş paneli';
@@ -697,7 +699,8 @@ $('botUyari').addEventListener('click', async e => {
   }
 });
 
-function ciz(){
+function ciz(){ cizIc(); document.dispatchEvent(new Event('siparisler-cizildi')); }
+function cizIc(){
   cizFiltre(); cizBotUyari(); cizYeniUrun(); cizAyniFirma();
   const q = norm(filtre.q.trim()), bugun = bugunK();
   const goster = siparisler.filter(s => {
@@ -716,7 +719,7 @@ function ciz(){
         <div class="firma">${esc(s.firma) || '<span style="color:var(--mute)">Firma adı yazılmamış</span>'}</div>
         <div class="zaman">${esc(zaman(s.tarih))}</div>
       </div>
-      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${gecSiparis(s) ? ` <span class="rozet gec">⏰ geç sipariş (${esc(zaman(s.tarih))})</span>` : ''}${s.tekrar > 0 ? ` <span class="rozet cift">⚠️ ${s.tekrar + 1} kez gönderildi (tek sayıldı)</span>` : ''}${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
+      <div><span class="rozet">Teslimat: ${t ? esc(tarihUzun(t)) : 'gün seçilmemiş'}</span>${s.tekrar > 0 ? ` <span class="rozet cift">⚠️ ${s.tekrar + 1} kez gönderildi (tek sayıldı)</span>` : ''}${cifteSiparisNo.has(s.no) ? ' <span class="rozet cift">⚠️ aynı sipariş 2. kez geldi</span>' : ekSiparisTur.get(s.no) === 'ek' ? ' <span class="rozet ek">➕ ek sipariş (unutulan ürün)</span>' : ekSiparisNo.has(s.no) ? ' <span class="rozet ek">✏️ aynı firmanın değişik siparişi</span>' : ''}</div>
       <div class="bilgi">
         ${s.adres ? `<div><b>Adres:</b> ${esc(s.adres)}</div>` : ''}
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
@@ -759,8 +762,6 @@ function siparisFarki(a, b){
   A.forEach((q, k) => { if (!B.has(k)) f.push({ t: 'cik', y: `Çıkarıldı: ${ad(a, k)} ${q}` }); });
   return f;
 }
-// Teslimattan önceki gün 21.00'den sonra gelen sipariş
-function gecSiparis(s){ const t = teslim(s); if (!t) return false; const son = new Date(t + 'T21:00:00'); son.setDate(son.getDate() - 1); const g = new Date(s.tarih); return !isNaN(g) && g >= son; }
 let cifteSiparisNo = new Set(), ekSiparisTur = new Map();
 // Grup türü: 'ayni' (aynı sipariş tekrar geldi), 'ek' (sonraki siparişlerde öncekilerde olmayan ürünler var: unutulan ürün), 'degisik'
 function grupTuru(l){
@@ -1921,7 +1922,7 @@ function cikis(yanlis){
   $('panel').hidden = true; $('girisEkran').hidden = false; $('girisHata').hidden = !yanlis; $('sifre').value = ''; $('sifre').focus();
 }
 function ac(){
-  $('girisEkran').hidden = true; $('panel').hidden = false;
+  $('girisEkran').hidden = true; $('panel').hidden = false; document.dispatchEvent(new Event('panel-acildi'));
   yukle(); clearInterval(zamanlayici); zamanlayici = setInterval(() => yukle(true), 60000);
 }
 $('girisForm').addEventListener('submit', async e => {
@@ -1931,8 +1932,13 @@ $('girisForm').addEventListener('submit', async e => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sifre && !$('panel').hidden) yukle(true); });
 
+// uyeler.js (üyeler ve cari hesap) bunları kullanır.
+window.PANEL = { API, esc, siparisler: () => siparisler, teslim, zil, bant: bilgiBant, girildi: () => sifre && !$('panel').hidden, gonder: async g => (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ sifre, ...g }) })).json() };
 if (sifre) ac(); else { $('girisEkran').hidden = false; }
 })();
 </script>
+<link rel="stylesheet" href="uyeler.css?v=3">
+<script src="uyeler.js?v=3"></script>
+<script src="takip.js?v=2"></script>
 </body>
 </html>
