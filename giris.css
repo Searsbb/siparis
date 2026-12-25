@@ -1,4 +1,4 @@
-/* Karşılama ekranı: fotoğrafın tam ortasında giriş kutuları, üye ol, üye olmadan devam et. Fotoğraf ve hareketli görüntü: Pexels 9020663 (ücretsiz, iş amaçlı kullanılabilir) */
+/* Karşılama ekranı: fotoğrafın tam ortasında giriş kutuları, üye ol, üye olmadan devam et. Fotoğraf ve hareketli görüntü: Pexels 3650329 (ücretsiz, iş amaçlı kullanılabilir) */
 #giris{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#2b3a26;color:var(--ink);overflow:auto}
 #giris[open]{display:grid;padding:16px;box-sizing:border-box}
 html:has(#giris[open]){overflow:hidden}
@@ -14,7 +14,8 @@ html:has(#giris[open]){overflow:hidden}
 .gsoz{text-wrap:balance;margin:6px auto 16px;max-width:300px;color:var(--mute);font-size:15px;line-height:1.4}
 .gform{display:grid;gap:12px;margin:0 0 10px}
 .gform label{display:grid;gap:5px;font-size:15px;font-weight:600}
-.gform input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-weight:400;font-size:17px;font-family:inherit}
+.gform input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border:1.5px solid light-dark(#cdd6cf,#48524a);border-radius:12px;background:light-dark(#fff,#161b17);color:var(--ink);font-weight:400;font-size:17px;font-family:inherit}
+.gform input:focus{border-color:var(--g);outline:3px solid color-mix(in srgb,var(--g) 22%,transparent);outline-offset:0}
 .gform .sfr input{padding-right:84px}
 .gform p{margin:0}
 .gb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0;padding:0 16px;border:1.5px solid var(--g);border-radius:14px;background:transparent;color:var(--g);font-weight:700;font-size:16.5px}
