@@ -21,7 +21,9 @@ body.takipli .bulamadin.ekle1,body.takipli .kisayol .ek{display:none}
 .ds .dm{grid-column:1}
 .ds select{min-height:44px;border:2px solid var(--g);border-radius:10px;background:var(--card);color:var(--g);padding:0 8px}
 .ds.yeni{animation:yeniSatir 2s}@keyframes yeniSatir{from{background:var(--gsoft)}}
-.ds.gelen .qty button[data-d="-1"]{background:var(--card)}.ds.gelen{background:var(--gsoft);border-radius:12px;padding:10px;margin:4px 0}#duzI b.yesil,#varM b.yesil{color:var(--g)}#varDg{flex-direction:column}#varDg button{flex:none;width:100%}
+.ds.gelen .qty button[data-d="-1"]{background:var(--card)}.ds.gelen{background:var(--gsoft);border-radius:12px;padding:10px;margin:4px 0}#duzI b.yesil,#varM b.yesil{color:var(--g)}body.eklemeli #sheet fieldset,body.eklemeli #sheet .hint,body.eklemeli #sheet .uyari,body.eklemeli #wa svg{display:none}body.eklemeli #wa{background:var(--g);color:#fff}
+.hedef{display:grid;gap:2px;justify-items:start;margin-top:8px;padding:12px 14px 6px;border-radius:12px;background:var(--gsoft);font-size:16px;font-weight:600}.hedef b{color:var(--g)}.hedef .ulink{min-height:40px;font-size:15px}
+#varDg{flex-direction:column}#varDg button{flex:none;width:100%}
 .dara{padding:12px;border-radius:12px;background:var(--gsoft)}
 .do{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 10px;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px;text-align:left;box-sizing:border-box}
 .do b{color:var(--g);white-space:nowrap}.do small{color:var(--mute)}

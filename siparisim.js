@@ -40,6 +40,7 @@ function ciz() {
       <ul>${s.urunler.slice(0, hepsi ? n : 5).map(u => `<li${u.yok ? ' class="yok"' : ''}><span>${esc(u.ad)}</span>${u.yok ? '<em>Ürün bulunamadı</em>' : `<b>${esc(u.miktar)}</b>`}</li>`).join('')}</ul>${hepsi ? '' : `<button type="button" class="ulink" data-vac="${esc(s.no)}">${n - 5} ürün daha göster</button>`}
       ${alt ? `<div class="va">${alt}</div>` : ''}</article>`;
   }).join('');
+  document.dispatchEvent(new Event('siparisler-cizildi'));
 }
 kutu.addEventListener('click', e => { const a = e.target.closest('[data-vac]'), b = e.target.closest('[data-vduz]'); if (a) { acik[a.dataset.vac] = 1; ciz(); } if (b) duzenleAc(b.dataset.vduz); });
 
@@ -131,29 +132,47 @@ async function gonder(b) {
 }
 
 // ---- Verilmiş sipariş varken yeni sepet ----
-// Düzenlenebilen siparişi olan müşteri yeni sepete başlayınca haber verilir ve siparişine yönlendirilir.
+// Düzenlenebilen siparişi olan müşteriye yeni sepetin ilk ürününde BİR KEZ sorulur ve seçimi hatırlanır.
+// "Siparişime ekle" derse sonraki ürünler sorulmadan sepette birikir, hepsi tek seferde siparişine taşınır.
 // Başka gün için yeni sipariş serbest; aynı güne ikinci sipariş gönderilmez, ürünler verilen siparişe eklenir.
 document.body.insertAdjacentHTML('beforeend', '<dialog class="ozel onay" id="varD" aria-labelledby="varB"><div class="onayIc"><h2 id="varB">Verdiğiniz bir sipariş var</h2><p class="aciklama" id="varM"></p><div class="onayDugme" id="varDg"></div></div></dialog>');
-const V = $('varD'), sepet = () => C.state.cart, acikSiparis = () => (kapanis ? liste() : []).filter(duzenlenir), gunAdi = s => esc(s.gun.split(' ')[0]);
+$('items').insertAdjacentHTML('beforebegin', '<div class="hedef" id="hedef" hidden><span id="hedefM"></span><button type="button" class="ulink" id="hedefYeni">Bunun yerine yeni sipariş ver</button></div>');
+const V = $('varD'), HK = 'csm-ekleme-secimi-v1', sepet = () => C.state.cart, acikSiparis = () => (kapanis ? liste() : []).filter(duzenlenir), gunAdi = s => esc(s.gun.split(' ')[0]);
+const secim = () => { const h = oku(HK, null); return h && Date.now() - h.t < 7 * 864e5 ? h : null; }, sec = h => yaz(HK, h && { ...h, t: Date.now() });
+const hedef = () => { const h = secim(); return h && h.no ? acikSiparis().find(s => s.no === h.no) || null : null; };
 let onceki = sepet().length, aktarilan = null;
 function varAc(l, gonderme) {
-  const x = sepet().map(y => C.byId[y.id].n), ne = x.length === 1 ? `<b>${esc(x[0])}</b> ürününü` : 'Sepetinizdeki ürünleri';
-  $('varM').innerHTML = `${l.map(s => `<b class="yesil">${esc(s.gun)}</b>`).join(' ve ')} teslimatınız için siparişiniz bizde. ${ne} ${l.length > 1 ? 'bu siparişlerden birine' : 'bu siparişe'} ekleyebilirsiniz; aynı güne yeni sipariş vermenize gerek yok.`;
-  $('varDg').innerHTML = `${l.map(s => `<button type="button" class="gonder" data-ekle="${esc(s.no)}">${l.length > 1 ? `${gunAdi(s)} siparişime ekle` : 'Siparişime ekle'}</button>`).join('')}<button type="button" class="vazgec" data-yeni="${gonderme ? 'gun' : ''}">${gonderme ? 'Başka gün seçeceğim' : 'Başka gün için yeni sipariş'}</button>`;
+  $('varM').innerHTML = `${l.map(s => `<b class="yesil">${esc(s.gun)}</b>`).join(' ve ')} teslimatınız için siparişiniz bizde. ${gonderme ? 'Aynı güne ikinci sipariş gerekmez, sepetinizdeki ürünleri bu siparişe ekleyelim.' : `Seçeceğiniz ürünler ${l.length > 1 ? 'bu siparişlerden birine' : 'bu siparişe'} eklensin mi? Ürün seçmeye devam edin, hepsi birlikte eklenir.`}`;
+  $('varDg').innerHTML = `${l.map(s => `<button type="button" class="gonder" data-ekle="${esc(s.no)}"${gonderme ? ' data-hemen' : ''}>${l.length > 1 ? `${gunAdi(s)} siparişime ekle` : 'Siparişime ekle'}</button>`).join('')}<button type="button" class="vazgec" data-yeni="${gonderme ? 'gun' : ''}">${gonderme ? 'Başka gün seçeceğim' : 'Başka gün için yeni sipariş'}</button>`;
   if (!V.open) V.showModal(); $('varDg').firstElementChild.focus();
 }
+// Ürünler verilmiş siparişe ekleniyorsa sepette gün ve firma sorulmaz, düğme WhatsApp yerine siparişi açar.
+function hedefBoya() {
+  const n = sepet().length, s = n ? hedef() : null, vardi = document.body.classList.contains('eklemeli');
+  document.body.classList.toggle('eklemeli', !!s); $('hedef').hidden = !s;
+  if (s) { $('hedefM').innerHTML = `Bu ürünler <b class="yesil">${esc(s.gun)}</b> siparişinize eklenecek.`; $('walabel').textContent = `Siparişime ekle (${n} ürün)`; $('wa').href = '#'; }
+  else if (vardi) C.ciz();
+}
 document.addEventListener('sepet-cizildi', () => {
-  const n = sepet().length, ilkUrun = !onceki && n; onceki = n; if (!ilkUrun) return;
-  const l = acikSiparis(); if (l.length) varAc(l, false);
+  const n = sepet().length, ilkUrun = !onceki && n; onceki = n; hedefBoya(); if (!ilkUrun) return;
+  const s = hedef(), h = secim(), l = acikSiparis();
+  if (s) setTimeout(() => C.bildirYaz(`Seçtikleriniz <b>${gunAdi(s)}</b> siparişinize eklenecek`), 0);
+  else if (l.length && !(h && h.yeni)) varAc(l, false);
 });
+document.addEventListener('siparis-gonderildi', () => sec(null));
+document.addEventListener('siparisler-cizildi', hedefBoya); // saat 22.00'de sipariş kapanırsa sepet eski hâline döner
+$('hedefYeni').addEventListener('click', () => { sec({ yeni: 1 }); C.ciz(); });
 V.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; V.close();
-  if (b.dataset.ekle) aktar(b.dataset.ekle);
-  else if (b.dataset.yeni) $('gunler').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (b.dataset.ekle) {
+    sec({ no: b.dataset.ekle }); C.ciz();
+    if ('hemen' in b.dataset) aktar(b.dataset.ekle); else { const s = hedef(); if (s) C.bildirYaz(`Seçtikleriniz <b>${gunAdi(s)}</b> siparişinize eklenecek`); }
+  } else { sec({ yeni: 1 }); if (b.dataset.yeni) $('gunler').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 });
-// Gönderme düğmesinden önce çalışır (capture): seçilen güne düzenlenebilen sipariş varsa ikinci sipariş gitmez.
+// Gönderme düğmesinden önce çalışır (capture): ürünler siparişe ekleniyorsa ya da seçilen güne sipariş varsa ikinci sipariş gitmez.
 document.addEventListener('click', e => {
   if (!e.target.closest('#wa') || !sepet().length) return;
+  const h = hedef(); if (h) { e.preventDefault(); e.stopImmediatePropagation(); aktar(h.no); return; }
   const f = C.state.form, t = teslimat(C.gunTam(f.gun)), s = t && acikSiparis().find(x => x.teslimat === t), firma = s && (oku(VK, []).find(x => x.no === s.no) || {}).firma;
   if (!s || firma && (f.firma || '').trim() && C.norm(firma.trim()) !== C.norm(f.firma.trim())) return; // aynı telefondan başka işletme için sipariş serbest
   e.preventDefault(); e.stopImmediatePropagation(); varAc([s], true);
