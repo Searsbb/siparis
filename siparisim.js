@@ -111,6 +111,9 @@ function oneri() {
   if (!yazi) { $('duzO').innerHTML = ''; return; }
   const l = C.P.filter(x => !x.gizli && (h => q.every(k => h.includes(' ' + k)))(' ' + C.norm(x.n).replace(/[()'’\-/]/g, ' '))).slice(0, 6), ad = yazi.charAt(0).toLocaleUpperCase('tr-TR') + yazi.slice(1);
   $('duzO').innerHTML = l.map(x => var_.has(C.adAnahtar(x.n)) ? `<div class="do"><span>${esc(x.n)}</span><small>Sepetinizde var</small></div>` : `<button type="button" class="do" data-oneri="${esc(x.n)}" data-u="${esc(x.u)}"><span>${esc(x.n)}</span><b>+ Ekle</b></button>`).join('') + (l.length || yazi.length < 2 ? '' : `<button type="button" class="do" data-oneri="${esc(ad)}" data-u="kg"><span>Listede yok: “${esc(ad)}”</span><b>+ Yine de ekle</b></button>`);
+  // Öneriler ekranın altında ya da klavyenin arkasında kalmasın diye arama kutusu yukarı alınır.
+  const u = $('duzA').closest('.dara'), alt = (window.visualViewport ? visualViewport.height : innerHeight) - (D.querySelector('.dalt').offsetHeight || 0);
+  if ($('duzO').getBoundingClientRect().bottom > alt) u.scrollIntoView({ block: 'start' });
 }
 function ekle(ad, u) {
   if (dl.some(x => C.adAnahtar(x.ad) === C.adAnahtar(ad))) return;
