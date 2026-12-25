@@ -5,7 +5,7 @@
 .sheet header{padding:12px 14px 12px 18px}
 .ci{padding:14px 0}.ci .name{font-size:17px}
 .ci .sub .rm{margin-left:auto}
-.ci .qty button{width:50px;height:48px}.ci .qty input{width:62px;height:48px;font-size:18px}
+.ci .qty{border:0;background:transparent;overflow:visible}.ci .qty button{width:52px;height:52px;border-radius:14px;font-size:28px;font-weight:600;cursor:pointer;transition:background .15s}.ci .qty button[data-a="cinc"]{background:var(--g);color:#fff}.ci .qty button[data-a="cdec"]:active{background:var(--g);color:#fff}.ci .qty button[data-a="cinc"]:active{background:color-mix(in srgb,var(--g) 75%,#000)}.ci .qty input{width:74px;height:52px;font-size:21px;font-weight:800;padding:0}@media(hover:hover){.ci .qty button[data-a="cdec"]:hover{background:color-mix(in srgb,var(--g) 22%,var(--card))}.ci .qty button[data-a="cinc"]:hover{background:color-mix(in srgb,var(--g) 86%,#000)}}
 .ci .unit{font-size:16px;font-weight:600;color:var(--ink)}
 .sheet legend{font-size:18px;margin-bottom:8px}
 .sheet .f,.uye .f{font-size:15px;color:var(--ink);font-weight:600;gap:6px}
