@@ -1,12 +1,6 @@
-/* Müşteri ekranlarının rahat kullanımı: sepet düğmesi, sepet, üyelik pencereleri. En son yüklenir. */
+/* Müşteri ekranlarının rahat kullanımı: sepet ve üyelik pencereleri. En son yüklenir. */
 .ulink{min-height:44px}
 .item{align-content:start}
-/* Sepet düğmesi: boşken yuvarlak, ürün varken "Sepeti gör" */
-.cyazi{display:none}
-.cartbtn:has(.badge:not([hidden])){display:flex;align-items:center;gap:10px;width:auto;height:60px;padding:0 18px;border-radius:16px;font-weight:700;font-size:18px}
-.cartbtn:has(.badge:not([hidden])) .cyazi{display:inline}
-.cartbtn:has(.badge:not([hidden])) .badge{display:inline-flex;align-items:center;position:static;height:32px;border-radius:16px;padding:0 12px;background:#fff;color:#17632f;border:0;font-size:16px}
-.cartbtn .badge::after{content:" ürün";white-space:pre}
 /* Sepet */
 .sheet header{padding:12px 14px 12px 18px}
 .ci{padding:14px 0}.ci .name{font-size:17px}
@@ -48,13 +42,6 @@
 .bakiye b{font-size:34px}
 .ds .da{font-size:17px}.ds .qty button{width:52px;height:50px}.ds .qty input{width:70px;height:50px;font-size:19px}.ds select{min-height:50px;font-size:17px}
 @media(max-width:640px){
-  /* Ürün varken sepet altta boydan boya durur, "Sepete ekle" düğmelerinin üstünü kapatmaz */
-  .fab:has(.badge:not([hidden])){left:0;right:0;bottom:0;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);align-items:stretch}
-  .fab:has(.badge:not([hidden])) .stack{display:none}
-  .cartbtn:has(.badge:not([hidden])){width:100%;height:54px;box-shadow:none;border-radius:14px}
-  .cartbtn:has(.badge:not([hidden])) .badge{margin-left:auto}
-  .cartbtn:not(:has(.badge:not([hidden]))){width:58px;height:58px}
-  main{padding-bottom:110px}
   .sheet{top:0;max-height:none;height:100dvh;border-radius:0}
   .foot .hint{display:none}
   .foot .clear{display:none}
