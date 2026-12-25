@@ -30,18 +30,20 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
-<link rel="stylesheet" href="giris.css?v=1">
+<link rel="stylesheet" href="giris.css?v=2">
 </head>
 <body>
 <dialog id="giris" aria-labelledby="girisB">
-  <div class="gsol"><div class="gmarka"><img src="logo.webp" alt="" width="216" height="240"><h1 id="girisB" tabindex="-1" autofocus>Çiçek Sebze Meyve</h1></div><img class="gyigin" src="img/giris.webp" alt="" width="1260" height="647"></div>
-  <div class="gsag">
-    <div class="gsoz"><h2>Hoş geldiniz</h2><p>Sebze ve meyve siparişinizi bir dakikada verin.</p></div>
+  <div class="gfoto"><picture><source media="(min-width:860px)" srcset="img/giris-genis.webp"><img src="img/giris.webp" alt="" width="1080" height="984" fetchpriority="high"></picture><p>Halden işletmenize,<br>taze sebze ve meyve.</p></div>
+  <div class="gsag"><div class="gic">
+    <img class="glogo" src="logo.webp" alt="" width="216" height="240">
+    <h1 id="girisB" tabindex="-1" autofocus>Çiçek Sebze Meyve</h1>
+    <p class="gsoz">Akşamdan sipariş verin, sabah kapınızda olsun.</p>
     <button type="button" class="gb dolu" data-giris="gir">Giriş yap</button>
-    <button type="button" class="gb" data-giris="uye">Üye ol<small>Ücretsiz. Borcunuz ve irsaliyeleriniz tek yerde.</small></button>
-    <button type="button" class="gb sade" data-giris="misafir">Üye olmadan devam et</button>
+    <button type="button" class="gb" data-giris="uye">Üye ol</button>
+    <button type="button" class="gb sade" data-giris="misafir">Üye olmadan devam et<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <div class="galt"><button type="button" class="gunut" data-giris="unut">Şifremi unuttum</button><a class="gunut" href="https://wa.me/" id="gYardim" target="_blank" rel="noopener">Yardım</a></div>
-  </div>
+  </div></div>
 </dialog>
 <script>
 // Karşılama ekranı: giriş yapmamış ve daha önce "üye olmadan devam et" dememiş ziyaretçiye, sayfa çizilmeden açılır (uye.js yönetir).
