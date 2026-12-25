@@ -101,7 +101,7 @@ const D = $('uyeD');
 function ac(baslik, html) { $('uyeBaslik').textContent = baslik; $('uyeIc').innerHTML = html; if (!D.open) D.showModal(); D.querySelector('.uic').scrollTop = 0; }
 function kapat() { D.close(); }
 D.addEventListener('click', e => { if (e.target === D || e.target.closest('[data-kapat]')) kapat(); const y = e.target.closest('[data-tekrar]'); if (y) tekrarAc(y.dataset.tekrar); });
-D.addEventListener('click', e => { const b = e.target.closest('[data-goster]'); if (!b) return; e.preventDefault(); const i = b.previousElementSibling, a = i.type === 'password'; i.type = a ? 'text' : 'password'; b.textContent = a ? 'Gizle' : 'Göster'; b.setAttribute('aria-label', a ? 'Şifreyi gizle' : 'Şifreyi göster'); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-goster]'); if (!b) return; e.preventDefault(); const i = b.previousElementSibling, a = i.type === 'password'; i.type = a ? 'text' : 'password'; b.textContent = a ? 'Gizle' : 'Göster'; b.setAttribute('aria-label', a ? 'Şifreyi gizle' : 'Şifreyi göster'); });
 const mesaj = (id, yazi, iyi) => { const e = $(id); if (!e) return; e.className = iyi ? 'uiyi' : 'uhata'; e.textContent = yazi; e.hidden = !yazi; if (yazi) e.scrollIntoView({ block: 'nearest' }); };
 async function yolla(form, hataId, g) {
   const b = form.querySelector('[type=submit]'), y = b.textContent; b.disabled = true; b.textContent = 'Bekleyin…'; mesaj(hataId, '');
@@ -111,8 +111,10 @@ async function yolla(form, hataId, g) {
 
 // ---- Giriş ve üye olma ----
 function girisAc(uyeOl) {
+  // Karşılama ekranında giriş kutuları zaten var: pencere kapanır, oraya dönülür.
+  const kars = G.open; if (kars && !uyeOl) { if (D.open) kapat(); $('gF').elements.telefon.focus(); return; }
   const f = C.state.form;
-  ac(uyeOl ? 'Üye olun' : 'Üye girişi', `<div class="sekme" role="tablist"><button type="button" role="tab" id="sGiris" aria-selected="${!uyeOl}">Giriş yap</button><button type="button" role="tab" id="sUye" aria-selected="${!!uyeOl}">Üye ol</button></div>` + (uyeOl ? `
+  ac(uyeOl ? 'Üye olun' : 'Üye girişi', (kars ? '' : `<div class="sekme" role="tablist"><button type="button" role="tab" id="sGiris" aria-selected="${!uyeOl}">Giriş yap</button><button type="button" role="tab" id="sUye" aria-selected="${!!uyeOl}">Üye ol</button></div>`) + (uyeOl ? `
     <ul class="avantaj"><li>Geçen siparişinizi tek dokunuşla tekrarlarsınız.</li><li>Sipariş vermeyi unutursanız akşam hatırlatırız; isterseniz kapatırsınız.</li><li>Borcunuzu, irsaliyelerinizi ve ödemelerinizi buradan görürsünüz.</li><li>Faturanız kesilince telefonunuza haber gelir.</li><li>Firma adınız, adresiniz ve vergi numaranız her siparişte kendiliğinden gelir.</li></ul>
     <form class="uform" id="uyeOlF" novalidate>
       <label class="f">Ad soyad<input name="ad" autocomplete="name" maxlength="80"></label>
@@ -126,27 +128,30 @@ function girisAc(uyeOl) {
       <label class="f"><span>E-posta <small>(hatırlatma için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
       <label class="uonay"><input type="checkbox" name="aydinlatma"><span><a class="ulink" href="aydinlatma.html" target="_blank" rel="noopener">Kişisel verilerle ilgili bilgilendirme metnini</a> okudum ve anladım.</span></label>
       <p class="usoluk">🔔 Sipariş hatırlatması açık gelir; telefonunuz bildirim izni sorarsa izin verin. İstemezseniz Hesabım bölümünden kapatırsınız.</p>
-      <p id="uh" hidden></p><button type="submit" class="ubtn">Üye ol</button></form>` : `
+      <p id="uh" hidden></p><button type="submit" class="ubtn">Üye ol</button>${kars ? '<button type="button" class="ulink" id="uyeyim">Zaten üyeyim, giriş yap</button>' : ''}</form>` : `
     <form class="uform" id="girisF" novalidate>
       <label class="f">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="username" placeholder="05xx xxx xx xx"></label>
       <label class="f">Şifre<span class="sfr"><input name="sifre" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-goster aria-label="Şifreyi göster">Göster</button></span></label>
       <p class="usoluk">Bu cihazda girişiniz açık kalır, her seferinde şifre yazmazsınız.</p>
       <p id="uh" hidden></p><button type="submit" class="ubtn">Giriş yap</button>
       <button type="button" class="ulink" id="unuttum">Şifremi unuttum</button></form>`));
-  $('sGiris').addEventListener('click', () => girisAc(false)); $('sUye').addEventListener('click', () => girisAc(true));
+  if (kars) $('uyeyim').addEventListener('click', () => girisAc(false));
+  else { $('sGiris').addEventListener('click', () => girisAc(false)); $('sUye').addEventListener('click', () => girisAc(true)); }
   if (!uyeOl) $('unuttum').addEventListener('click', () => unuttum($('girisF').elements.telefon.value));
-  const form = $(uyeOl ? 'uyeOlF' : 'girisF');
+  gonderBagla($(uyeOl ? 'uyeOlF' : 'girisF'), 'uh', uyeOl);
+}
+function gonderBagla(form, hataId, uyeOl) {
   form.addEventListener('submit', async e => {
     e.preventDefault(); const x = form.elements;
     // İzin sorusu dokunuşun hemen ardından sorulmalı; sunucu cevabı beklenirse tarayıcı soruyu göstermez.
     let izin = null; if (uyeOl && x.aydinlatma.checked && bildirimVar() && bildirimAnahtari && Notification.permission !== 'denied') try { izin = Notification.requestPermission(); } catch (h) {}
-    const v = await yolla(form, 'uh', uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value });
+    const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value });
     if (!v) return;
     oturum = v.oturum; yaz(OK, oturum); delete v.oturum; veriAl(v); doldur();
     sekme = v.uye.gecici ? 'bilgi' : 'siparis';
     // Karşılama ekranından giren müşteri doğrudan ürünlere geçer; yeni üyeye ve geçici şifreliye hesabı açılır.
-    if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.firma)}</b>`); } else hesapAc();
-    G.close();
+    if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); if (D.open) kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.firma)}</b>`); } else hesapAc();
+    G.close(); $('gF').reset();
     if (izin) try { if (await izin === 'granted') await aboneOl(); } catch (h) {}
   });
 }
@@ -165,9 +170,36 @@ function unuttum(tel) {
 }
 // ---- Karşılama ekranı (index.html'in başında açılır) ----
 const G = $('giris'), misafir = () => { yaz('csm-misafir', true); G.close(); };
+gonderBagla($('gF'), 'gh', false);
 $('gYardim').href = `https://wa.me/${C.TEL}?text=${encodeURIComponent('Merhaba, sipariş sayfasıyla ilgili yardım istiyorum.')}`;
 G.addEventListener('cancel', e => { if (e.target === G) yaz('csm-misafir', true); });
-G.addEventListener('click', e => { const b = e.target.closest('[data-giris]'); if (b) ({ gir: () => girisAc(false), uye: () => girisAc(true), unut: () => unuttum(), misafir })[b.dataset.giris](); });
+G.addEventListener('click', e => { const b = e.target.closest('[data-giris]'); if (b) ({ uye: () => girisAc(true), unut: () => unuttum($('gF').elements.telefon.value), misafir })[b.dataset.giris](); });
+// Arka plan: önce sabit fotoğraf gelir, sayfa yüklendikten sonra hareketli görüntü üstüne açılır.
+// Yavaş internette, veri tasarrufunda, hareketi azaltılmış ya da zayıf cihazda hiç inmez; takılırsa kalkar ve o cihazda bir daha denenmez.
+let film = null;
+function filmKapat() { if (film) { clearInterval(film.sayac); film.pause(); film.removeAttribute('src'); film.load(); film.remove(); film = null; } }
+function filmAc() {
+  const ag = navigator.connection || {};
+  if (film || !G.open || document.readyState !== 'complete' || oku('csm-film-yok', false) || ag.saveData || /2g|3g/.test(ag.effectiveType || '') || (navigator.deviceMemory || 8) < 3 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const v = film = document.createElement('video');
+  v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true;
+  v.src = matchMedia('(min-aspect-ratio:1/1)').matches ? 'img/giris-genis.mp4' : 'img/giris.mp4';
+  v.addEventListener('playing', () => v.classList.add('oynuyor'), { once: true });
+  v.addEventListener('error', () => { if (film === v) filmKapat(); });
+  G.querySelector('.gfoto').append(v);
+  let kare = 0, atlanan = 0, bekledi = 0, kotu = 0; v.addEventListener('waiting', () => setTimeout(() => { if (film === v && !v.paused && v.readyState < 3) bekledi++; }, 800));
+  v.sayac = setInterval(() => {
+    if (bekledi > 1) { filmKapat(); return; }
+    if (document.hidden || D.open || v.paused || !v.getVideoPlaybackQuality) return;
+    const q = v.getVideoPlaybackQuality(), t = q.totalVideoFrames - kare, d = q.droppedVideoFrames - atlanan; kare = q.totalVideoFrames; atlanan = q.droppedVideoFrames;
+    if (t > 10 && d / t > .2) kotu++; else kotu = 0;
+    if (kotu > 1) { yaz('csm-film-yok', true); filmKapat(); }
+  }, 2000);
+  v.play().catch(() => { if (film === v) filmKapat(); }); // pil tasarrufunda telefon izin vermez, fotoğraf kalır
+}
+new MutationObserver(() => G.open ? filmAc() : filmKapat()).observe(G, { attributes: true, attributeFilter: ['open'] });
+if (document.readyState === 'complete') filmAc(); else addEventListener('load', filmAc);
+document.addEventListener('visibilitychange', () => { if (film) document.hidden ? film.pause() : film.play().catch(() => {}); });
 C.oturum = () => oturum;
 const haberVer = () => document.dispatchEvent(new CustomEvent('csm-uye', { detail: (veri && veri.siparisler) || [] })); // siparisim.js
 document.addEventListener('siparis-duzenlendi', e => {
