@@ -75,10 +75,7 @@ dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
 .btn.tehlike.emin,.btn.kalici.emin{background:var(--r);border-color:var(--r);color:#fff}
 .btn.kalici{color:var(--r);border-color:color-mix(in srgb,var(--r) 50%,var(--line))}
 .sil1 small{display:block;color:var(--mute)}
-.fark{margin:4px 0 0;padding-left:18px;font-size:14px}
 .fark .ek{color:var(--g);font-weight:600}.fark .cik{color:var(--r);font-weight:600}.fark .deg{color:light-dark(#a35f00,#ffc266);font-weight:600}
-.ayniuyari{font-weight:700;color:light-dark(#a35f00,#ffc266)}
-.ekuyari{font-weight:700;color:light-dark(#1d5fa8,#8fc2ff)}
 .rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:light-dark(#9a4f00,#ffc08a)}
 .denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
 .deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
@@ -216,7 +213,6 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .renkler{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}
 .renkler i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .yeniurun{border:2px solid #f0954a;background:color-mix(in srgb,#f0954a 12%,var(--card));border-radius:14px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
-.yeniurun.ayni{border-color:#4a90d9;background:color-mix(in srgb,#4a90d9 12%,var(--card))}
 .yu .yi .sp{display:block;color:var(--ink);font-size:14px;margin-top:2px}
 .rozet.ek{background:color-mix(in srgb,#4a90d9 22%,transparent);color:#9cc8f5}
 .yeniurun .yb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -373,7 +369,6 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button type="button" class="btn sade" id="topluKapat">Kapat</button>
       </div>
     </section>
-    <section class="yeniurun ayni" id="ayniFirma" aria-live="polite" hidden></section>
     <div class="liste" id="liste"></div>
   </main>
   </div>
@@ -591,7 +586,6 @@ async function yukle(sessiz){
     if (yeniTekrar.length && !yeniGelen.length){
       zil(); setTimeout(zil, 700); try { navigator.vibrate?.(200); } catch(e){}
       document.title = '⚠️ Aynı sipariş 2 kez geldi – Sipariş paneli';
-      $('ayniFirma').scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     if (yeniGelen.length){
       bildir(yeniGelen.length);
@@ -599,7 +593,6 @@ async function yukle(sessiz){
       if (cift.length || deg.length){
         setTimeout(zil, 700);
         document.title = cift.length ? '⚠️ Aynı sipariş 2 kez geldi – Sipariş paneli' : '✏️ Sipariş değiştirildi – Sipariş paneli';
-        $('ayniFirma').scrollIntoView({ block: 'start', behavior: 'smooth' });
       }
     }
   } catch(e){
@@ -763,19 +756,16 @@ function cizIc(){
 }
 
 // ---- Aynı firmadan aynı teslim gününe birden fazla sipariş (sonradan eklenen ürünler) ----
-const AGKEY = 'csm-ayri-kalsin-v1';
 let ekSiparisNo = new Set();
 function ayniFirmaGruplari(){
   const bugun = bugunK(), g = new Map();
-  let ayri; try { ayri = new Set(JSON.parse(oku(AGKEY) || '[]')); } catch(e){ ayri = new Set(); }
   siparisler.forEach(s => {
     const f = trN(s.firma || '').trim(), t = teslim(s);
     if (!f || !t || t < bugun) return;
     const k = f + '|' + t; if (!g.has(k)) g.set(k, []); g.get(k).push(s);
   });
   return [...g.values()].filter(l => l.length > 1)
-    .map(l => l.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))))
-    .filter(l => !ayri.has(l.map(s => s.no).join(',')));
+    .map(l => l.slice().sort((a, b) => String(a.tarih).localeCompare(String(b.tarih))));
 }
 // İki siparişi karşılaştırır: birebir aynı mı, değilse ne değişti (miktar, birim, eklenen, çıkarılan).
 function siparisFarki(a, b){
@@ -797,75 +787,13 @@ function grupTuru(l){
   const ekMi = l.slice(1).every((s, i) => { const once = new Set(l.slice(0, i + 1).flatMap(x => x.urunler.map(ad))); return s.urunler.every(u => !once.has(ad(u))); });
   return ekMi ? 'ek' : 'degisik';
 }
-// Birebir aynı sipariş aynı gün yeniden gönderilince sunucu onu ikinci kez yazmaz, ilk siparişe "tekrar" sayısı ekler.
-function tekrarlananlar(){
-  let ayri; try { ayri = new Set(JSON.parse(oku(AGKEY) || '[]')); } catch(e){ ayri = new Set(); }
-  const bugun = bugunK();
-  return siparisler.filter(s => s.tekrar > 0 && (!teslim(s) || teslim(s) >= bugun) && !ayri.has('T' + s.no + ':' + s.tekrar));
-}
+// Müşteri artık verdiği siparişi kendisi düzenlediği için uyarı kutusu yok; sipariş kartındaki küçük etiketler buradan beslenir.
 function cizAyniFirma(){
-  const gr = ayniFirmaGruplari(), tk = tekrarlananlar();
+  const gr = ayniFirmaGruplari();
   ekSiparisNo = new Set(gr.flatMap(l => l.slice(1).map(s => s.no)));
   cifteSiparisNo = new Set(gr.flatMap(l => l.slice(1).filter((s, i) => !siparisFarki(l[i], s).length).map(s => s.no)));
   ekSiparisTur = new Map(gr.flatMap(l => { const t = grupTuru(l); return l.slice(1).map(s => [s.no, t]); }));
-  $('ayniFirma').hidden = !gr.length && !tk.length;
-  const nolar = l => esc(l.map(s => s.no).join(','));
-  $('ayniFirma').innerHTML = gr.length || tk.length ? `<div class="yb"><b>⚠️ Aynı firmadan birden fazla sipariş (${gr.length + tk.length})</b><span class="meta">Aynı sipariş iki kez gelmiş, müşteri siparişini değiştirip yeniden göndermiş ya da unuttuğu ürünü eklemiş olabilir. Silinen sipariş “🗑 Çöp kutusu”ndan geri alınabilir.</span></div>`
-    + tk.map(s => `<div class="yu"><div class="yi"><b>${esc(s.firma || 'Firma adı yok')}</b> <small style="display:inline">· ${teslim(s) ? esc(tarihUzun(teslim(s))) : 'gün seçilmemiş'}</small><span class="sp ayniuyari">⚠️ Aynı sipariş ${s.tekrar + 1} kez gönderildi (ilk: ${esc(zaman(s.tarih))}, son: ${esc(zaman(s.tekrarSon))}). Tekrarlar sayılmadı; Excel'de tek sipariş olarak var.</span><span class="sp">${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span></div><button type="button" class="btn sade" data-ayri="${esc('T' + s.no + ':' + s.tekrar)}">Tamam, gördüm</button></div>`).join('')
-    + gr.map(l => {
-      const farklar = l.slice(1).map((s, i) => siparisFarki(l[i], s)), tur = grupTuru(l), ayni = tur === 'ayni', ek = tur === 'ek';
-      return `<div class="yu"><div class="yi"><b>${esc(l[0].firma)}</b> <small style="display:inline">· ${esc(tarihUzun(teslim(l[0])))} · ${l.length} sipariş</small>`
-        + (ayni ? `<span class="sp ayniuyari">⚠️ Aynı sipariş ${l.length} kez geldi (ürünler ve miktarlar birebir aynı).</span>` : '')
-        + (ek ? `<span class="sp ekuyari">➕ Müşteri unuttuğu ürünü ayrıca göndermiş. Excel'de firmanın siparişine kendiliğinden eklenir.</span>` : '')
-        + l.map((s, i) => `<span class="sp">${i ? (i === l.length - 1 ? 'Son' : 'Sonra') : 'İlk'} (${esc(zaman(s.tarih))}): ${s.urunler.map(u => esc(u.ad) + ' ' + esc(u.miktar)).join(', ')}</span>`
-          + (i && !ek && farklar[i - 1].length ? `<ul class="fark">${farklar[i - 1].map(f => `<li class="${f.t}">${esc(f.y)}</li>`).join('')}</ul>` : '')).join('')
-        + `</div>`
-        + (ek ? `<button type="button" class="btn dolu" data-birlestir="${nolar(l)}">Tek siparişte birleştir</button><button type="button" class="btn sade" data-ayri="${nolar(l)}">Tamam, böyle kalsın</button></div>` : '')
-        + (ek ? '' : ayni ? `<button type="button" class="btn dolu" data-fazlasil="${esc(l.slice(1).map(s => s.no).join(','))}">Fazlasını sil</button>`
-               : `<button type="button" class="btn dolu" data-songecerli="${esc(l.slice(0, -1).map(s => s.no).join(','))}">Son siparişi geçerli say</button><button type="button" class="btn" data-birlestir="${nolar(l)}">Birleştir</button>`)
-        + (ek ? '' : `<button type="button" class="btn sade" data-ayri="${nolar(l)}">Ayrı kalsın</button></div>`);
-    }).join('') : '';
 }
-// Ürünleri ilk siparişte toplar: aynı ad ve birim varsa miktarlar toplanır, yoksa satır eklenir.
-function birlesikUrunler(l){
-  const sonuc = l[0].urunler.map(u => ({ ad: u.ad, miktar: u.miktar }));
-  l.slice(1).forEach(s => s.urunler.forEach(u => {
-    const v = sonuc.find(x => trN(x.ad).trim() === trN(u.ad).trim() && birimAl(x.miktar) === birimAl(u.miktar));
-    if (v) v.miktar = fmtMik(sayi(v.miktar) + sayi(u.miktar), birimAl(u.miktar)); else sonuc.push({ ad: u.ad, miktar: u.miktar });
-  }));
-  return sonuc;
-}
-async function birlestir(nolar, btn){
-  const l = nolar.map(no => siparisler.find(s => s.no === no)).filter(Boolean);
-  if (l.length < 2) return;
-  btn.disabled = true; btn.textContent = 'Birleştiriliyor…';
-  const post = async g => (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ sifre, ...g }) })).json();
-  try {
-    const v = await post({ islem: 'guncelle', no: l[0].no, urunler: birlesikUrunler(l) });
-    if (!v.ok) throw 0;
-    for (const s of l.slice(1)){ const r = await post({ islem: 'sil', no: s.no }); if (!r.ok && r.hata !== 'bulunamadi') throw 0; }
-    await yukle(true); geriTeklif(l.slice(1).map(s => s.no), 'Birleştirildi; sonraki sipariş çöp kutusuna taşındı.');
-  } catch(x){
-    btn.disabled = false; btn.textContent = 'Birleştir';
-    $('hataKutu').hidden = false; $('hataKutu').textContent = 'Birleştirilemedi, tekrar deneyin. (İlk sipariş güncellendiyse ikinciyi elle silebilirsiniz.)';
-  }
-}
-$('ayniFirma').addEventListener('click', e => {
-  const b = e.target.closest('[data-birlestir]');
-  if (b){
-    if (!b.classList.contains('emin')){ b.classList.add('emin'); b.textContent = 'Emin misiniz? Birleştir'; setTimeout(() => { if (!b.disabled){ b.classList.remove('emin'); b.textContent = 'Birleştir'; } }, 4000); return; }
-    birlestir(b.dataset.birlestir.split(','), b); return;
-  }
-  const fz = e.target.closest('[data-fazlasil],[data-songecerli]');
-  if (fz){
-    const n = (fz.dataset.fazlasil || fz.dataset.songecerli).split(','), et = fz.textContent;
-    if (!fz.classList.contains('emin')){ fz.classList.add('emin'); fz.textContent = `Emin misiniz? ${n.length} sipariş silinecek`; setTimeout(() => { if (!fz.disabled){ fz.classList.remove('emin'); fz.textContent = fz.dataset.fazlasil ? 'Fazlasını sil' : 'Son siparişi geçerli say'; } }, 4000); return; }
-    topluSiparisSil(n, fz, fz.dataset.fazlasil ? 'Fazla sipariş silindi.' : 'Önceki sipariş silindi, son sipariş geçerli.'); return;
-  }
-  const a = e.target.closest('[data-ayri]');
-  if (a){ let l; try { l = JSON.parse(oku(AGKEY) || '[]'); } catch(x){ l = []; } l.push(a.dataset.ayri); yaz(AGKEY, JSON.stringify(l.slice(-300))); ciz(); }
-});
-
 
 // ---- Silinen siparişler ve geri alma ----
 let silinenSip = [], geriNolar = [], geriZaman = null;
@@ -945,14 +873,6 @@ $('silListe').addEventListener('click', async e => {
     silinenleriCiz(); $('silDHata').hidden = false; $('silDHata').textContent = `✓ ${v.silinen} sipariş kalıcı olarak silindi.`;
   } catch(x){ silEminNo = null; silinenleriCiz(); hata('Silinemedi, tekrar deneyin.'); }
 });
-async function topluSiparisSil(nolar, btn, yazi){
-  btn.disabled = true; btn.textContent = 'Siliniyor…';
-  try {
-    const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'topluSil', sifre, nolar }) })).json();
-    if (!v.ok) throw 0;
-    await yukle(true); geriTeklif(nolar, yazi);
-  } catch(x){ btn.disabled = false; btn.textContent = 'Tekrar deneyin'; $('hataKutu').hidden = false; $('hataKutu').textContent = 'Silinemedi, tekrar deneyin.'; }
-}
 $('yuAc').addEventListener('click', () => { cizYeniUrun(); $('yuD').showModal(); });
 $('yuKapat').addEventListener('click', () => $('yuD').close());
 
@@ -1965,7 +1885,7 @@ if (sifre) ac(); else { $('girisEkran').hidden = false; }
 })();
 </script>
 <link rel="stylesheet" href="uyeler.css?v=4">
-<link rel="stylesheet" href="duzen.css?v=2">
+<link rel="stylesheet" href="duzen.css?v=3">
 <script src="hesap.js?v=1"></script>
 <script src="uyeler.js?v=5"></script>
 <script src="takip.js?v=4"></script>

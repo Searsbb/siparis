@@ -48,7 +48,7 @@ const urunYaz = l => l.map(u => ({ ad: u.ad, q: u.q, u: u.u, miktar: `${qn(u.q)}
 document.addEventListener('siparis-gonderildi', e => {
   if (!kapanis) return;
   const s = e.detail, l = oku(VK, []).filter(x => x.no !== s.no), a = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => iki(x.toString(16))).join('');
-  yaz(VK, [{ no: s.no, gun: s.gun, anahtar: (oku(VK, []).find(x => x.no === s.no) || {}).anahtar || a, tarih: new Date().toISOString(), urunler: urunYaz(s.urunler) }, ...l].slice(0, 10));
+  yaz(VK, [{ no: s.no, gun: s.gun, anahtar: (oku(VK, []).find(x => x.no === s.no) || {}).anahtar || a, firma: C.state.form.firma || '', tarih: new Date().toISOString(), urunler: urunYaz(s.urunler) }, ...l].slice(0, 10));
   ciz(); [2500, 6000, 12000, 25000, 60000].forEach(t => setTimeout(yenile, t));
 });
 const sakla = (no, g) => yaz(VK, oku(VK, []).map(x => x.no === no ? { ...x, ...g } : x));
@@ -90,7 +90,7 @@ function duzenleAc(no) {
   satirlar(); D.showModal(); D.querySelector('.uic').scrollTop = 0;
 }
 function satirlar() {
-  $('duzL').innerHTML = dl.map((x, i) => `<div class="ds" data-i="${i}"><span class="da">${esc(x.ad)}</span>${x.q || x.yeni ? `<div class="qty"><button type="button" data-d="-1" aria-label="${esc(x.ad)} azalt">−</button><input inputmode="${x.u === 'kg' ? 'decimal' : 'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(x.ad)} miktarı"><button type="button" data-d="1" aria-label="${esc(x.ad)} artır">+</button></div>${(b => b.length > 1 ? `<select aria-label="${esc(x.ad)} birimi">${b.map(u => `<option${u === x.u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>` : `<span class="du">${esc(x.u)}</span>`)(birimler(x.ad, x.u))}` : `<span class="du dm">${esc(x.miktar)}</span>`}<button type="button" class="rm" data-dsil aria-label="${esc(x.ad)} çıkar">Çıkar</button></div>`).join('') || '<p class="usoluk">Sepetinizde ürün kalmadı. Siparişi tamamen iptal etmek isterseniz WhatsApp\'tan yazın.</p>';
+  $('duzL').innerHTML = dl.map((x, i) => `<div class="ds${x.gelen ? ' gelen' : ''}" data-i="${i}"><span class="da">${esc(x.ad)}</span>${x.q || x.yeni ? `<div class="qty"><button type="button" data-d="-1" aria-label="${esc(x.ad)} azalt">−</button><input inputmode="${x.u === 'kg' ? 'decimal' : 'numeric'}" value="${esc(qn(x.q))}" aria-label="${esc(x.ad)} miktarı"><button type="button" data-d="1" aria-label="${esc(x.ad)} artır">+</button></div>${(b => b.length > 1 ? `<select aria-label="${esc(x.ad)} birimi">${b.map(u => `<option${u === x.u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>` : `<span class="du">${esc(x.u)}</span>`)(birimler(x.ad, x.u))}` : `<span class="du dm">${esc(x.miktar)}</span>`}<button type="button" class="rm" data-dsil aria-label="${esc(x.ad)} çıkar">Çıkar</button></div>`).join('') || '<p class="usoluk">Sepetinizde ürün kalmadı. Siparişi tamamen iptal etmek isterseniz WhatsApp\'tan yazın.</p>';
   durum();
 }
 function durum(mesaj) { const k = $('duzK'); k.disabled = !dl.length || iz() === ilk; $('duzH').hidden = !mesaj; $('duzH').className = 'uhata'; $('duzH').textContent = mesaj || ''; }
@@ -129,5 +129,51 @@ async function gonder(b) {
   if (v.hata === 'degisti') { ds = v.siparis; dl = ds.urunler.map(u => ({ ...u })); ilk = iz(); satirlar(); }
   durum(HATA[v.hata] || 'Bağlantı kurulamadı, değişiklik gönderilmedi. Tekrar deneyin.');
 }
+
+// ---- Verilmiş sipariş varken yeni sepet ----
+// Düzenlenebilen siparişi olan müşteri yeni sepete başlayınca haber verilir ve siparişine yönlendirilir.
+// Başka gün için yeni sipariş serbest; aynı güne ikinci sipariş gönderilmez, ürünler verilen siparişe eklenir.
+document.body.insertAdjacentHTML('beforeend', '<dialog class="ozel onay" id="varD" aria-labelledby="varB"><div class="onayIc"><h2 id="varB">Verdiğiniz bir sipariş var</h2><p class="aciklama" id="varM"></p><div class="onayDugme" id="varDg"></div></div></dialog>');
+const V = $('varD'), sepet = () => C.state.cart, acikSiparis = () => (kapanis ? liste() : []).filter(duzenlenir), gunAdi = s => esc(s.gun.split(' ')[0]);
+let onceki = sepet().length, aktarilan = null;
+function varAc(l, gonderme) {
+  const x = sepet().map(y => C.byId[y.id].n), ne = x.length === 1 ? `<b>${esc(x[0])}</b> ürününü` : 'Sepetinizdeki ürünleri';
+  $('varM').innerHTML = `${l.map(s => `<b class="yesil">${esc(s.gun)}</b>`).join(' ve ')} teslimatınız için siparişiniz bizde. ${ne} ${l.length > 1 ? 'bu siparişlerden birine' : 'bu siparişe'} ekleyebilirsiniz; aynı güne yeni sipariş vermenize gerek yok.`;
+  $('varDg').innerHTML = `${l.map(s => `<button type="button" class="gonder" data-ekle="${esc(s.no)}">${l.length > 1 ? `${gunAdi(s)} siparişime ekle` : 'Siparişime ekle'}</button>`).join('')}<button type="button" class="vazgec" data-yeni="${gonderme ? 'gun' : ''}">${gonderme ? 'Başka gün seçeceğim' : 'Başka gün için yeni sipariş'}</button>`;
+  if (!V.open) V.showModal(); $('varDg').firstElementChild.focus();
+}
+document.addEventListener('sepet-cizildi', () => {
+  const n = sepet().length, ilkUrun = !onceki && n; onceki = n; if (!ilkUrun) return;
+  const l = acikSiparis(); if (l.length) varAc(l, false);
+});
+V.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; V.close();
+  if (b.dataset.ekle) aktar(b.dataset.ekle);
+  else if (b.dataset.yeni) $('gunler').scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+// Gönderme düğmesinden önce çalışır (capture): seçilen güne düzenlenebilen sipariş varsa ikinci sipariş gitmez.
+document.addEventListener('click', e => {
+  if (!e.target.closest('#wa') || !sepet().length) return;
+  const f = C.state.form, t = teslimat(C.gunTam(f.gun)), s = t && acikSiparis().find(x => x.teslimat === t), firma = s && (oku(VK, []).find(x => x.no === s.no) || {}).firma;
+  if (!s || firma && (f.firma || '').trim() && C.norm(firma.trim()) !== C.norm(f.firma.trim())) return; // aynı telefondan başka işletme için sipariş serbest
+  e.preventDefault(); e.stopImmediatePropagation(); varAc([s], true);
+}, true);
+// Sepetteki ürünler siparişin düzenleme ekranına taşınır; aynı ürün ve birim varsa miktarlar toplanır. Sepet ancak değişiklik gönderilince boşalır.
+function aktar(no) {
+  C.sepetiKapat(); duzenleAc(no); if (!D.open) return;
+  aktarilan = { no, l: sepet().map(y => ({ ...y })) };
+  sepet().forEach(y => {
+    const p = C.byId[y.id], u = C.birimi(y), v = dl.find(x => C.adAnahtar(x.ad) === C.adAnahtar(p.n) && x.u === u && x.q);
+    if (v) { v.q = Math.round((v.q + y.q) * 100) / 100; v.gelen = true; } else dl.push({ ad: p.n, q: y.q, u, yeni: true, gelen: true });
+  });
+  satirlar();
+  $('duzI').querySelector('.usoluk').insertAdjacentHTML('beforeend', ' <b class="yesil">Yeşil satırlar sepetinizden eklendi;</b> bitirmek için “Değişiklikleri gönder”e basın.');
+  const s = $('duzL').querySelector('.gelen'); if (s) s.scrollIntoView({ block: 'center' });
+}
+D.addEventListener('close', () => { setTimeout(() => { aktarilan = null; }, 0); });
+document.addEventListener('siparis-duzenlendi', e => {
+  const a = aktarilan; if (!a || !e.detail || e.detail.no !== a.no) return; aktarilan = null;
+  C.state.cart = C.state.cart.filter(y => !a.l.some(z => z.id === y.id && z.q === y.q)); C.ciz();
+});
 ciz();
 })();

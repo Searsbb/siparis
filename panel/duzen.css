@@ -37,7 +37,7 @@ h1{color:var(--ink);font:700 26px/1.15 Inter,system-ui,sans-serif;letter-spacing
 .bar .wrap{grid-template-columns:minmax(0,1fr) 240px;gap:12px;align-items:center}
 .ara{border-radius:10px;min-height:42px}
 main{padding-top:18px}
-#ayniFirma,#botUyari{scroll-margin-top:130px}
+#botUyari{scroll-margin-top:130px}
 .toplu{top:72px}
 .botuyari,.toplu,.yeniurun{border-width:1.5px}
 
