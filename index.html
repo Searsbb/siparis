@@ -30,8 +30,23 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
+<link rel="stylesheet" href="giris.css?v=1">
 </head>
 <body>
+<dialog id="giris" aria-labelledby="girisB">
+  <div class="gsol"><div class="gmarka"><img src="logo.webp" alt="" width="216" height="240"><h1 id="girisB" tabindex="-1" autofocus>Çiçek Sebze Meyve</h1></div><img class="gyigin" src="img/giris.webp" alt="" width="1260" height="647"></div>
+  <div class="gsag">
+    <div class="gsoz"><h2>Hoş geldiniz</h2><p>Sebze ve meyve siparişinizi bir dakikada verin.</p></div>
+    <button type="button" class="gb dolu" data-giris="gir">Giriş yap</button>
+    <button type="button" class="gb" data-giris="uye">Üye ol<small>Ücretsiz. Borcunuz ve irsaliyeleriniz tek yerde.</small></button>
+    <button type="button" class="gb sade" data-giris="misafir">Üye olmadan devam et</button>
+    <div class="galt"><button type="button" class="gunut" data-giris="unut">Şifremi unuttum</button><a class="gunut" href="https://wa.me/" id="gYardim" target="_blank" rel="noopener">Yardım</a></div>
+  </div>
+</dialog>
+<script>
+// Karşılama ekranı: giriş yapmamış ve daha önce "üye olmadan devam et" dememiş ziyaretçiye, sayfa çizilmeden açılır (uye.js yönetir).
+try { const o = k => JSON.parse(localStorage.getItem(k)); if (!o('csm-oturum-v1') && !o('csm-misafir') && o('csm-uyelik-acik') !== false) document.getElementById('giris').showModal(); } catch (e) {}
+</script>
 
 <style>
 .top{border-bottom:4px solid var(--g);padding:22px 0 18px}
@@ -837,7 +852,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 }
 </script>
 <link rel="stylesheet" href="uye.css?v=3">
-<script src="uye.js?v=6"></script>
+<script src="uye.js?v=7"></script>
 <link rel="stylesheet" href="siparisim.css?v=3">
 <script src="siparisim.js?v=5"></script>
 <link rel="stylesheet" href="kisa.css?v=1">
