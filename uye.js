@@ -116,12 +116,13 @@ function girisAc(uyeOl) {
     <form class="uform" id="uyeOlF" novalidate>
       <label class="f">Ad soyad<input name="ad" autocomplete="name" maxlength="80"></label>
       <label class="f">Firma adı<input name="firma" autocomplete="organization" maxlength="120" value="${esc(f.firma || '')}"></label>
-      <label class="f"><span>Adres <small>(isteğe bağlı)</small></span><input name="adres" autocomplete="street-address" maxlength="300" value="${esc(f.adres || '')}"></label>
-      <label class="f"><span>Vergi dairesi ve numarası <small>(isteğe bağlı)</small></span><input name="vergi" maxlength="120" value="${esc(f.vergi || '')}"></label>
-      <p class="usoluk">Bu bilgiler sonraki siparişlerinizde kendiliğinden gelir. Siz yalnız sepetinizi hazırlayıp teslimat gününü seçersiniz.</p>
       <label class="f">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx"></label>
       <label class="f">Şifre (en az 6 karakter)<input name="sifre" type="password" autocomplete="new-password" maxlength="72"></label>
-      <label class="f"><span>E-posta <small>(isteğe bağlı, hatırlatma için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
+      <h3>İsterseniz bunları da yazın</h3>
+      <p class="usoluk">Sonraki siparişlerinizde kendiliğinden gelir. Siz yalnız sepetinizi hazırlayıp teslimat gününü seçersiniz.</p>
+      <label class="f"><span>Adres</span><input name="adres" autocomplete="street-address" maxlength="300" value="${esc(f.adres || '')}"></label>
+      <label class="f"><span>Vergi dairesi ve numarası</span><input name="vergi" maxlength="120" value="${esc(f.vergi || '')}"></label>
+      <label class="f"><span>E-posta <small>(hatırlatma için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
       <label class="uonay"><input type="checkbox" name="aydinlatma"><span><a class="ulink" href="aydinlatma.html" target="_blank" rel="noopener">Kişisel verilerle ilgili bilgilendirme metnini</a> okudum ve anladım.</span></label>
       <p class="usoluk">🔔 Sipariş hatırlatması açık gelir; telefonunuz bildirim izni sorarsa izin verin. İstemezseniz Hesabım bölümünden kapatırsınız.</p>
       <p id="uh" hidden></p><button type="submit" class="ubtn">Üye ol</button></form>` : `
@@ -157,10 +158,11 @@ $('uyeBtn').addEventListener('click', () => { if (oturum && veri) { hesapAc(); y
 
 // ---- Hesabım ----
 async function yenile() { if (!oturum) return; try { const v = await post({ islem: 'uyeBilgi', oturum }); if (v.ok) { veriAl(v); if (D.open && $('hesapIc') && !D.querySelector('form:focus-within')) hesapCiz(); } } catch (e) {} }
+const IK = {'siparis': '<path d="M9 4h6v3H9zM15 5.5h3V21H6V5.5h3M9.5 12h5M9.5 16h5"/>', 'cari': '<path d="M4 7h16v13H4zM4 7l12-3v3M15 13.5h5"/>', 'hat': '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/>', 'bilgi': '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.5 3.5-7 7.5-7s7.5 2.5 7.5 7"/>'};
 function hesapAc() {
   yaz('csm-uye-oldu', true);
   const s = [['siparis', 'Siparişlerim'], ['cari', 'Hesap durumu'], ['hat', 'Hatırlatma'], ['bilgi', 'Bilgilerim']];
-  ac('Hesabım', `<div class="sekme" role="tablist">${s.map(([k, a]) => `<button type="button" role="tab" data-sekme="${k}" aria-selected="${k === sekme}">${a}</button>`).join('')}</div><div id="hesapIc" class="uform"></div>`);
+  ac(veri.uye.firma || 'Hesabım', `<div class="sekme hs" role="tablist">${s.map(([k, a]) => `<button type="button" role="tab" data-sekme="${k}" aria-selected="${k === sekme}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${a}</button>`).join('')}</div><div id="hesapIc" class="uform"></div>`);
   hesapCiz();
 }
 D.addEventListener('click', e => { const b = e.target.closest('[data-sekme]'); if (b) { sekme = b.dataset.sekme; hesapAc(); } const c = e.target.closest('[data-csuz]'); if (c) { cariSuz = c.dataset.csuz; hesapCiz(); } });

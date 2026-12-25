@@ -1,0 +1,69 @@
+/* Müşteri ekranlarının rahat kullanımı: sepet düğmesi, sepet, üyelik pencereleri. En son yüklenir. */
+.ulink{min-height:44px}
+.item{align-content:start}
+/* Sepet düğmesi: boşken yuvarlak, ürün varken "Sepeti gör" */
+.cyazi{display:none}
+.cartbtn:has(.badge:not([hidden])){display:flex;align-items:center;gap:10px;width:auto;height:60px;padding:0 18px;border-radius:16px;font-weight:700;font-size:18px}
+.cartbtn:has(.badge:not([hidden])) .cyazi{display:inline}
+.cartbtn:has(.badge:not([hidden])) .badge{display:inline-flex;align-items:center;position:static;height:32px;border-radius:16px;padding:0 12px;background:#fff;color:#17632f;border:0;font-size:16px}
+.cartbtn .badge::after{content:" ürün";white-space:pre}
+/* Sepet */
+.sheet header{padding:12px 14px 12px 18px}
+.ci{padding:14px 0}.ci .name{font-size:17px}
+.ci .sub .rm{margin-left:auto}
+.ci .qty button{width:50px;height:48px}.ci .qty input{width:62px;height:48px;font-size:18px}
+.ci .unit{font-size:16px;font-weight:600;color:var(--ink)}
+.sheet legend{font-size:18px;margin-bottom:8px}
+.sheet .f,.uye .f{font-size:15px;color:var(--ink);font-weight:600;gap:6px}
+.sheet .f input,.sheet .f textarea,.uye .f input{min-height:50px;font-size:17px;font-weight:400}
+.uye .f small{font-weight:400;color:var(--mute)}
+.sheet fieldset{gap:16px}
+.kimalan{display:grid;gap:14px}
+.gunler button{min-height:58px;font-size:16px;padding:4px 2px}.gunler button small{font-size:13px}
+.gunnot,.sheet .hint{font-weight:400;font-size:14px}
+.kimlik{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.kimlik div{display:grid;gap:2px}.kimlik b{font-size:17px;overflow-wrap:anywhere}.kimlik span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.kimlik span:empty{display:none}
+.foot{padding-top:10px;gap:6px}
+.foot .uyari{padding:0;border:0;background:none;font-size:15px}
+.wa{min-height:58px;font-size:18px}
+/* Verilen sipariş */
+.vd{font-size:19px}.vs li{padding:7px 0;font-size:16px}
+/* Üyelik pencereleri */
+.uye .uic{padding-top:0}
+.uye .ust{position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 0 10px}
+.uye .ubtn{min-height:52px}
+.uye .gs .ubtn{min-height:44px}
+.uye .usoluk{font-size:15px}
+.sekme:not(.hs){display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--gsoft)}
+.sekme:not(.hs) button{border:0;border-radius:9px;background:none;font-size:16px}
+.sekme:not(.hs) button[aria-selected=true]{background:var(--g);color:#fff}
+.sekme.hs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line);position:sticky;top:66px;z-index:3;background:var(--bg);margin:0 -18px;padding:0 8px}
+.sekme.hs button{display:grid;justify-items:center;gap:3px;min-height:60px;padding:6px 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600}
+.sekme.hs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sekme.hs button[aria-selected=true]{background:none;color:var(--g);border-bottom-color:var(--g)}
+#hesapIc>.gs{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.gs .g1 b{font-size:17px}.gs ul{font-size:16px}.gs li{padding:6px 0;border-bottom:1px solid var(--line)}.gs li:last-child{border-bottom:0}
+.gs .rz{font-size:14px}.irs{font-size:15px}.gs .irt{margin:0}
+.hrk{padding:13px 0;font-size:16px}.hrk small{font-size:14px}
+.bakiye b{font-size:34px}
+.ds .da{font-size:17px}.ds .qty button{width:52px;height:50px}.ds .qty input{width:70px;height:50px;font-size:19px}.ds select{min-height:50px;font-size:17px}
+@media(max-width:640px){
+  /* Ürün varken sepet altta boydan boya durur, "Sepete ekle" düğmelerinin üstünü kapatmaz */
+  .fab:has(.badge:not([hidden])){left:0;right:0;bottom:0;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);align-items:stretch}
+  .fab:has(.badge:not([hidden])) .stack{display:none}
+  .cartbtn:has(.badge:not([hidden])){width:100%;height:54px;box-shadow:none;border-radius:14px}
+  .cartbtn:has(.badge:not([hidden])) .badge{margin-left:auto}
+  .cartbtn:not(:has(.badge:not([hidden]))){width:58px;height:58px}
+  main{padding-bottom:110px}
+  .sheet{top:0;max-height:none;height:100dvh;border-radius:0}
+  .foot .hint{display:none}
+  .foot .clear{display:none}
+  dialog.ozel.uye{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}
+  .uye .uic{height:100dvh;max-height:none;align-content:start;padding:0 16px 18px}
+  .sekme.hs{margin:0 -16px;padding:0 4px}
+  #duzD .uic{grid-template-rows:auto 1fr}#duzI{align-content:start;grid-template-rows:auto auto auto 1fr}#duzD .dalt{display:grid;align-self:end}
+}
+@media(min-width:641px){
+  .top .wrap{position:relative}.top .uyebtn{position:absolute;right:16px;top:4px;margin:0!important;min-height:48px;padding:0 20px;font-size:16px}
+  #gecmisKutu .tekrar,.bulamadin{padding:10px 14px}
+}
