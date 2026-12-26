@@ -13,7 +13,8 @@ body.gecmisli .top .lead{display:none}
 .top .anaekran{margin:0!important;min-height:38px;padding:0 9px;font-size:13px;border-width:1.5px;white-space:nowrap}
 .bar{padding:8px 0 6px}
 .bar .wrap{gap:8px}
-.search{min-height:44px;flex-basis:100%}
+.arak{flex-basis:100%}
+.search{min-height:44px}
 .chip{min-height:38px}
 main.wrap{padding-top:8px}
 .kisayol{display:flex;flex-wrap:wrap;gap:6px}
