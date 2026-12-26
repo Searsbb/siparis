@@ -27,11 +27,13 @@ function puan(yazilan, urun) {
 }
 // Dönen her satır: { u: ürün, tam: adı birebir aynı, hepsi: yazılan her söz bu üründe geçiyor }. En yakın olan başta, en çok 6.
 window.BENZER = (yazi, liste) => {
+  const bas = duz(yazi);
+  if (/^[a-z]$/.test(bas)) return liste.filter(u => duz(u.n)[0] === bas).slice(0, 6).map(u => ({ u, tam: false, hepsi: false })); // ilk harfte o harfle başlayanlar
   let q = sozler(yazi); const oz = q.filter(k => !BIRIM.has(k)); if (oz.length) q = oz; if (!q.length) return [];
   return liste.map((u, i) => {
-    const h = [...new Set(sozler(`${u.n} ${((window.EXCEL_ADLARI || {})[u.n] || [])[0] || ''} ${EK[u.n] || ''}`))];
+    const h = [...new Set(sozler(`${u.n} ${((window.EXCEL_ADLARI || {})[u.n] || [])[0] || ''} ${EK[u.n] || ''}`))].filter(k => !BIRIM.has(k));
     const p = q.map(k => Math.max(0, ...h.map(x => puan(k, x)))), hepsi = p.every(Boolean), asil = q.some((k, j) => p[j] > 2.5 && !SIFAT.has(k)), ayni = bitisik(u.n) === q.join('');
-    return { u, i, tam: ayni, hepsi: hepsi || ayni, p: p.reduce((a, b) => a + b, 0) + (ayni ? 9 : 0), var_: hepsi || asil || ayni };
+    return { u, i, tam: ayni, hepsi: hepsi || ayni, p: p.reduce((a, b) => a + b, 0) + (ayni ? 9 : 0) + (duz(u.n).startsWith(bas) ? 1 : 0), var_: hepsi || asil || ayni };
   }).filter(x => x.var_).sort((a, b) => b.hepsi - a.hepsi || b.p - a.p || a.i - b.i).slice(0, 6).map(({ u, tam, hepsi }) => ({ u, tam, hepsi }));
 };
 })();
