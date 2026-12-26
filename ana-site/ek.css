@@ -1,0 +1,479 @@
+/* ==== Ana sayfa: Nasıl çalışıyoruz, Ürünlerimiz ve renkli bölümler (hepsi aynı genişlikte) ==== */
+main {
+	overflow-x: clip;
+}
+
+.cs-nasil,
+.cs-urunler,
+main .kategori-bar,
+main .cs-kat {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 1440px !important;
+	margin-left: auto !important;
+	margin-right: auto !important;
+}
+
+.cs-nasil {
+	display: grid;
+	grid-template-columns: 330px minmax(0, 1fr);
+	gap: 64px;
+	align-items: center;
+	margin-bottom: 40px;
+	padding: 36px 72px 36px 36px;
+	border: 1.5px solid #1f7a3d;
+	border-radius: 24px;
+	background: #fbf5e9;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+}
+
+.cs-nasil video {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 9/16;
+	border-radius: 14px;
+}
+
+.cs-nasil small {
+	display: block;
+	color: #1f7a3d;
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 2px;
+}
+
+.cs-nasil h2,
+.cs-urunler h2,
+main .cs-kat .kat-baslik {
+	font-family: var(--wp--preset--font-family--libre-baskerville, serif) !important;
+	font-weight: 400 !important;
+}
+
+.cs-nasil h2 {
+	margin: 8px 0 0 !important;
+	color: #b3241d;
+	font-size: 46px !important;
+	line-height: 1.2;
+	text-align: left !important;
+}
+
+.cs-nasil h2::after {
+	content: "";
+	display: block;
+	width: 64px;
+	height: 3px;
+	margin: 18px 0 28px;
+	border-radius: 3px;
+	background: #1f7a3d;
+}
+
+.cs-nasil ol {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 28px 40px;
+	margin: 0 0 32px;
+	padding: 0;
+	list-style: none;
+	counter-reset: a;
+}
+
+.cs-nasil li {
+	position: relative;
+	min-height: 44px;
+	padding-left: 60px;
+	color: #4a524d;
+	font-size: 17px;
+	line-height: 1.45;
+	counter-increment: a;
+}
+
+.cs-nasil li::before {
+	content: counter(a);
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: #1f7a3d;
+	color: #fff;
+	font-size: 19px;
+	font-weight: 700;
+	line-height: 44px;
+	text-align: center;
+}
+
+.cs-nasil li b {
+	display: block;
+	margin-bottom: 4px;
+	color: #1c2b21;
+	font-size: 20px;
+}
+
+.cs-nasil a {
+	display: inline-block;
+	padding: 15px 28px;
+	border-radius: 999px;
+	background: #1f7a3d;
+	color: #fff;
+	font-size: 18px;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+/* Çerçeveli "Ürünlerimiz" başlığı */
+.cs-urunler {
+	margin-bottom: 14px;
+	padding: 30px 28px 28px;
+	border: 1.5px solid #1f7a3d;
+	border-radius: 24px;
+	background: #fbf5e9;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+	text-align: center;
+}
+
+.cs-urunler h2 {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 28px;
+	max-width: none !important;
+	margin: 0 !important;
+	color: #b3241d;
+	font-size: 48px !important;
+	line-height: 1.2;
+}
+
+.cs-urunler h2::before,
+.cs-urunler h2::after {
+	content: "";
+	width: 110px;
+	height: 3px;
+	border-radius: 3px;
+	background: #1f7a3d;
+}
+
+.cs-urunler p {
+	margin: 10px 0 0 !important;
+	color: #4a524d;
+	font-size: 18px;
+}
+
+/* Arama ve kategori düğmeleri tek satırda, başlıkla aynı genişlikte */
+main .kategori-bar {
+	margin-top: 0 !important;
+	margin-bottom: 14px !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+	border-radius: 0 0 24px 24px;
+	box-shadow: none;
+}
+
+@media (min-width: 900px) {
+	main .kategori-bar {
+		display: flex;
+		align-items: stretch;
+		gap: 12px;
+	}
+
+	main .kategori-bar > * {
+		max-width: none !important;
+		margin: 0 !important;
+	}
+
+	main .kategori-bar .arama-satir,
+	main .kategori-bar > .wp-block-buttons {
+		display: contents;
+	}
+
+	main .kategori-bar .urun-arama {
+		order: 0;
+	}
+
+	main .kategori-bar .wp-block-button {
+		order: 1;
+		display: flex;
+	}
+
+	main .kategori-bar .sepet-mini {
+		order: 2;
+		display: flex;
+	}
+
+	main .kategori-bar .urun-arama .wp-block-search__inside-wrapper {
+		min-height: 54px;
+		box-sizing: border-box;
+		padding-left: 20px;
+	}
+
+	main .kategori-bar .wp-block-button__link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-width: 150px;
+		min-height: 54px;
+		border: 2px solid #1f7a3d;
+		font-size: 17px !important;
+	}
+
+	main .kategori-bar > .wp-block-buttons .wp-block-button__link {
+		background: #fff !important;
+		color: #1f7a3d !important;
+	}
+
+	main .kategori-bar > .wp-block-buttons .wp-block-button__link:hover {
+		background: #e4f1e1 !important;
+	}
+}
+
+/* Renkli bölümler */
+main .cs-kat {
+	position: relative;
+	margin-top: 0 !important;
+	margin-bottom: 28px !important;
+	padding: 26px 32px 36px;
+	border-radius: 28px;
+	background: #e4f1e1;
+}
+
+main .cs-kat.cs-o {
+	background: #eef5d8;
+}
+
+main .cs-kat.cs-m {
+	background: #fdebdc;
+}
+
+main .cs-kat > *,
+main .cs-kat .wp-block-query {
+	width: 100%;
+	max-width: none !important;
+	margin-top: 0 !important;
+	margin-bottom: 0 !important;
+}
+
+main .cs-kat .kat-baslik {
+	max-width: none;
+	margin: 0 0 16px !important;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: #1b6b35;
+	font-size: 40px !important;
+}
+
+main .cs-kat.cs-m .kat-baslik {
+	color: #b3241d;
+}
+
+main .cs-kat .kat-baslik .ik {
+	display: none;
+}
+
+main .cs-kat .kat-baslik .em {
+	display: flex;
+	letter-spacing: 0;
+}
+
+main .cs-kat .kat-baslik .em img {
+	width: 84px;
+	height: 84px;
+	object-fit: cover;
+	mix-blend-mode: multiply;
+}
+
+main .cs-kat .urun-izgara.wp-block-post-template-is-layout-grid {
+	grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+	gap: 20px !important;
+}
+
+main .cs-kat .urun-izgara > li {
+	overflow: hidden;
+	margin: 0;
+	border-radius: 16px;
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(20, 50, 30, .08);
+	transition: transform .15s ease, box-shadow .15s ease;
+}
+
+@media (hover: hover) {
+	main .cs-kat .urun-izgara > li:hover {
+		transform: translateY(-3px);
+		box-shadow: 0 8px 20px rgba(20, 50, 30, .16);
+	}
+}
+
+main .cs-kat .urun-izgara .wp-block-post-featured-image {
+	box-sizing: border-box;
+	margin: 0 !important;
+	padding: 10px;
+}
+
+main .cs-kat .urun-izgara .wp-block-post-title {
+	padding: 12px 14px 14px;
+	border-top: 1px solid #e8efe9;
+	font-size: 17px !important;
+	font-weight: 600;
+	line-height: 1.25;
+	text-align: center;
+}
+
+/* İki yandan sarkan sarmaşık: yalnızca yanlarda yer varsa */
+main .cs-alan {
+	position: relative;
+	max-width: none !important;
+}
+
+@media (min-width: 1680px) {
+	main .cs-alan::before,
+	main .cs-alan::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 28px;
+		left: calc(50% - 50vw + 14px);
+		width: min(calc((100vw - 1440px) / 2 - 56px), 270px);
+		background: url(https://raw.githubusercontent.com/Searsbb/siparis/claude/ana-site-gorsel/ana-site/asma.webp) 50% 0/100% auto no-repeat space;
+		pointer-events: none;
+	}
+
+	main .cs-alan::after {
+		left: auto;
+		right: calc(50% - 50vw + 28px);
+		transform: scaleX(-1);
+	}
+}
+
+@media (max-width: 1100px) {
+	.cs-nasil {
+		grid-template-columns: 280px minmax(0, 1fr);
+		gap: 36px;
+		padding-right: 36px;
+	}
+
+	.cs-nasil ol {
+		grid-template-columns: 1fr;
+		gap: 18px;
+	}
+
+	main .cs-kat .urun-izgara.wp-block-post-template-is-layout-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+	}
+}
+
+@media (max-width: 700px) {
+	.cs-nasil {
+		grid-template-columns: 1fr;
+		gap: 22px;
+		margin-bottom: 26px;
+		padding: 24px 16px 16px;
+		border-radius: 20px;
+	}
+
+	.cs-nasil > div {
+		order: -1;
+	}
+
+	.cs-nasil small,
+	.cs-nasil h2 {
+		text-align: center !important;
+	}
+
+	.cs-nasil small {
+		font-size: 13px;
+	}
+
+	.cs-nasil h2 {
+		font-size: clamp(26px, 7.4vw, 34px) !important;
+	}
+
+	.cs-nasil h2::after {
+		margin: 14px auto 20px;
+	}
+
+	.cs-nasil ol {
+		margin-bottom: 20px;
+	}
+
+	.cs-nasil li {
+		padding-left: 54px;
+		font-size: 15.5px;
+	}
+
+	.cs-nasil li::before {
+		width: 40px;
+		height: 40px;
+		font-size: 17px;
+		line-height: 40px;
+	}
+
+	.cs-nasil li b {
+		margin-bottom: 2px;
+		font-size: 17px;
+	}
+
+	.cs-nasil a {
+		display: block;
+		text-align: center;
+	}
+
+	.cs-urunler {
+		margin-bottom: 8px;
+		padding: 18px 12px;
+		border-radius: 20px;
+	}
+
+	.cs-urunler h2 {
+		gap: 14px;
+		font-size: clamp(26px, 8vw, 34px) !important;
+	}
+
+	.cs-urunler h2::before,
+	.cs-urunler h2::after {
+		width: 34px;
+	}
+
+	.cs-urunler p {
+		margin-top: 6px !important;
+		font-size: 15px;
+	}
+
+	main .cs-kat {
+		margin-bottom: 16px !important;
+		padding: 12px 10px 14px;
+		border-radius: 20px;
+	}
+
+	main .cs-kat .kat-baslik {
+		margin: 0 4px 10px !important;
+		font-size: 27px !important;
+	}
+
+	main .cs-kat .kat-baslik .em img {
+		width: 48px;
+		height: 48px;
+	}
+
+	main .cs-kat .urun-izgara.wp-block-post-template-is-layout-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+		gap: 8px !important;
+	}
+
+	main .cs-kat .urun-izgara > li {
+		border-radius: 12px;
+	}
+
+	main .cs-kat .urun-izgara .wp-block-post-featured-image {
+		margin: 0 !important;
+		padding: 4px;
+	}
+
+	main .cs-kat .urun-izgara .wp-block-post-title {
+		margin: 0 !important;
+		padding: 7px 5px 9px;
+		font-size: 13px !important;
+	}
+}
