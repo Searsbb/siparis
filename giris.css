@@ -1,53 +1,34 @@
-/* Karşılama ekranı: fotoğrafın tam ortasında giriş kutuları, üye ol, üye olmadan devam et. Fotoğraf: Pexels 1300972; meyveler: Pexels 708777, 5945853, 26855947, 934066, 8789769, 102104, 109274 (ücretsiz, iş amaçlı kullanılabilir) */
-#giris{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#2b3a26;color:var(--ink);overflow:auto}
-#giris[open]{display:grid;padding:16px;box-sizing:border-box}
+/* Karşılama ekranı: düz yeşil zemin, ortada beyaz panel. Meyveler (giris-ust, giris-alt) panelin genişliğine bağlıdır:
+   görüntü 864 birim, panel 703 birim; üst şerit panelin 270 birim üstünden, alt şerit 135 birim altından taşar. */
+#giris{--w:min(81.4vw,384px);--b:calc(var(--w)/703);color-scheme:light;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#1a5531;color:var(--ink);overflow:hidden auto}
+#giris[open]{display:grid;box-sizing:border-box;padding-block:12px}
 html:has(#giris[open]){overflow:hidden}
-.gfoto{position:fixed;inset:0}
-.gfoto img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
-.gfoto::after{content:"";position:absolute;inset:0;background:rgb(10 22 12/.22)}
-.gkap{position:relative;width:100%;max-width:420px;margin:auto}
-.gic{position:relative;box-sizing:border-box;padding:24px 24px 10px;border-radius:26px;background:var(--card);box-shadow:0 18px 60px rgb(0 0 0/.35)}
-.gbas{text-align:center}
-.glogo{display:block;width:62px;height:68px;margin:0 auto;object-fit:contain}
-.gic h1{margin:8px 0 0;font:700 clamp(23px,6.6vw,28px)/1.2 "Libre Baskerville",Georgia,serif;letter-spacing:-.01em;outline:0}
+.gic{position:relative;box-sizing:border-box;width:var(--w);margin:auto;padding:calc(var(--b)*36) 20px calc(var(--b)*236 - 50px);background:#fff;box-shadow:0 14px 40px rgb(0 20 8/.28)}
+.gic::before,.gic::after{content:"";position:absolute;left:calc(var(--b)*-80);width:calc(var(--b)*864);pointer-events:none;background:center/100% 100% no-repeat}
+.gic::before{top:calc(var(--b)*-270);height:calc(var(--b)*540);background-image:url(img/giris-ust.webp)}
+.gic::after{bottom:calc(var(--b)*-135);height:calc(var(--b)*460);background-image:url(img/giris-alt.webp)}
+.gic>*{position:relative;z-index:1}
+.gbas{text-align:center;min-height:calc(var(--b)*182)}
+.glogo{display:block;width:58px;height:64px;margin:0 auto;object-fit:contain}
+.gic h1{margin:6px 0 0;font:700 clamp(21px,6vw,26px)/1.2 "Libre Baskerville",Georgia,serif;letter-spacing:-.01em;outline:0;white-space:nowrap}
 .gform{display:grid;gap:12px;margin:18px 0 10px}
 .gform label{display:grid;gap:5px;font-size:15px;font-weight:600}
-.gform input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border:1.5px solid light-dark(#cdd6cf,#48524a);border-radius:12px;background:light-dark(#fff,#161b17);color:var(--ink);font-weight:400;font-size:17px;font-family:inherit}
+.gform input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border:1.5px solid #cdd6cf;border-radius:12px;background:#fff;color:var(--ink);font-weight:400;font-size:17px;font-family:inherit}
 .gform input:focus{border-color:var(--g);outline:3px solid color-mix(in srgb,var(--g) 22%,transparent);outline-offset:0}
 .gform .sfr input{padding-right:84px}
 .gform p{margin:0}
-.gb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0;padding:0 16px;border:1.5px solid var(--g);border-radius:14px;background:transparent;color:var(--g);font-weight:700;font-size:16.5px}
+.gb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0;padding:0 12px;border:1.5px solid var(--g);border-radius:14px;background:#fff;color:var(--g);font-weight:700;font-size:16.5px;white-space:nowrap}
 .gb.dolu{background:var(--g);color:#fff}
 .gb.sade{border-color:transparent;background:var(--gsoft);color:var(--ink)}
-.gb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gb svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gdiger{display:grid;gap:10px}
-.galt{display:flex;justify-content:center;gap:0 14px;margin-top:-6px}
-.gunut{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:var(--mute);font-size:14.5px;font-weight:600;text-decoration:none}
-@media (hover:hover){.gb:not(.dolu):hover{background:color-mix(in srgb,var(--g) 16%,var(--card))}.gb.dolu:hover{filter:brightness(1.1)}.gunut:hover{color:var(--g);text-decoration:underline}}
-@media (max-height:700px){#giris[open]{padding:10px}.gic{padding:14px 18px 4px;border-radius:22px}.glogo{width:44px;height:48px}.gic h1{margin-top:4px;font-size:22px}.gform{gap:8px;margin:10px 0 8px}.gform label{gap:3px;font-size:14px}.gform input{min-height:46px}.gb{min-height:46px}.gdiger{gap:8px}}
-@media (max-height:600px){.gbas{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}.gbas .glogo{width:34px;height:38px;margin:0}.gic h1{margin:0;font-size:20px}}
-/* Yan tutulan telefon: kutular solda, diğer seçenekler sağda */
-@media (max-height:520px) and (min-width:560px){.gic{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.gkap{max-width:720px}.gbas{grid-column:1/-1}.gdiger{align-content:end;margin-bottom:8px}}
-@media (min-width:860px) and (min-height:701px){.gic{padding:30px 34px 14px}}
-/* Dik telefonda panelin iki yanından taşan meyveler; öbür ekranlarda hiç inmez */
-.gm{display:none}
-@media (max-width:600px) and (min-height:500px){
-#giris[open]{padding-inline:26px;overflow-x:hidden}
-.gfoto::after{background:rgb(10 22 12/.3)}
-.gm{display:block;position:absolute;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 6px 8px rgb(0 0 0/.38))}
-.gm.on{z-index:2}.gkap{z-index:1}
-#giris:has(#gh:not([hidden])) .gm.domates{z-index:0}
-.gm.uzum,.gm.domates{position:fixed}
-.gm.uzum{left:-12px;top:-6px;width:min(37vw,20vh);aspect-ratio:480/568;background-image:url(img/giris-uzum.webp)}
-.gm.domates{left:0;bottom:0;width:min(40vw,18.5vh);aspect-ratio:640/511;background-image:url(img/giris-domates.webp)}
-.gm.portakal{right:34px;top:-46px;width:88px;aspect-ratio:320/338;background-image:url(img/giris-portakal.webp)}
-.gm.kiraz{right:-20px;top:-34px;width:74px;aspect-ratio:360/567;background-image:url(img/giris-kiraz.webp)}
-.gm.cilek{right:-37px;top:46%;width:54px;aspect-ratio:340/434;background-image:url(img/giris-cilek.webp)}
-.gm.yesil{right:-14px;bottom:-84px;width:112px;aspect-ratio:360/466;background-image:url(img/giris-yesil.webp)}
-.gm.elma{left:-24px;top:52%;width:62px;aspect-ratio:1;background-image:url(img/giris-elma.webp)}
-}
-@media (max-width:600px) and (min-height:500px) and (max-height:700px){.gm.kiraz{width:58px;right:-24px;top:-30px}.gm.uzum{width:min(34vw,18vh)}.gm.cilek{width:48px}.gm.yesil{width:92px;bottom:-66px}}
-@media (max-width:600px) and (min-height:500px) and (max-height:600px){#giris[open]{padding-inline:20px}.gm.uzum,.gm.kiraz{display:none}.gm.domates{z-index:0}.gm.portakal{top:-26px;width:70px}.gm.cilek{right:-32px}.gb{white-space:nowrap}}
+.galt{display:flex;gap:4px;margin:-4px 0 0 -4px}
+.gunut{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:14.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.gb:not(.dolu):hover{background:color-mix(in srgb,var(--g) 16%,#fff)}.gb.dolu:hover{filter:brightness(1.1)}.gunut:hover{color:var(--g);text-decoration:underline}}
+@media (max-height:820px){.gic{padding-top:calc(var(--b)*28)}.glogo{width:44px;height:48px}.gic h1{margin-top:3px;font-size:clamp(20px,5.6vw,23px)}.gform{gap:8px;margin:6px 0 8px}.gform label{gap:3px;font-size:14px}.gform input,.gb{min-height:46px}.gdiger{gap:8px}}
+@media (max-height:600px){#giris[open]{padding-block:4px}.gic{padding-top:3px;padding-bottom:calc(var(--b)*236 - 58px)}.glogo{width:30px;height:33px}.gic h1{font-size:20px;margin-top:1px}.gform{gap:5px;margin:2px 0 5px}.gform label{gap:2px}.gform input,.gb{min-height:44px}.gdiger{gap:5px}.gbas{min-height:calc(var(--b)*150)}.gic::after{bottom:calc(var(--b)*-135 - 5px)}.galt{gap:0;margin:-5px 0 0 -6px}.galt>*{padding-inline:6px;font-size:13px}}
+/* Yan tutulan telefon: meyvesiz, kutular solda, diğer seçenekler sağda */
+@media (max-height:520px) and (min-width:560px){#giris{--w:min(92vw,720px)}.gic{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:14px 22px 8px;border-radius:22px}.gic::before,.gic::after{display:none}.gbas{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:0}.glogo{width:34px;height:38px;margin:0}.gic h1{margin:0}.gdiger{align-content:end}.galt{justify-content:center}}
 /* Şifre kutusunda göster/gizle */
 .sfr{position:relative;display:block}.uform .f .sfr input{padding-right:84px}
 .sfr button{position:absolute;right:4px;top:50%;translate:0 -50%;min-height:42px;padding:0 12px;border:0;background:none;color:var(--g);font-weight:700;font-size:15px}
