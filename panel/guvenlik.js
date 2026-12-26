@@ -1,4 +1,4 @@
-// Panel: "İlk kez sipariş verenler" ve "Güvenlik" sayfaları (şüpheli siparişler, gece yedeği), ana sayfadaki uyarı bandı.
+// Panel: "İlk kez sipariş verenler", "Tanınan müşteriler" ve "Güvenlik" sayfaları (şüpheli siparişler, gece yedeği), ana sayfadaki uyarı bandı.
 // Bekleyen siparişler listeye ve Excel'e girmez; kabul edilince normal siparişe döner. Engellenen kişiye engellendiği söylenmez.
 (() => {
 const P = window.PANEL, { esc, gonder, girildi, bekle, iki } = P, $ = id => document.getElementById(id);
@@ -36,8 +36,8 @@ $('guvBant').addEventListener('click', e => { const b = e.target.closest('[data-
 document.addEventListener('uyeler-geldi', bant);
 // Cevap gelmezse bir dakika beklenmez, kısa aralıkla iki kez daha denenir.
 const baslat = async () => { for (const s of [4000, 12000]) { if (await yukle() || !girildi()) return; await new Promise(r => setTimeout(r, s)); } yukle(); };
-document.addEventListener('panel-acildi', baslat); setInterval(() => { if (!document.hidden && !P.acik('guvenlik') && !P.acik('ilk')) yukle(); }, 60000);
-document.addEventListener('panel-kapandi', () => { G = null; cizilen = ''; $('guvBant').hidden = true; $('guvenlikDI').innerHTML = $('ilkDI').innerHTML = ''; excelUyari(); });
+document.addEventListener('panel-acildi', baslat); setInterval(() => { if (!document.hidden && !P.acik('guvenlik') && !P.acik('ilk') && !P.acik('tanidik')) yukle(); }, 60000);
+document.addEventListener('panel-kapandi', () => { G = null; cizilen = ''; $('guvBant').hidden = true; $('guvenlikDI').innerHTML = $('ilkDI').innerHTML = $('tanDI').innerHTML = ''; tanAra = ''; excelUyari(); });
 const sayfa = (ad, id, baslik, dugme, cizer) => {
   P.sayfaEkle(ad, id, baslik, dugme, async () => {
     const ic = $(id + 'I'); if (G) cizer(); else ic.innerHTML = P.iskelet;
@@ -46,22 +46,32 @@ const sayfa = (ad, id, baslik, dugme, cizer) => {
   });
   $(dugme).addEventListener('click', () => P.git(ad));
 };
-sayfa('ilk', 'ilkD', 'İlk kez sipariş verenler', 'ilkAc', m => cizIlk(m)); sayfa('guvenlik', 'guvenlikD', 'Güvenlik', 'guvAc', m => ciz(m));
+sayfa('ilk', 'ilkD', 'İlk kez sipariş verenler', 'ilkAc', m => cizIlk(m)); sayfa('guvenlik', 'guvenlikD', 'Güvenlik', 'guvAc', m => ciz(m)); sayfa('tanidik', 'tanD', 'Tanınan müşteriler', 'tanAc', m => cizTan(m));
 const kart = (s, onay) => `<article class="gsip"><div class="gust"><span><b>${esc(s.firma || 'Firma adı yok')}</b><br><span class="meta">${esc(s.gun)} · geldi: ${saat(s.tarih)}<br>${esc(SEBEP[s.sebep] || '')}${s.uye === 'Bekliyor' ? ' · üye oldu, onayınızı bekliyor' : s.uye === 'Onaylı' ? ' · onaylı üye' : ''}</span></span></div>${s.adres ? `<p class="meta">Adres: ${esc(s.adres)}</p>` : ''}<ul>${s.urunler.slice(0, 40).map(u => `<li>${esc(u.ad)} <b>${esc(u.miktar)}</b></li>`).join('')}</ul>${s.not ? `<p class="meta">Not: ${esc(s.not)}</p>` : ''}<div class="satir"><button type="button" class="btn dolu" data-gonay="${esc(s.no)}">${onay}</button>${s.sebep === 'engelli' ? '' : `<button type="button" class="btn" data-gengel="${esc(s.no)}">Engelle</button>`}<button type="button" class="btn kalici" data-gsil="${esc(s.no)}">Sil</button></div></article>`;
-let tanAcik = false;
+let tanAra = '';
+function cizTan(mesaj) {
+  cizilen = JSON.stringify(G); const t = G.tanidik.slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr'));
+  $('tanDI').innerHTML = `<p class="uiyi" data-iyi role="status">${mesaj || ''}</p>
+    <p class="meta">Bu firmaların siparişleri onay beklemeden panele düşer. Kabul ettiğiniz ve elle sipariş eklediğiniz firmalar buraya kendiliğinden yazılır; cari hesabı olanlar burada görünmese de tanınır. “Listeden kaldır” derseniz engellenmez, sonraki siparişi yeniden onayınızı bekler.</p>
+    ${t.length > 8 ? `<input class="t" id="tanAra" type="search" placeholder="Firma ara" aria-label="Firma ara" value="${esc(tanAra)}">` : ''}
+    ${t.length ? `<div class="gtan">${t.map(x => `<div class="gust" data-ad="${esc(x.firma.toLocaleLowerCase('tr'))}"><span>${esc(x.firma)}</span><span class="gikili"><button type="button" class="btn" data-gtsil="${esc(x.no)}">Listeden kaldır</button><button type="button" class="btn sade" data-gtan="${esc(x.no)}">Engelle</button></span></div>`).join('')}<p class="meta" id="tanYok" hidden>Bu adla firma yok.</p></div>` : '<p class="meta">Henüz tanınan müşteri yok.</p>'}`;
+  if (t.length > 8) tanSuz(); else tanAra = '';
+}
+function tanSuz() {
+  const q = tanAra.trim().toLocaleLowerCase('tr'); let n = 0;
+  $('tanDI').querySelectorAll('.gust').forEach(x => { const v = x.dataset.ad.includes(q); x.hidden = !v; if (v) n++; }); $('tanYok').hidden = n > 0;
+}
+$('tanDI').addEventListener('input', e => { if (e.target.id === 'tanAra') { tanAra = e.target.value; tanSuz(); } });
 function cizIlk(mesaj) {
-  cizilen = JSON.stringify(G); const l = ilkler(), e = G.engelli, t = G.tanidik.slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr')), TUR = { cihaz: 'telefonu', uye: 'üyeliği', firma: 'firma adı' };
+  cizilen = JSON.stringify(G); const l = ilkler(), e = G.engelli, TUR = { cihaz: 'telefonu', uye: 'üyeliği', firma: 'firma adı' };
   $('ilkDI').innerHTML = `<p class="uiyi" data-iyi role="status">${mesaj || ''}</p>
     <p class="meta">Üye olmayan ya da üyeliğini henüz onaylamadığınız kişinin ilk siparişi burada bekler, listeye ve Excel'e girmez. “Kabul et” derseniz sipariş listeye geçer, o kişinin sonraki siparişleri doğrudan panele düşer.</p>
     ${l.length > 1 ? '<div><button type="button" class="btn kalici" data-ghepsi="ilk">Hepsini sil</button></div>' : ''}
     <div class="uliste">${l.map(s => kart(s, '✓ Kabul et')).join('') || '<p class="meta">Şu an bekleyen yeni müşteri yok.</p>'}</div>
     <h3>Engellenenler${e.length ? ` (${e.length})` : ''}</h3>
     <p class="meta">Engellediğiniz kişinin siparişi panele düşmez, Güvenlik sayfasındaki kutuda kalır. Kendisine engellendiği söylenmez.</p>
-    <div class="uliste">${e.map(x => `<div class="gsip gust"><span><b>${esc(x.firma || 'Adsız')}</b><br><span class="meta">${saat(x.tarih)} · ${x.tur.map(y => TUR[y] || '').filter(Boolean).join(' ve ')} engelli</span></span><button type="button" class="btn" data-gkaldir="${esc(x.no)}">Engeli kaldır</button></div>`).join('') || '<p class="meta">Engellediğiniz kimse yok.</p>'}</div>
-    <details class="gtan"${tanAcik ? ' open' : ''}><summary>Tanınan müşteriler (${t.length})</summary><p class="meta">Bu firmaların siparişleri doğrudan panele düşer. Sipariş eklediğiniz ve cari açtığınız firmalar da tanınır. “Listeden kaldır” derseniz engellenmez, sonraki siparişi yeniden onayınızı bekler.</p>
-    <div class="uliste">${t.map(x => `<div class="gust"><span>${esc(x.firma)}</span><span class="gikili"><button type="button" class="btn" data-gtsil="${esc(x.no)}">Listeden kaldır</button><button type="button" class="btn sade" data-gtan="${esc(x.no)}">Engelle</button></span></div>`).join('')}</div></details>`;
+    <div class="uliste">${e.map(x => `<div class="gsip gust"><span><b>${esc(x.firma || 'Adsız')}</b><br><span class="meta">${saat(x.tarih)} · ${x.tur.map(y => TUR[y] || '').filter(Boolean).join(' ve ')} engelli</span></span><button type="button" class="btn" data-gkaldir="${esc(x.no)}">Engeli kaldır</button></div>`).join('') || '<p class="meta">Engellediğiniz kimse yok.</p>'}</div>`;
 }
-$('ilkDI').addEventListener('toggle', e => { if (e.target.matches('.gtan')) tanAcik = e.target.open; }, true);
 function ciz(mesaj) {
   cizilen = JSON.stringify(G); const l = supheliler(), y = G.yedek;
   $('guvenlikDI').innerHTML = `<p class="uiyi" id="gvIyi" data-iyi role="status">${mesaj || ''}</p>
@@ -74,13 +84,13 @@ function ciz(mesaj) {
     <div class="ukutu"><div class="satir" style="justify-content:space-between"><b>${yedekEski() ? '⚠️ Yedek' : '✓ Yedek'}</b><button type="button" class="btn" id="gvYedek">Şimdi yedekle</button></div>
     <p class="meta">${y && y.tarih ? `Son yedek: ${saat(y.tarih)}, ${y.sayfa} sayfa ve ${y.satir} kayıt. ${y.ok ? 'Aslıyla karşılaştırıldı, aynı.' : ''}` : 'Henüz yedek yok.'} Her gece 03.00 ile 04.00 arasında Google Drive'a kopyalanır, son 30 yedek durur (şu an ${G.yedekSayisi}).</p>${y && !y.ok ? `<p class="uyari">Son deneme başarısız${y.farkli && y.farkli.length ? `: şu sayfalar tutmadı: ${esc(y.farkli.join(', '))}` : ''}. “Şimdi yedekle”ye basın.</p>` : ''}${y && /^https:\/\/docs\.google\.com\//.test(y.adres || '') ? `<div><a class="btn sade" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(y.adres)}" target="_blank" rel="noopener">Son yedeği aç</a></div>` : ''}</div>`;
 }
-const HATA = { taninan: 'Bu firma tanıdığınız bir müşteri, başkası adını yazmış olabilir. Engellemek yerine siparişi silin. Firmanın kendisini engellemek için “Tanınan müşteriler” listesini kullanın.', bulunamadi: 'Bu kayıt artık yok, liste yenilendi.' };
-[['ilkDI', m => cizIlk(m), ilkler], ['guvenlikDI', m => ciz(m), supheliler]].forEach(([id, cizer, liste]) => $(id).addEventListener('click', async e => {
+const HATA = { taninan: 'Bu firma tanıdığınız bir müşteri, başkası adını yazmış olabilir. Engellemek yerine siparişi silin. Firmanın kendisini engellemek için “Tanınan müşteriler” sayfasını kullanın.', bulunamadi: 'Bu kayıt artık yok, liste yenilendi.' };
+[['ilkDI', m => cizIlk(m), ilkler], ['guvenlikDI', m => ciz(m), supheliler], ['tanDI', m => cizTan(m), () => []]].forEach(([id, cizer, liste]) => $(id).addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   let [g, soru, iyi] = d.gonay ? [{ islem: 'panelSupheliOnay', no: d.gonay }, '', '✓ Sipariş listeye alındı.'] : d.gsil ? [{ islem: 'panelSupheliSil', nolar: [d.gsil] }, 'Emin misiniz?', '✓ Silindi.']
     : d.ghepsi ? [{ islem: 'panelSupheliSil', nolar: liste().map(x => x.no) }, `${liste().length} sipariş silinecek, emin misiniz?`, '✓ Silindi.'] : d.gengel ? [{ islem: 'panelEngelle', no: d.gengel }, 'Engellensin mi?', '✓ Engellendi. Bekleyen siparişleri de kaldırıldı.']
     : d.gtsil ? [{ islem: 'panelTaniSil', tno: d.gtsil }, 'Kaldırılsın mı?', '✓ Listeden kaldırıldı. Sonraki siparişi yeniden onayınızı bekleyecek.']
-    : d.gtan ? [{ islem: 'panelEngelle', tno: d.gtan }, 'Engellensin mi?', '✓ Engellendi.'] : d.gkaldir ? [{ islem: 'panelEngelKaldir', tno: d.gkaldir }, '', '✓ Engel kaldırıldı.'] : b.id === 'gvYedek' ? [{ islem: 'panelYedekle' }, '', ''] : [];
+    : d.gtan ? [{ islem: 'panelEngelle', tno: d.gtan }, 'Engellensin mi?', '✓ Engellendi. Engeli “İlk kez sipariş verenler” sayfasından kaldırabilirsiniz.'] : d.gkaldir ? [{ islem: 'panelEngelKaldir', tno: d.gkaldir }, '', '✓ Engel kaldırıldı.'] : b.id === 'gvYedek' ? [{ islem: 'panelYedekle' }, '', ''] : [];
   if (!g || soru && !iki(b, soru)) return;
   let v = await bekle(b, () => gonder(g)); const ok = al(v);
   if (ok) { if (v.yine) iyi = `✓ Listeden kaldırıldı. Ama ${v.yine === 'cari' ? 'cari hesabı' : 'onaylı üyeliği'} olduğu için siparişleri yine doğrudan panele düşer.`; cizer(iyi || (v.yedek && v.yedek.ok ? '✓ Yedek alındı.' : '')); if (d.gonay) $('yenile').click(); return; }
