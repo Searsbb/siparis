@@ -61,7 +61,10 @@ async function yenile() {
     const oturum = C.oturum ? C.oturum() : null;
     for (const s of oku(VK, []).filter(x => !x.son || oturum && x.uye !== true)) {
       const v = await post({ islem: 'siparisBagla', no: s.no, anahtar: s.anahtar, ...(oturum ? { oturum } : {}) });
-      if (v.ok) sakla(s.no, { son: v.siparis, uye: !!oturum });
+      if (v.ok) {
+        sakla(s.no, { son: v.siparis, uye: !!oturum });
+        if (!s.son && v.siparis.durum === 'iletildi' && Date.now() - Date.parse(s.tarih) < 36e5) document.dispatchEvent(new CustomEvent('siparis-iletildi', { detail: { gun: s.gun, adet: v.siparis.urunler.length, not: duzenlenir(v.siparis) ? sonYazi(v.siparis) : '' } }));
+      }
     }
     const bagli = oku(VK, []).filter(x => x.son);
     if (bagli.length) {

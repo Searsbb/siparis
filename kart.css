@@ -1,0 +1,19 @@
+/* Kartvizitin arka yüzü: kısa açılış ekranı ve "Siparişiniz iletildi" ekranı */
+#acilis{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#fff;transition:opacity .3s ease}
+#acilis:not(:popover-open){display:none}
+#acilis.git{opacity:0;pointer-events:none}
+#acilis img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 48%;opacity:0}
+#acilis.ac img{opacity:1;animation:acilis 1.35s cubic-bezier(.16,.8,.3,1)}
+@keyframes acilis{from{opacity:0;transform:scale(1.12)}30%{opacity:1}to{transform:none}}
+#iletildi{box-sizing:border-box;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#fff;color:#1d2420;color-scheme:light}
+#iletildi[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#iletildi::backdrop{background:rgba(8,14,10,.7)}
+#iletildi img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 48%}
+.ilic{position:relative;margin-top:-30px;padding:26px 24px max(22px,env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fff;text-align:center;box-shadow:0 -10px 30px rgb(20 35 45/.16)}
+.ilic h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-size:clamp(21px,6.2vw,26px);line-height:1.2;color:#1b6b35;outline:0}
+.ilic h2 svg{flex:none;width:32px;height:32px}
+.ilic p{margin:8px 0 0;font-size:16px;line-height:1.45}
+.ilic p b{font-weight:700}
+.ilic button{width:100%;max-width:380px;min-height:52px;margin-top:18px;border:0;border-radius:14px;background:#1f7a3d;color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+@media (min-width:600px) and (min-height:541px){#iletildi{width:430px;height:min(760px,100dvh - 32px);margin:auto;border-radius:20px}}
+@media (max-height:540px) and (min-width:540px){#iletildi[open]{grid-template:minmax(0,1fr)/45% 1fr}.ilic{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:0;border-radius:0}}
