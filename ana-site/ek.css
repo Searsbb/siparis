@@ -503,3 +503,22 @@ main .cs-alan > * {
 		font-size: 13px !important;
 	}
 }
+
+@media (min-width: 701px) and (max-width: 900px) {
+	.cs-nasil h2 {
+		font-size: 34px !important;
+	}
+}
+
+@media (max-width: 360px) {
+	main .kategori-bar > .wp-block-buttons {
+		flex-wrap: nowrap;
+		gap: 6px !important;
+	}
+
+	main .kategori-bar > .wp-block-buttons .wp-block-button__link {
+		padding-left: 14px !important;
+		padding-right: 14px !important;
+		font-size: 15px !important;
+	}
+}
