@@ -1,0 +1,13 @@
+/* "Nasıl sipariş verilir?" düğmesi ve kullanım videosu penceresi */
+.izlebtn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0;border:0;background:transparent;color:var(--g);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
+.izlebtn svg{flex:none;width:26px;height:26px}
+.izlebtn span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+@media (max-width:640px){.top .izlebtn{order:10;flex:1 0 100%;margin:2px 0 -6px;min-height:40px;padding:0;font-size:14.5px}.top .izlebtn svg{width:22px;height:22px}}
+#izle{border:0;padding:0;margin:auto;background:#0b120d;color:#fff;border-radius:16px;overflow:hidden;width:min(100vw - 24px,(100dvh - 88px)*.5625);max-width:none;max-height:none}
+#izle::backdrop{background:rgba(8,14,10,.8)}
+#izle .izust{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px 0 16px;font-weight:700;font-size:16px}
+#izle .izust h2{font:inherit;margin:0;color:#fff}
+#izle .izust button{width:48px;height:48px;border:0;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+#izle video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#0b120d}
+#izle .izhata{margin:0;padding:10px 16px 14px;font-size:15px}
+#izle .izhata a{color:#fff}

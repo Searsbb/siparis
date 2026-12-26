@@ -59,6 +59,7 @@ button{cursor:pointer}
       </ol>
       <button type="button" class="anaekran" id="anaEkran" hidden>📲 Ana ekrana ekle</button>
       <button type="button" class="anaekran uyebtn" id="uyeBtn" hidden></button>
+      <button type="button" class="izlebtn" id="izleBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M9.7 7.6v8.8l7-4.4z" fill="#fff"/></svg><span>Nasıl sipariş verilir? Videoyu izleyin</span></button>
     </div>
     <a href="https://ciceksebzemeyve.com">← Siteye dön</a>
   </div>
@@ -302,6 +303,11 @@ legend{font-weight:700;margin-bottom:6px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
 .uyari{margin:0;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d6,#3a2f12);color:light-dark(#7a4b00,#ffd98a);border:1px solid light-dark(#f0c96a,#6b5420);font-weight:700;font-size:14px;text-align:center}
 </style>
+<dialog id="izle" aria-labelledby="izleBaslik">
+  <div class="izust"><h2 id="izleBaslik">Nasıl sipariş verilir?</h2><button type="button" id="izleKapat" aria-label="Kapat">✕</button></div>
+  <video controls playsinline preload="none" poster="video/kullanim.webp" data-src="video/kullanim.mp4?v=1" width="720" height="1280"></video>
+  <p class="izhata" hidden>Video açılamadı. İnternetinizi kontrol edip yeniden deneyin ya da <a href="video/kullanim.mp4?v=1">videoyu doğrudan açın</a>.</p>
+</dialog>
 <dialog class="ozel onay" id="anaEkranYol" aria-labelledby="aeBaslik">
   <div class="onayIc">
     <h2 id="aeBaslik">Ana ekrana ekleyin</h2>
@@ -844,5 +850,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 <script src="kisa.js?v=1"></script>
 <link rel="stylesheet" href="rahat.css?v=6">
 <script src="rahat.js?v=1"></script>
+<link rel="stylesheet" href="izle.css?v=1">
+<script src="izle.js?v=1"></script>
 </body>
 </html>
