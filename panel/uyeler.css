@@ -79,3 +79,4 @@ ul.urun li em{font-style:normal;font-weight:700;color:var(--r);white-space:nowra
 .giris .botk:empty{display:none}
 .gtan{border:1px solid var(--line);border-radius:14px;padding:0 14px}.gtan .gust{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.gtan .gust:first-child{border-top:0}.gtan .gust[hidden]{display:none}.gtan .gust>span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:600}.gtan .gikili{display:flex;gap:8px;flex:none}@media(max-width:560px){.gtan .gust:has(.gikili){flex-wrap:wrap}.gtan .gikili{width:100%}.gtan .gikili .btn{flex:1}}
 .gsip.gust{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px}.gsip.gust>span{min-width:0;overflow-wrap:anywhere}.gsip.gust>.btn{flex:none}
+.uyetki{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer}.uyetki input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--g)}

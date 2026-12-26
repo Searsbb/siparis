@@ -14,6 +14,7 @@ async function post(g) {
   if (v && v.hata === 'oturum') { cikisYap(); }
   return v || {};
 }
+const serbestMi = () => !!(oturum && veri && veri.uye.yetki === true);
 const HATA = { cokKayit: 'Bu telefondan şu an yeni üyelik açılamıyor. Üye olmadan sipariş verebilir ya da WhatsApp\'tan yazabilirsiniz.', giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız “Şifremi unuttum”a dokunun.',
   zayifSifre: 'Şifre en az 6 karakter olsun ve 123456 gibi kolay bir şifre olmasın.', ad: 'Adınızı ve soyadınızı yazın.', firma: 'Firma adınızı yazın.', eposta: 'E-posta adresini kontrol edin ya da boş bırakın.',
   aydinlatma: 'Devam etmek için bilgilendirme metnini okuyup kutuyu işaretleyin.', cokDeneme: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar deneyin. ', dogrula: 'Bot kontrolü tamamlanmadı. Kutu görünüyorsa işaretleyip yeniden deneyin.',
@@ -55,7 +56,7 @@ function siklar() {
   return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 15);
 }
 function gecmisCiz() {
-  const l = gecmis(), k = $('gecmisKutu'); k.hidden = !l.length;
+  const l = serbestMi() ? [] : gecmis(), k = $('gecmisKutu'); // herkesin siparişi karışık durur, "geçen siparişiniz" yanıltır k.hidden = !l.length;
   if (!l.length) { k.innerHTML = ''; return; }
   const s = l[0], sk = siklar(), kay = k.querySelector('.sikserit'), yer = kay ? kay.scrollLeft : 0;
   k.innerHTML = `<div class="tekrar"><div><b>Geçen siparişiniz</b><span>${esc(s.gun || tarihYaz(s.tarih))} · ${s.urunler.length} ürün</span></div><button type="button" class="ubtn" data-tekrar="${esc(s.no)}">↻ Geçen siparişi tekrarla</button></div>` +
@@ -75,13 +76,15 @@ function tekrarAc(no) {
   $('tkListe').addEventListener('change', say);
   $('tkEkle').addEventListener('click', () => {
     const n = [...$('tkListe').querySelectorAll('input:checked')].filter(i => sepeteKoy(s.urunler[+i.value])).length;
+    if (serbestMi() && s.firma && !(C.state.form.firma || '').trim()) { C.state.form.firma = s.firma; C.bilgiYaz(); }
     kapat(); C.ciz(); C.bildirYaz(`<b>${n} ürün</b> sepete eklendi`); C.sepetiAc();
   });
 }
 document.addEventListener('siparis-gonderildi', e => {
   const s = { ...e.detail, tarih: new Date().toISOString() }, l = oku(GK, []).filter(x => x.no !== s.no);
   if (oturum) s.bekleyen = true;
-  yaz(GK, [s, ...l].slice(0, 30)); bekleyenGonder();
+  if (serbestMi() && s.firma) { veri.firmalar = [s.firma, ...(veri.firmalar || []).filter(f => C.adAnahtar(f) !== C.adAnahtar(s.firma))]; sakla(); }
+  yaz(GK, [s, ...l].slice(0, serbestMi() ? 60 : 30)); bekleyenGonder();
 });
 // Sipariş üyeliğe işlenemediyse (internet kesildi) sonraki açılışta yeniden denenir.
 async function bekleyenGonder() {
@@ -171,7 +174,7 @@ async function girildi(v, uyeOl, izin) {
   oturum = v.oturum; yaz(OK, oturum); delete v.oturum; veriAl(v); doldur();
   sekme = v.uye.gecici ? 'bilgi' : 'siparis';
   // Karşılama ekranından giren müşteri doğrudan ürünlere geçer; yeni üyeye ve geçici şifreliye hesabı açılır.
-  if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); if (D.open) kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.firma)}</b>`); } else hesapAc();
+  if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); if (D.open) kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.yetki ? v.uye.ad : v.uye.firma)}</b>`); } else hesapAc();
   G.close(); $('gF').reset();
   if (izin) try { if (await izin === 'granted') await aboneOl(); } catch (h) {}
 }
@@ -222,11 +225,13 @@ C.cihaz = () => { const K = 'csm-cihaz-v1'; let c = oku(K, null); if (!/^[0-9a-f
 const haberVer = () => document.dispatchEvent(new CustomEvent('csm-uye', { detail: (veri && veri.siparisler) || [] })); // siparisim.js
 document.addEventListener('siparis-duzenlendi', e => {
   const s = e.detail, guncel = x => { if (x.no !== s.no) return x; const id = Object.fromEntries((x.urunler || []).map(u => [C.adAnahtar(u.ad), u.id])); return { ...x, ...(x.durum ? s : {}), urunler: s.urunler.filter(u => u.q).map(u => ({ ...u, id: id[C.adAnahtar(u.ad)] || (C.P.find(p => C.adAnahtar(p.n) === C.adAnahtar(u.ad)) || { id: 'x' }).id })) }; };
-  yaz(GK, oku(GK, []).map(guncel)); if (veri) { veri.siparisler = veri.siparisler.map(guncel); yaz(UK, { ...veri, cari: null }); } gecmisCiz();
+  yaz(GK, oku(GK, []).map(guncel)); if (veri) { veri.siparisler = veri.siparisler.map(guncel); sakla(); } gecmisCiz();
 });
-function veriAl(v) { veri = { uye: v.uye, siparisler: v.siparisler, hatirlatma: v.hatirlatma, cari: v.cari }; yaz(UK, { ...veri, cari: null }); dugme(); gecmisCiz(); haberVer(); }
-function doldur() { const f = C.state.form; let d = false; C.BILGI.forEach(k => { if (!(f[k] || '').trim() && veri.uye[k]) { f[k] = veri.uye[k]; d = true; } }); if (d) { C.bilgiYaz(); C.ciz(); C.saveFirma(); } }
-function cikisYap() { oturum = null; veri = null; yaz(OK, null); yaz(UK, null); yaz(GK, oku(GK, []).filter(s => !s.uye && !s.bekleyen)); dugme(); gecmisCiz(); haberVer(); if (D.open) girisAc(false); }
+const sakla = () => yaz(UK, { ...veri, cari: null });
+C.firmalar = () => (veri && veri.firmalar) || [];
+function veriAl(v) { veri = { uye: v.uye, siparisler: v.siparisler, hatirlatma: v.hatirlatma, cari: v.cari, firmalar: v.firmalar }; sakla(); C.serbestYap(serbestMi()); dugme(); gecmisCiz(); haberVer(); }
+function doldur() { if (serbestMi()) return; const f = C.state.form; let d = false; C.BILGI.forEach(k => { if (!(f[k] || '').trim() && veri.uye[k]) { f[k] = veri.uye[k]; d = true; } }); if (d) { C.bilgiYaz(); C.ciz(); C.saveFirma(); } }
+function cikisYap() { if (serbestMi()) { yaz('csm-verilen-v1', null); yaz(GK, null); } oturum = null; veri = null; C.serbestYap(false); yaz(OK, null); yaz(UK, null); yaz(GK, oku(GK, []).filter(s => !s.uye && !s.bekleyen)); dugme(); gecmisCiz(); haberVer(); if (D.open) girisAc(false); }
 function dugme() { const b = $('uyeBtn'); b.textContent = veri ? '👤 Hesabım' : '👤 Üye girişi'; b.hidden = !(veri || oku('csm-uyelik-acik', false)); } // sunucuda üyelik kurulu değilse düğme hiç görünmez
 $('uyeBtn').addEventListener('click', () => { if (oturum && veri) { hesapAc(); yenile(); } else girisAc(!oku('csm-uye-oldu', false)); });
 
@@ -235,8 +240,8 @@ async function yenile() { if (!oturum) return; try { const v = await post({ isle
 const IK = {'siparis': '<path d="M9 4h6v3H9zM15 5.5h3V21H6V5.5h3M9.5 12h5M9.5 16h5"/>', 'cari': '<path d="M4 7h16v13H4zM4 7l12-3v3M15 13.5h5"/>', 'hat': '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/>', 'bilgi': '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.5 3.5-7 7.5-7s7.5 2.5 7.5 7"/>'};
 function hesapAc() {
   yaz('csm-uye-oldu', true);
-  const s = [['siparis', 'Siparişlerim'], ['cari', 'Hesap durumu'], ['hat', 'Hatırlatma'], ['bilgi', 'Bilgilerim']];
-  ac(veri.uye.firma || 'Hesabım', `<div class="sekme hs" role="tablist">${s.map(([k, a]) => `<button type="button" role="tab" data-sekme="${k}" aria-selected="${k === sekme}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${a}</button>`).join('')}</div><div id="hesapIc" class="uform"></div>`);
+  const s = [['siparis', 'Siparişlerim'], ['cari', 'Hesap durumu'], ['hat', 'Hatırlatma'], ['bilgi', 'Bilgilerim']].filter(([k]) => !serbestMi() || k === 'siparis' || k === 'bilgi');
+  ac(serbestMi() ? 'Sipariş girişi hesabı' : veri.uye.firma || 'Hesabım', `<div class="sekme hs" role="tablist">${s.map(([k, a]) => `<button type="button" role="tab" data-sekme="${k}" aria-selected="${k === sekme}"><svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>${a}</button>`).join('')}</div><div id="hesapIc" class="uform"></div>`);
   hesapCiz();
 }
 D.addEventListener('click', e => { const b = e.target.closest('[data-sekme]'); if (b) { sekme = b.dataset.sekme; hesapAc(); } const c = e.target.closest('[data-csuz]'); if (c) { cariSuz = c.dataset.csuz; hesapCiz(); } });
@@ -252,7 +257,7 @@ function irsTablo(s) {
 function siparisIc(s) {
   if (s.irsaliye && s.irsaliye.hesap) return `<div><span class="rz">Teslim edildi</span>${s.fatura ? ' <span class="rz">🧾 Faturanız kesildi</span>' : ''}</div>${irsTablo(s)}${s.fatura ? `<p class="usoluk">Fatura ${s.fatura.no ? esc(s.fatura.no) + ' · ' : ''}${tarihYaz(s.fatura.tarih)}</p>` : ''}`;
   const i = s.irsaliye, g = i ? Object.fromEntries(i.kalemler.map(k => [C.norm(k.ad), k.miktar])) : {};
-  return `${s.durum ? `<div><span class="rz">${{ iletildi: 'Siparişiniz iletildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' }[s.durum] || ''}</span>${s.fatura ? ' <span class="rz">🧾 Faturanız kesildi</span>' : ''}</div>` : ''}
+  return `${s.durum ? `<div><span class="rz">${{ iletildi: serbestMi() ? 'Listede' : 'Siparişiniz iletildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' }[s.durum] || ''}</span>${s.fatura ? ' <span class="rz">🧾 Faturanız kesildi</span>' : ''}</div>` : ''}
     <ul>${s.urunler.map(x => { const m = x.miktar || `${qn(x.q)} ${x.u}`, y = g[C.norm(x.ad)]; return `<li${x.yok ? ' class="yok"' : ''}><span>${esc(x.ad)}</span>${x.yok ? '<em>Ürün bulunamadı</em>' : y && y !== m ? `<b><small>istenen ${esc(m)}, gelen</small> ${esc(y)}</b>` : `<b>${esc(m)}</b>`}</li>`; }).join('')}</ul>
     ${i ? `<div class="irs"><div><span>İrsaliye${i.no ? ' ' + esc(i.no) : ''}</span><span>${i.tutar ? tl(i.tutar) : ''}</span></div><span>${tarihYaz(i.tarih)}${s.fatura ? ` · Fatura ${s.fatura.no ? esc(s.fatura.no) + ' · ' : ''}${tarihYaz(s.fatura.tarih)}` : ''}</span></div>` : ''}`;
 }
@@ -260,7 +265,7 @@ function hesapCiz() {
   const k = $('hesapIc'), u = veri.uye;
   if (sekme === 'siparis') {
     const l = gecmis();
-    k.innerHTML = bekliyor() + (l.length ? l.map(s => `<div class="gs"><div class="g1"><b>${esc(s.gun || tarihYaz(s.tarih))}</b><button type="button" class="ubtn bos" data-tekrar="${esc(s.no)}">↻ Tekrarla</button></div>${siparisIc(s)}</div>`).join('') : '<p class="usoluk">Henüz siparişiniz yok. Bundan sonra verdiğiniz siparişler burada görünür.</p>');
+    k.innerHTML = bekliyor() + (l.length ? l.map(s => `<div class="gs"><div class="g1"><b>${s.firma && serbestMi() ? `${esc(s.firma)}<br><small>${esc(s.gun)}</small>` : esc(s.gun || tarihYaz(s.tarih))}</b><button type="button" class="ubtn bos" data-tekrar="${esc(s.no)}">↻ Tekrarla</button></div>${siparisIc(s)}</div>`).join('') : '<p class="usoluk">Henüz siparişiniz yok. Bundan sonra verdiğiniz siparişler burada görünür.</p>');
   }
   if (sekme === 'cari') {
     const c = veri.cari, TUR = { devir: 'Önceki hesap', borc: 'Teslimat', odeme: 'Ödemeniz', iade: 'İade', iptal: 'Düzeltme', duzeltme: 'Düzeltme' };
@@ -278,7 +283,7 @@ function bilgiCiz(k, u) {
     <form class="uform" id="bilgiF" novalidate${u.gecici ? ' hidden' : ''}><label class="f">Ad soyad<input name="ad" maxlength="80" value="${esc(u.ad)}"></label><label class="f">Firma adı<input name="firma" maxlength="120" value="${esc(u.firma)}"></label><label class="f">Adres<input name="adres" maxlength="300" value="${esc(u.adres)}"></label><label class="f">Vergi dairesi ve numarası<input name="vergi" maxlength="120" value="${esc(u.vergi)}"></label><label class="f">E-posta<input name="eposta" type="email" maxlength="120" value="${esc(u.eposta)}"></label><p class="usoluk">Telefonunuz: ${esc(u.telefon)}. Değiştirmek için bize yazın.</p><p id="bh" hidden></p><button type="submit" class="ubtn">Kaydet</button></form>
     <form class="uform" id="sifreF" novalidate><h3>Şifre değiştir</h3><label class="f">${u.gecici ? 'Geçici şifre' : 'Şu anki şifre'}<input name="eski" type="password" autocomplete="current-password" maxlength="72"></label><label class="f">Yeni şifre<input name="yeni" type="password" autocomplete="new-password" maxlength="72"></label><p id="sh" hidden></p><button type="submit" class="ubtn bos">Şifreyi değiştir</button></form>
     <button type="button" class="ubtn bos" id="cikis">Çıkış yap</button>`;
-  $('bilgiF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'bh', { islem: 'uyeGuncelle', oturum, ad: x.ad.value, firma: x.firma.value, adres: x.adres.value, vergi: x.vergi.value, eposta: x.eposta.value.trim() }); if (v.ok) { veriAl(v); C.BILGI.forEach(b => { C.state.form[b] = v.uye[b]; }); C.bilgiYaz(); C.ciz(); C.saveFirma(); mesaj('bh', '✓ Kaydedildi.', true); } });
+  $('bilgiF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'bh', { islem: 'uyeGuncelle', oturum, ad: x.ad.value, firma: x.firma.value, adres: x.adres.value, vergi: x.vergi.value, eposta: x.eposta.value.trim() }); if (v.ok) { veriAl(v); if (!serbestMi()) C.BILGI.forEach(b => { C.state.form[b] = v.uye[b]; }); C.bilgiYaz(); C.ciz(); C.saveFirma(); mesaj('bh', '✓ Kaydedildi.', true); } });
   $('sifreF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'sh', { islem: 'uyeSifre', oturum, eski: x.eski.value, yeni: x.yeni.value }); if (v.ok) { veri.uye.gecici = false; x.eski.value = x.yeni.value = ''; $('bilgiF').hidden = false; mesaj('sh', '✓ Şifreniz değişti.', true); } });
   $('cikis').addEventListener('click', async () => { let a = ''; try { const s = await abonelik(); if (s) { a = s.endpoint; await s.unsubscribe(); } } catch (e) {} post({ islem: 'uyeCikis', oturum, bildirim: a }).catch(() => {}); cikisYap(); kapat(); G.showModal(); });
 }
@@ -317,7 +322,7 @@ async function hatirlatmaCiz(k) {
 }
 async function hatKaydet(acik, gunler) {
   let v = {}; try { v = await post({ islem: 'uyeHatirlatma', oturum, acik, gunler }); } catch (e) {}
-  if (v.ok) { veri.hatirlatma = v.hatirlatma; yaz(UK, { ...veri, cari: null }); if ($('hesapIc') && sekme === 'hat') await hatirlatmaCiz($('hesapIc')); mesaj('hh', acik ? '✓ Hatırlatma açık.' : 'Hatırlatma kapandı.', true); }
+  if (v.ok) { veri.hatirlatma = v.hatirlatma; sakla(); if ($('hesapIc') && sekme === 'hat') await hatirlatmaCiz($('hesapIc')); mesaj('hh', acik ? '✓ Hatırlatma açık.' : 'Hatırlatma kapandı.', true); }
   else if (oturum && $('hesapIc') && sekme === 'hat') { await hatirlatmaCiz($('hesapIc')); mesaj('hh', hataYazi(v)); }
 }
 

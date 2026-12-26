@@ -51,8 +51,17 @@ function uyeListe() {
   const h = U.hatirlatma || {}, y = h.yarin;
   $('uyelerDI').innerHTML = `${talepKutu()}${baglaKutu()}<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
     <p class="meta">${y ? `Yarın ${esc(y.gun)} teslimatı var. Hatırlatması açık olup henüz sipariş vermeyenler: ${h.siparissiz.length ? h.siparissiz.map(x => `<b>${esc(x.firma)}</b>`).join(', ') : 'yok'}.` : 'Yarın teslimat yok, bugün hatırlatma gitmez.'} ${h.son && h.son.tarih ? `Son gönderim: ${esc(h.son.gun)} ${esc(h.son.tarih)} için ${h.son.gonderilen} üyeye.` : ''} Bayram ya da izin günlerinde durdurabilirsiniz.</p></div>
-    <input class="t" id="uAra" type="search" placeholder="Ad, firma ya da telefon ara" aria-label="Üye ara" value="${esc(ara)}"><div class="uliste" id="uListe"></div>`;
+    <input class="t" id="uAra" type="search" placeholder="Ad, firma ya da telefon ara" aria-label="Üye ara" value="${esc(ara)}"><div class="uliste" id="uListe"></div>
+    <div class="ukutu"><div class="satir" style="justify-content:space-between"><b>⭐ Sınırsız sipariş hesabı</b><button type="button" class="btn" id="ozAc" aria-expanded="false">+ Hesap aç</button></div>
+      <p class="meta">Sistemi kullanmayan müşterilerin siparişini kendi telefonundan giren kişi için. İstediği kadar sipariş girer; sınır, bot kontrolü ve bekleme kutusu uygulanmaz, siparişler doğrudan listeye düşer.</p>
+      <form class="ic" id="ozForm" style="padding:0;max-height:none" novalidate hidden><div class="iki2"><label class="f">Ad soyad<input class="t" name="ad" maxlength="80" autocomplete="off"></label><label class="f">Cep telefonu<input class="t" name="telefon" inputmode="tel" autocomplete="off" placeholder="05xx xxx xx xx"></label></div><p class="uyari" id="ozHata" role="alert" hidden></p><div class="satir"><button type="submit" class="btn dolu">Hesabı aç</button></div></form></div>`;
   uyeSatirlar();
+  $('ozAc').addEventListener('click', e => { const f = $('ozForm'); f.hidden = !f.hidden; e.currentTarget.setAttribute('aria-expanded', String(!f.hidden)); if (!f.hidden) f.elements.ad.focus(); });
+  $('ozForm').addEventListener('submit', async e => {
+    e.preventDefault(); const x = e.target.elements, v = await bekle(e.target.querySelector('[type=submit]'), () => gonder({ islem: 'panelOzelHesap', ad: x.ad.value.trim(), telefon: x.telefon.value.trim() }));
+    if (!uyeAl(v)) { $('ozHata').hidden = false; $('ozHata').textContent = v.hata === 'telefonVar' ? 'Bu telefonla zaten üyelik var. Listeden o üyeyi açıp “Sınırsız sipariş hesabı” kutusunu işaretleyin.' : hata(v); return; }
+    uyeAc(v.no, '✓ Hesap açıldı. Aşağıdaki şifreyi gönderin.'); $('uSonuc').innerHTML = sifreYaz(v); $('uSonuc').scrollIntoView({ block: 'center' });
+  });
   $('uAra').addEventListener('input', e => { ara = e.target.value; uyeSatirlar(); });
   $('hatDur').addEventListener('click', async e => { const v = await bekle(e.target, () => gonder({ islem: 'panelHatirlatma', kapali: !h.kapali })); if (v.ok) { U.hatirlatma = v.hatirlatma; uyeListe(); } });
 }
@@ -78,9 +87,10 @@ $('uyelerDI').addEventListener('click', async e => {
 function uyeSatirlar() {
   const q = norm(ara), sira = { Bekliyor: 0, 'Onaylı': 1, 'Kapalı': 2 };
   const l = U.uyeler.filter(u => !q || norm(`${u.ad} ${u.firma} ${u.telefon}`).includes(q)).sort((a, b) => sira[a.durum] - sira[b.durum]);
-  $('uListe').innerHTML = l.map(u => `<button type="button" class="usatir" data-uye="${esc(u.no)}"><b>${esc(u.firma)}</b>${tag(u.durum)}<span class="meta">${esc(u.ad)} · ${esc(u.telefon)} · ${u.siparis} sipariş${u.hatirlatma ? ' · 🔔' : ''}</span><span class="meta">${u.cari === 'yok' ? 'Hesap durumu gösterilmiyor' : u.cari ? '💰 Hesabını görüyor' : ''}</span></button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan üye yok.' : 'Henüz üye yok. Müşteriler sipariş sayfasındaki “Üye girişi” düğmesinden üye olur.'}</p>`;
+  $('uListe').innerHTML = l.map(u => `<button type="button" class="usatir" data-uye="${esc(u.no)}"><b>${esc(u.yetki ? u.ad : u.firma)}</b>${u.yetki && u.durum === 'Onaylı' ? '<span class="utag">⭐ Sınırsız hesap</span>' : tag(u.durum)}<span class="meta">${esc(u.yetki ? u.firma : u.ad)} · ${esc(u.telefon)} · ${u.siparis} sipariş${u.hatirlatma ? ' · 🔔' : ''}</span><span class="meta">${u.cari === 'yok' ? 'Hesap durumu gösterilmiyor' : u.cari ? '💰 Hesabını görüyor' : ''}</span></button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan üye yok.' : 'Henüz üye yok. Müşteriler sipariş sayfasındaki “Üye girişi” düğmesinden üye olur.'}</p>`;
 }
 $('uyelerDI').addEventListener('click', e => { const b = e.target.closest('[data-uye]'); if (b) { uyeAc(b.dataset.uye); scrollTo(0, 0); } });
+const sifreYaz = v => `<p>Geçici şifre: <b style="font-size:22px;letter-spacing:1px">${esc(v.sifre)}</b></p><p class="meta">Bir daha gösterilmez. Girince kendi şifresini belirler.</p><a class="btn dolu" style="display:inline-grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/9${esc(v.telefon)}?text=${encodeURIComponent(`Merhaba, sipariş sayfası için geçici şifreniz: ${v.sifre}\nGirdikten sonra kendi şifrenizi belirleyebilirsiniz: https://siparis.ciceksebzemeyve.com`)}">WhatsApp'tan gönder</a>`;
 function uyeAc(no, mesaj) {
   const u = U.uyeler.find(x => x.no === no); if (!u) { uYer = ''; P.yer('uyeler'); return uyeListe(); }
   uYer = no; P.yer('uyeler', no);
@@ -96,6 +106,7 @@ function uyeAc(no, mesaj) {
       <label class="f">Göreceği cari hesap<select class="t" name="cari"><option value="">Teslim edilince kendiliğinden bağlanır</option><option value="yok"${u.cari === 'yok' ? ' selected' : ''}>Gösterme (müşteri bakiye görmez)</option>${U.cariler.slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr')).map(c => `<option value="${esc(c.no)}"${c.no === u.cari ? ' selected' : ''}>${esc(c.firma)}</option>`).join('')}</select></label></div>
       ${uygun ? `<p class="meta">Aynı adla bir cari var: <button type="button" class="duz" id="uUygun">“${esc(uygun.firma)}” carisini seç</button></p>` : ''}
       <label class="f">Kendinize not (müşteri görmez)<input class="t" name="not" maxlength="300" value="${esc(u.not)}"></label>
+      <label class="uyetki"><input type="checkbox" name="yetki"${u.yetki ? ' checked' : ''}><span><b>⭐ Sınırsız sipariş hesabı</b><br><span class="meta">Başka müşterilerin adına istediği kadar sipariş girer. Yalnız güvendiğiniz kişiye verin: bütün firma adlarını görür.</span></span></label>
       <p class="uyari" id="uHata" hidden></p><p class="uiyi" id="uIyi" role="status">${mesaj || ''}</p>
       <div class="satir"><button type="submit" class="btn dolu">${u.durum === 'Bekliyor' ? 'Kaydet' : 'Değişiklikleri kaydet'}</button>${u.durum === 'Bekliyor' ? '<button type="button" class="btn dolu" id="uOnay">✓ Onayla ve kaydet</button>' : ''}</div></form>
     <div class="ukutu"><p class="meta">Üyelik: ${tarihYaz(u.tarih)} · Son giriş: ${tarihYaz(u.giris)} · ${u.siparis} sipariş${u.sonSiparis ? ` (son: ${tarihYaz(u.sonSiparis)})` : ''} · Hatırlatma: ${u.hatirlatma ? `açık (${esc(u.gunler.join(', '))})${u.bildirim ? ', telefona bildirim' : u.eposta ? ', e-posta' : ''}` : 'kapalı'}</p>
@@ -103,14 +114,14 @@ function uyeAc(no, mesaj) {
   const f = $('uForm'), x = f.elements;
   $('uGeri').addEventListener('click', () => P.git('uyeler', '', true));
   if ($('uUygun')) $('uUygun').addEventListener('click', () => { x.cari.value = uygun.no; });
-  const kaydet = async b => { $('uHata').hidden = true; $('uIyi').textContent = ''; const v = await bekle(b, () => gonder({ islem: 'panelUyeKaydet', no, ...Object.fromEntries(['ad', 'firma', 'telefon', 'eposta', 'adres', 'vergi', 'durum', 'cari', 'not'].map(k => [k, x[k].value.trim()])) })); if (uyeAl(v)) { uyeAc(no, '✓ Kaydedildi.'); listeAl(); } else { $('uHata').hidden = false; $('uHata').textContent = hata(v); } };
+  const kaydet = async b => { $('uHata').hidden = true; $('uIyi').textContent = ''; const v = await bekle(b, () => gonder({ islem: 'panelUyeKaydet', no, yetki: x.yetki.checked, ...Object.fromEntries(['ad', 'firma', 'telefon', 'eposta', 'adres', 'vergi', 'durum', 'cari', 'not'].map(k => [k, x[k].value.trim()])) })); if (uyeAl(v)) { uyeAc(no, '✓ Kaydedildi.'); listeAl(); } else { $('uHata').hidden = false; $('uHata').textContent = hata(v); } };
   f.addEventListener('submit', e => { e.preventDefault(); kaydet(f.querySelector('[type=submit]')); });
   if ($('uOnay')) $('uOnay').addEventListener('click', e => { x.durum.value = 'Onaylı'; kaydet(e.target); });
   $('uSifre').addEventListener('click', async e => {
     if (!iki(e.target, 'Eski şifresi iptal olacak, emin misiniz?')) return;
     const v = await bekle(e.target, () => gonder({ islem: 'panelUyeSifre', no }));
     if (v.ok) uyeAl({ ...U, ok: true, talepler: P.talepler().filter(t => t.uye !== no) });
-    $('uSonuc').innerHTML = v.ok ? `<p>Geçici şifre: <b style="font-size:22px;letter-spacing:1px">${esc(v.sifre)}</b></p><p class="meta">Bir daha gösterilmez. Müşteri girince kendi şifresini belirler.</p><a class="btn dolu" style="display:inline-grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/9${esc(v.telefon)}?text=${encodeURIComponent(`Merhaba, sipariş sayfası için geçici şifreniz: ${v.sifre}\nGirdikten sonra kendi şifrenizi belirleyebilirsiniz: https://siparis.ciceksebzemeyve.com`)}">WhatsApp'tan gönder</a>` : `<p class="uyari">${hata(v)}</p>`;
+    $('uSonuc').innerHTML = v.ok ? sifreYaz(v) : `<p class="uyari">${hata(v)}</p>`;
   });
   $('uSil').addEventListener('click', async e => {
     if (!iki(e.target, 'Bilgileri tamamen silinecek, emin misiniz?')) return;

@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id), sepet = $('sheet');
 function ozet(kapali) {
+  if (window.CSM && CSM.serbest()) kapali = false; // başkası adına girende firma her siparişte değişir
   $('kimAlan').hidden = kapali; $('kimOzet').hidden = !kapali; if (!kapali) return;
   $('kimFirma').textContent = $('firma').value.trim(); $('kimAlt').textContent = [$('adres').value.trim(), $('vergi').value.trim()].filter(Boolean).join(' · ');
 }

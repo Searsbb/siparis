@@ -3,7 +3,7 @@
 // Sunucuda sipariş takibi kurulu değilse kutu hiç çıkmaz, sayfa eskisi gibi çalışır. Saati sunucu da denetler.
 (() => {
 const C = window.CSM; if (!C) return;
-const { esc, qn } = C, $ = id => document.getElementById(id), VK = 'csm-verilen-v1', TK = 'csm-takip-acik', KK = 'csm-verilen-kapali';
+const { esc, qn } = C, $ = id => document.getElementById(id), VK = 'csm-verilen-v1', TK = 'csm-takip-acik', KK = 'csm-verilen-kapali', HK2 = 'csm-verilen-hepsi';
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch (e) { return y; } };
 const yaz = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const kutu = document.createElement('section'); kutu.id = 'verilen'; kutu.className = 'verilen'; kutu.setAttribute('aria-label', 'Verdiğiniz siparişler'); kutu.hidden = true;
@@ -12,48 +12,52 @@ let uye = [], acik = {}, kapanis = oku(TK, null);
 const post = async g => (await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(g) })).json();
 const iki = n => String(n).padStart(2, '0'), gunIso = d => `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
 const teslimat = g => { const m = String(g || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-const saat = () => `${iki(kapanis)}.00`;
+const saat = () => `${iki(kapanis)}.00`, serbest = () => C.serbest(); // serbest: başkaları adına sipariş giren hesap
 const waYaz = s => `https://wa.me/${C.TEL}?text=${encodeURIComponent(`Merhaba, ${s.gun} teslimatım için acil bir ekleme yapmak istiyorum:\n`)}`;
 
 // Bu telefondan verilenler ile üyenin hesabındaki siparişler birleştirilir; teslimden bir gün sonrasına kadar kutuda durur.
 function liste() {
   const dun = gunIso(new Date(Date.now() - 864e5)), m = new Map();
-  oku(VK, []).forEach(s => m.set(s.no, { ...(s.son || { no: s.no, gun: s.gun, teslimat: teslimat(s.gun), urunler: s.urunler, durum: s.hata || 'bekliyor', duzenlenir: false }), verildi: s.tarih }));
-  uye.filter(s => s.durum).forEach(s => m.set(s.no, { ...s, verildi: s.tarih }));
-  return [...m.values()].filter(s => s.teslimat >= dun && s.durum !== 'iptal').sort((a, b) => a.teslimat < b.teslimat ? -1 : a.teslimat > b.teslimat ? 1 : a.verildi < b.verildi ? 1 : -1).slice(0, 4);
+  oku(VK, []).forEach(s => m.set(s.no, { ...(s.son || { no: s.no, gun: s.gun, teslimat: teslimat(s.gun), urunler: s.urunler, durum: s.hata || 'bekliyor', duzenlenir: false }), firma: s.firma, verildi: s.tarih }));
+  uye.filter(s => s.durum).forEach(s => m.set(s.no, { ...s, firma: s.firma || (m.get(s.no) || {}).firma, verildi: s.tarih }));
+  const l = [...m.values()].filter(s => s.teslimat >= dun && s.durum !== 'iptal');
+  return serbest() ? l.sort((a, b) => a.verildi < b.verildi ? 1 : -1) : l.sort((a, b) => a.teslimat < b.teslimat ? -1 : a.teslimat > b.teslimat ? 1 : a.verildi < b.verildi ? 1 : -1).slice(0, 4);
 }
 // Başlıktaki okla gizlenen siparişler; sayfa yeniden açılınca da kapalı kalır.
 let kapali = oku(KK, []); if (!Array.isArray(kapali)) kapali = [];
-function gizle(no) { kapali = kapali.includes(no) ? kapali.filter(x => x !== no) : [no, ...kapali].slice(0, 30); yaz(KK, kapali); ciz(); const b = [...kutu.querySelectorAll('[data-vgiz]')].find(x => x.dataset.vgiz === no); if (b) b.focus({ preventScroll: true }); }
+const gizliMi = no => serbest() ? !kapali.includes('+' + no) : kapali.includes(no); // çok sipariş giren hesapta kartlar kapalı gelir
+function gizle(yer) { const no = serbest() ? '+' + yer : yer; kapali = kapali.includes(no) ? kapali.filter(x => x !== no) : [no, ...kapali].slice(0, 30); yaz(KK, kapali); ciz(); const b = [...kutu.querySelectorAll('[data-vgiz]')].find(x => x.dataset.vgiz === yer); if (b) b.focus({ preventScroll: true }); }
 const duzenlenir = s => s.duzenlenir && Date.now() < Date.parse(s.son);
 function sonYazi(s) {
   const d = new Date(s.son), b = new Date();
+  if (serbest()) return `Teslim sabahı saat ${iki(d.getHours())}.${iki(d.getMinutes())}'a kadar değiştirebilirsiniz.`;
   return `${gunIso(d) === gunIso(b) ? 'Bugün' : ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'][d.getDay()]} saat ${saat()}'ye kadar değiştirebilirsiniz.`;
 }
 function ciz() {
   const l = kapanis ? liste() : []; document.body.classList.toggle('takipli', !!kapanis); document.body.classList.toggle('verilenli', !!l.length); kutu.hidden = !l.length;
-  kutu.innerHTML = l.map(s => {
+  const hepsiAcik = oku(HK2, false) === true;
+  kutu.innerHTML = (serbest() && l.length ? `<button type="button" class="vhep" data-vhep aria-expanded="${hepsiAcik}"><b>Girdiğiniz siparişler</b><span>${l.length}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>` : '') + (serbest() && !hepsiAcik ? [] : l).map(s => {
     const d = duzenlenir(s), gec = Date.now() - Date.parse(s.verildi) > 10 * 60e3, n = s.urunler.length, hepsi = acik[s.no] || n <= 6, yokVar = s.urunler.some(u => u.yok);
-    const [sinif, bas] = s.durum === 'teslim' ? ['ok', '✓ Teslim edildi'] : s.durum === 'iletildi' ? ['ok', '✓ Siparişiniz iletildi'] : s.durum === 'yok' ? ['dur', 'Siparişiniz'] : gec ? ['dur', 'Siparişinizi henüz göremedik'] : ['bek', 'Siparişiniz iletiliyor…'];
-    const alt = s.durum === 'teslim' ? (yokVar ? '<span>“Ürün bulunamadı” yazanlar gelmedi, irsaliyenize ve faturanıza işlenmedi.</span>' : '') :
+    const [sinif, bas] = s.durum === 'teslim' ? ['ok', '✓ Teslim edildi'] : s.durum === 'iletildi' ? ['ok', serbest() ? '✓ Listede' : '✓ Siparişiniz iletildi'] : s.durum === 'yok' ? ['dur', serbest() ? 'Listeden kaldırılmış' : 'Siparişiniz'] : serbest() ? ['ok', '✓ Gönderildi'] : gec ? ['dur', 'Siparişinizi henüz göremedik'] : ['bek', 'Siparişiniz iletiliyor…'];
+    const alt = serbest() ? (d ? `<button type="button" class="ubtn" data-vduz="${esc(s.no)}">✏️ Siparişi düzenle</button><span>${sonYazi(s)}</span>` : s.durum === 'iletildi' ? '<span>Düzenleme süresi doldu. Panelden değiştirilebilir.</span>' : '') : s.durum === 'teslim' ? (yokVar ? '<span>“Ürün bulunamadı” yazanlar gelmedi, irsaliyenize ve faturanıza işlenmedi.</span>' : '') :
       d ? `<button type="button" class="ubtn" data-vduz="${esc(s.no)}">✏️ Sepetimi düzenle</button><span>${sonYazi(s)}</span>` :
       s.durum === 'iletildi' || s.durum === 'yok' ? `<span>${s.durum === 'yok' ? 'Bu sipariş artık buradan düzenlenemiyor.' : 'Düzenleme süresi doldu, siparişiniz hazırlanıyor.'} Acil bir ihtiyacınız olursa <a href="${esc(waYaz(s))}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.</span>` :
       gec ? `<span>WhatsApp mesajını gönderdiyseniz siparişiniz bize ulaşmıştır. Emin değilseniz <a href="https://wa.me/${C.TEL}" target="_blank" rel="noopener">WhatsApp'tan sorun</a>.</span>` : '<span>WhatsApp mesajınızı göndermeyi unutmayın.</span>';
-    const gizli = kapali.includes(s.no);
-    return `<article class="vs${gizli ? ' kapali' : ''}"><button type="button" class="vb" data-vgiz="${esc(s.no)}" aria-expanded="${!gizli}"><b class="vd ${sinif}">${bas}</b><span>${esc(s.gun)}${s.duzenlendi && s.durum === 'iletildi' ? ' · güncellendi' : ''}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>${gizli ? '</article>' : `
+    const gizli = gizliMi(s.no), baslik = serbest() && s.firma;
+    return `<article class="vs${gizli ? ' kapali' : ''}"><button type="button" class="vb" data-vgiz="${esc(s.no)}" aria-expanded="${!gizli}"><b class="vd ${baslik ? '' : sinif}">${baslik ? esc(s.firma) : bas}</b><span>${baslik ? `${bas} · ${n} ürün<br>` : ''}${esc(s.gun)}${s.duzenlendi && s.durum === 'iletildi' ? ' · güncellendi' : ''}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>${gizli ? '</article>' : `
       <ul>${s.urunler.slice(0, hepsi ? n : 5).map(u => `<li${u.yok ? ' class="yok"' : ''}><span>${esc(u.ad)}</span>${u.yok ? '<em>Ürün bulunamadı</em>' : `<b>${esc(u.miktar)}</b>`}</li>`).join('')}</ul>${hepsi ? '' : `<button type="button" class="ulink" data-vac="${esc(s.no)}">${n - 5} ürün daha göster</button>`}
       ${alt ? `<div class="va">${alt}</div>` : ''}</article>`}`;
   }).join('');
   document.dispatchEvent(new Event('siparisler-cizildi'));
 }
-kutu.addEventListener('click', e => { const a = e.target.closest('[data-vac]'), b = e.target.closest('[data-vduz]'), g = e.target.closest('[data-vgiz]'); if (g) gizle(g.dataset.vgiz); if (a) { acik[a.dataset.vac] = 1; ciz(); } if (b) duzenleAc(b.dataset.vduz); });
+kutu.addEventListener('click', e => { const a = e.target.closest('[data-vac]'), b = e.target.closest('[data-vduz]'), g = e.target.closest('[data-vgiz]'); if (e.target.closest('[data-vhep]')) { yaz(HK2, oku(HK2, false) !== true); ciz(); kutu.querySelector('[data-vhep]').focus({ preventScroll: true }); } if (g) gizle(g.dataset.vgiz); if (a) { acik[a.dataset.vac] = 1; ciz(); } if (b) duzenleAc(b.dataset.vduz); });
 
 // ---- Siparişi sunucudaki kaydına bağla ----
 const urunYaz = l => l.map(u => ({ ad: u.ad, q: u.q, u: u.u, miktar: `${qn(u.q)} ${u.u}` }));
 document.addEventListener('siparis-gonderildi', e => {
   if (!kapanis) return;
   const s = e.detail, l = oku(VK, []).filter(x => x.no !== s.no), a = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => iki(x.toString(16))).join('');
-  yaz(VK, [{ no: s.no, gun: s.gun, anahtar: (oku(VK, []).find(x => x.no === s.no) || {}).anahtar || a, firma: C.state.form.firma || '', tarih: new Date().toISOString(), urunler: urunYaz(s.urunler) }, ...l].slice(0, 10));
+  yaz(VK, [{ no: s.no, gun: s.gun, anahtar: (oku(VK, []).find(x => x.no === s.no) || {}).anahtar || a, firma: s.firma || C.state.form.firma || '', tarih: new Date().toISOString(), urunler: urunYaz(s.urunler) }, ...l].slice(0, serbest() ? 60 : 10));
   ciz(); [2500, 6000, 12000, 25000, 60000].forEach(t => setTimeout(yenile, t));
 });
 const sakla = (no, g) => yaz(VK, oku(VK, []).map(x => x.no === no ? { ...x, ...g } : x));
@@ -67,12 +71,12 @@ async function yenile() {
       const v = await post({ islem: 'siparisBagla', no: s.no, anahtar: s.anahtar, ...(oturum ? { oturum } : {}) });
       if (v.ok) {
         sakla(s.no, { son: v.siparis, uye: !!oturum });
-        if (!s.son && v.siparis.durum === 'iletildi' && Date.now() - Date.parse(s.tarih) < 36e5) document.dispatchEvent(new CustomEvent('siparis-iletildi', { detail: { gun: s.gun, adet: v.siparis.urunler.length, not: duzenlenir(v.siparis) ? sonYazi(v.siparis) : '' } }));
+        if (!serbest() && !s.son && v.siparis.durum === 'iletildi' && Date.now() - Date.parse(s.tarih) < 36e5) document.dispatchEvent(new CustomEvent('siparis-iletildi', { detail: { gun: s.gun, adet: v.siparis.urunler.length, not: duzenlenir(v.siparis) ? sonYazi(v.siparis) : '' } }));
       }
     }
     const bagli = oku(VK, []).filter(x => x.son);
     if (bagli.length) {
-      const v = await post({ islem: 'siparisDurum', liste: bagli.map(x => ({ no: x.no, anahtar: x.anahtar })) });
+      const v = await post({ islem: 'siparisDurum', ...(serbest() ? { oturum } : {}), liste: bagli.map(x => ({ no: x.no, anahtar: x.anahtar })) });
       if (v.ok) v.siparisler.forEach(x => { if (x.urunler) sakla(x.no, { son: x }); else if (x.hata === 'yok') sakla(x.no, { son: { ...oku(VK, []).find(y => y.no === x.no).son, durum: 'yok', duzenlenir: false } }); });
     }
   } catch (e) {} finally { calisiyor = false; }
@@ -92,7 +96,8 @@ const HATA = { kapandi: 'Düzenleme süresi doldu, değişiklik kaydedilmedi. Ac
 function duzenleAc(no) {
   ds = liste().find(s => s.no === no); if (!ds || !duzenlenir(ds)) { ciz(); return; }
   dl = ds.urunler.map(u => ({ ...u })); ilk = iz();
-  $('duzI').innerHTML = `<p class="usoluk"><b>${esc(ds.gun)}</b> teslimatınız. ${sonYazi(ds)}</p><div id="duzL"></div>
+  $('duzB').textContent = serbest() ? 'Siparişi düzenle' : 'Sepetimi düzenle';
+  $('duzI').innerHTML = `<p class="usoluk"><b>${serbest() && ds.firma ? esc(ds.firma) + ', ' : ''}${esc(ds.gun)}</b> ${serbest() ? 'teslimatı' : 'teslimatınız'}. ${sonYazi(ds)}</p><div id="duzL"></div>
     <div class="dara"><label class="f">Ürün ekle<input id="duzA" type="search" autocomplete="off" maxlength="60" placeholder="Ürün adı yazın: domates, limon…"></label><div id="duzO"></div></div>
     <div class="dalt"><p id="duzH" hidden role="alert"></p><div class="ualt"><button type="button" class="ubtn bos" data-dkapat>Vazgeç</button><button type="button" class="ubtn" id="duzK">Değişiklikleri gönder</button></div></div>`;
   satirlar(); D.showModal(); D.querySelector('.uic').scrollTop = 0;
@@ -134,7 +139,7 @@ async function gonder(b) {
   try { v = await post({ islem: 'siparisDuzenle', no: ds.no, anahtar: yer ? yer.anahtar : '', ...(oturum ? { oturum } : {}), eski: ds.urunler.map(u => ({ ad: u.ad, miktar: u.miktar })), urunler: dl.map(x => { const a = ds.urunler.find(u => u.ad === x.ad && u.q === x.q && u.u === x.u); return a ? { ad: a.ad, miktar: a.miktar } : { ad: x.ad, q: x.q, u: x.u }; }) }); } catch (e) {}
   b.textContent = y; b.disabled = false;
   if (v.siparis) { sakla(ds.no, { son: v.siparis }); uye = uye.map(s => s.no === ds.no ? { ...s, ...v.siparis } : s); ciz(); }
-  if (v.ok) { document.dispatchEvent(new CustomEvent('siparis-duzenlendi', { detail: v.siparis })); ilk = iz(); D.close(); C.bildirYaz('Siparişiniz <b>güncellendi</b>'); return; }
+  if (v.ok) { document.dispatchEvent(new CustomEvent('siparis-duzenlendi', { detail: v.siparis })); ilk = iz(); D.close(); C.bildirYaz(serbest() && ds.firma ? `<b>${esc(ds.firma)}</b> siparişi güncellendi` : 'Siparişiniz <b>güncellendi</b>'); return; }
   if (v.hata === 'degisti') { ds = v.siparis; dl = ds.urunler.map(u => ({ ...u })); ilk = iz(); satirlar(); }
   durum(HATA[v.hata] || 'Bağlantı kurulamadı, değişiklik gönderilmedi. Tekrar deneyin.');
 }
@@ -145,7 +150,7 @@ async function gonder(b) {
 // Başka gün için yeni sipariş serbest; aynı güne ikinci sipariş gönderilmez, ürünler verilen siparişe eklenir.
 document.body.insertAdjacentHTML('beforeend', '<dialog class="ozel onay" id="varD" aria-labelledby="varB"><div class="onayIc"><h2 id="varB">Verdiğiniz bir sipariş var</h2><p class="aciklama" id="varM"></p><div class="onayDugme" id="varDg"></div></div></dialog>');
 $('items').insertAdjacentHTML('beforebegin', '<div class="hedef" id="hedef" hidden><span id="hedefM"></span><button type="button" class="ulink" id="hedefYeni">Bunun yerine yeni sipariş ver</button></div>');
-const V = $('varD'), HK = 'csm-ekleme-secimi-v1', sepet = () => C.state.cart, acikSiparis = () => (kapanis ? liste() : []).filter(duzenlenir), gunAdi = s => esc(s.gun.split(' ')[0]);
+const V = $('varD'), HK = 'csm-ekleme-secimi-v1', sepet = () => C.state.cart, acikSiparis = () => (kapanis && !serbest() ? liste() : []).filter(duzenlenir), gunAdi = s => esc(s.gun.split(' ')[0]);
 const secim = () => { const h = oku(HK, null); return h && Date.now() - h.t < 7 * 864e5 ? h : null; }, sec = h => yaz(HK, h && { ...h, t: Date.now() });
 const hedef = () => { const h = secim(); return h && h.no ? acikSiparis().find(s => s.no === h.no) || null : null; };
 let onceki = sepet().length, aktarilan = null;

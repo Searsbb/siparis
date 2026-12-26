@@ -398,11 +398,13 @@ legend{font-weight:700;margin-bottom:6px}
         <div class="gunler" id="gunler"><button type="button" data-g="Pazartesi" aria-pressed="false">Pazartesi</button><button type="button" data-g="Çarşamba" aria-pressed="false">Çarşamba</button><button type="button" data-g="Cuma" aria-pressed="false">Cuma</button></div>
         <p class="firma-hata" id="gunHata" role="alert" hidden>Lütfen teslimat gününü seçiniz.</p>
         <p class="gunnot">Siparişler teslim tarihinden bir önceki gün saat 22.00'ye kadar alınır.</p>
+        <p class="gunnot serbestNot">Teslim sabahı saat 08.30'a kadar girebilirsiniz.</p>
         <p class="kapandi" id="kapandi" role="status" hidden></p>
       </div>
       <div class="kimlik" id="kimOzet" hidden><div><b id="kimFirma"></b><span id="kimAlt"></span></div><button type="button" class="ulink" id="kimAc">Değiştir</button></div>
       <div class="kimalan" id="kimAlan">
       <label class="f"><span>Firma adı <b class="zorunlu" aria-hidden="true">*</b></span><input id="firma" autocomplete="organization" required aria-required="true" aria-describedby="firmaHata"></label>
+      <div class="firmaOneri" id="firmaOneri" role="group" aria-label="Kayıtlı firmalar" hidden></div>
       <p class="firma-hata" id="firmaHata" role="alert" hidden>Lütfen firma adınızı giriniz.</p>
       <label class="f">Adres<textarea id="adres" rows="2" autocomplete="street-address"></textarea></label>
       <label class="f">Vergi dairesi ve numarası<input id="vergi"></label>
@@ -412,6 +414,7 @@ legend{font-weight:700;margin-bottom:6px}
     </fieldset>
   </div>
   <div class="foot">
+    <p class="firma-hata" id="gonderHata" role="alert" hidden></p>
     <p class="uyari" id="uyari" role="note">⚠️ Lütfen sepetinizi kontrol ediniz.</p>
     <div class="botk" id="botSip"></div>
     <a class="wa" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">
@@ -464,6 +467,16 @@ const fix = (q, u) => u === 'kg' ? toNum(q) : Math.round(toNum(q));
 
 const KEY = 'csm-sepet-v1';
 let state = { cart: [], form: {}, cat: '', q: '' };
+// Sınırsız sipariş girişi hesabı: panelden verilir, başka müşterilerin siparişini giren kişi kullanır. Yetkiyi sunucu denetler,
+// buradaki işaret yalnız ekranı değiştirir (WhatsApp yerine doğrudan gönderme, firma önerileri).
+let serbest = false; try { serbest = !!localStorage.getItem('csm-oturum-v1') && JSON.parse(localStorage.getItem('csm-uye-v1')).uye.yetki === true; } catch(e){}
+document.body.classList.toggle('serbest', serbest);
+function serbestYap(v){
+  if (v === serbest) return; serbest = v; document.body.classList.toggle('serbest', v);
+  // Önceki kişinin bilgileri karışmasın; gün de yeni kapanış saatine göre yeniden seçilir.
+  BILGI.forEach(k => { state.form[k] = ''; $(k).value = ''; }); try { localStorage.removeItem(FKEY); } catch(e){}
+  state.form.gunTarih = 'x'; gunYenile(); renderList(); renderCart();
+}
 // Ek ürünlerin fotoğrafı ana sitedeki (ciceksebzemeyve.com) aynı adlı üründen gelir; fotoğraf orada hazırlanır.
 const FOTOKEY = 'csm-foto-v1';
 const WP_API = 'https://public-api.wordpress.com/wp/v2/sites/236159723/posts';
@@ -560,7 +573,8 @@ function renderCart(){
   const wa = $('wa');
   wa.setAttribute('aria-disabled', n ? 'false' : 'true');
   wa.href = n ? 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(message()) : '#';
-  $('walabel').textContent = n ? `WhatsApp'a gönder (${n} ürün)` : "WhatsApp'a gönder";
+  if (serbest) wa.href = '#';
+  $('walabel').textContent = serbest ? (n ? `Siparişi gönder (${n} ürün)` : 'Siparişi gönder') : n ? `WhatsApp'a gönder (${n} ürün)` : "WhatsApp'a gönder";
   document.dispatchEvent(new Event('sepet-cizildi'));
 }
 
@@ -648,8 +662,8 @@ $('items').addEventListener('click', e => {
 $('items').addEventListener('change', e => { if (e.target.id?.startsWith('c-')) setQty(e.target.id.slice(2), e.target.value); });
 
 const FKEY = 'csm-firma-v1', BILGI = ['firma','adres','vergi'];
-function saveFirma(){ try { const o = {}; BILGI.forEach(k => o[k] = (state.form[k]||'').trim()); if (BILGI.some(k => o[k])) localStorage.setItem(FKEY, JSON.stringify(o)); } catch(e){} }
-function loadFirma(){ try { const o = JSON.parse(localStorage.getItem(FKEY)||'null'); if (o) BILGI.forEach(k => { if (!state.form[k] && o[k]) state.form[k] = o[k]; }); } catch(e){} }
+function saveFirma(){ if (serbest) return; try { const o = {}; BILGI.forEach(k => o[k] = (state.form[k]||'').trim()); if (BILGI.some(k => o[k])) localStorage.setItem(FKEY, JSON.stringify(o)); } catch(e){} }
+function loadFirma(){ if (serbest) return; try { const o = JSON.parse(localStorage.getItem(FKEY)||'null'); if (o) BILGI.forEach(k => { if (!state.form[k] && o[k]) state.form[k] = o[k]; }); } catch(e){} }
 BILGI.forEach(k => { const el = $(k); el.addEventListener('input', () => { state.form[k] = el.value; save(); saveFirma(); renderCart(); }); });
 // Sipariş notu yalnızca bu siparişe aittir: firma bilgileri gibi saklanmaz, sipariş gönderilince silinir.
 $('not').addEventListener('input', () => { state.form.snot = $('not').value; save(); renderCart(); });
@@ -661,11 +675,13 @@ const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6x
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 let botKutu = null;
 const botSiparis = () => botKutu = botKutu || CSMBot.kutu($('botSip'), 'siparis', true); // sepet açılınca hazırlanır
+const siparisVerisi = () => { const f = state.form; return { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun), not: (f.snot||'').trim(),
+    urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + birimi(x) })) }; };
+// Geçmiş siparişler (uye.js) ve sipariş kutusu (siparisim.js) buradan beslenir.
+const gonderildi = veri => document.dispatchEvent(new CustomEvent('siparis-gonderildi', { detail: { no: veri.id, gun: veri.gun, firma: veri.firma, urunler: state.cart.map(x => ({ id: x.id, ad: byId[x.id].n, q: x.q, u: birimi(x) })) } }));
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
-  const f = state.form;
-  const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun), not: (f.snot||'').trim(),
-    urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + birimi(x) })) };
+  const veri = siparisVerisi();
   // Onaylı üyenin ve daha önce kabul edilen telefonun siparişi doğrudan listeye girer; ikisi de panelde ve tabloda açık yazılmaz.
   if (CSM.cihaz) veri.cihaz = CSM.cihaz();
   if (CSM.oturum && CSM.oturum()) veri.oturum = CSM.oturum();
@@ -676,15 +692,35 @@ function siparisKaydet(){
     const k = botSiparis(), j = k.jeton(); yolla({ bot: j });
     if (j) k.yenile(); else k.al(60000).then(j => { if (j) { yolla({ bot: j, ikinci: true }); k.yenile(); } });
   }
-  // Geçmiş siparişler (uye.js): "sık aldıklarım" ve "geçen siparişi tekrarla" buradan beslenir.
-  document.dispatchEvent(new CustomEvent('siparis-gonderildi', { detail: { no: veri.id, gun: veri.gun, urunler: state.cart.map(x => ({ id: x.id, ad: byId[x.id].n, q: x.q, u: birimi(x) })) } }));
+  gonderildi(veri);
+}
+// Sınırsız hesap (başkaları adına sipariş giren): WhatsApp açılmaz, sunucunun "yazdım" cevabı beklenir. Cevap gelmezse sepet
+// olduğu gibi durur; aynı sipariş aynı numarayla yeniden gönderildiği için iki kez yazılmaz.
+let gonderNo = null, gonderiliyor = false;
+async function dogrudanGonder(){
+  if (gonderiliyor) return; gonderiliyor = true;
+  const veri = siparisVerisi(), iz = message(), d = $('wa'), h = $('gonderHata');
+  if (!gonderNo || gonderNo.iz !== iz) gonderNo = { iz, no: Array.from(crypto.getRandomValues(new Uint8Array(8)), x => iki(x.toString(16))).join('') };
+  Object.assign(veri, { id: gonderNo.no, cihaz: CSM.cihaz(), oturum: CSM.oturum() });
+  h.hidden = true; d.setAttribute('aria-disabled', 'true'); $('walabel').textContent = 'Gönderiliyor…';
+  const kes = new AbortController(), z = setTimeout(() => kes.abort(), 60000); let v = {};
+  try { v = await (await fetch(KAYIT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri), signal: kes.signal })).json(); } catch(e){}
+  clearTimeout(z); gonderiliyor = false;
+  if (!v || !v.ok){ renderCart(); h.textContent = 'Sipariş gönderilemedi, sepetiniz duruyor. İnterneti kontrol edip yeniden dokunun.'; h.hidden = false; return; }
+  gonderNo = null; gonderildi(veri);
+  // Sonraki müşteri için firma ve not temizlenir, seçilen teslimat günü kalır.
+  state.cart = []; state.form.snot = ''; BILGI.forEach(k => { state.form[k] = ''; $(k).value = ''; }); $('not').value = ''; Object.keys(draft).forEach(k => delete draft[k]); Object.keys(taslakBirim).forEach(k => delete taslakBirim[k]); save();
+  closeCart(); renderList(); renderCart();
+  if (v.bekler) bildirYaz(`<b>${esc(veri.firma)}</b> siparişi panelde onay bekliyor. Oturumunuz kapanmış olabilir, yeniden giriş yapın.`, 8000);
+  else document.dispatchEvent(new CustomEvent('siparis-iletildi', { detail: { firma: veri.firma } }));
 }
 // Firma adı zorunlu: yazılmadan WhatsApp açılmaz, alan kırmızı olur ve oraya gidilir.
 function firmaHata(goster){ $('firmaHata').hidden = !goster; $('firma').classList.toggle('hatali', goster); $('firma').setAttribute('aria-invalid', String(goster)); }
 // Teslimat günü de zorunlu: seçilmeden gönderilemez.
 function gunHata(goster){ $('gunHata').hidden = !goster; $('gunler').classList.toggle('hatali', goster); }
 $('wa').addEventListener('click', e => {
-  if (!state.cart.length) return;
+  if (serbest) e.preventDefault();
+  if (!state.cart.length || gonderiliyor) return;
   // Sayfa saat 22.00'den önce açılıp sonra gönderildiyse gün yeniden seçtirilir; sipariş sessizce başka güne yazılmasın.
   if (state.form.gunTarih !== bugun()){ gunYenile(); state.form.gun = ''; save(); paintGun(); renderCart(); }
   const firmaYok = !(state.form.firma || '').trim(), gunYok = !GUNLER.includes(state.form.gun);
@@ -695,6 +731,7 @@ $('wa').addEventListener('click', e => {
     if (ilk.scrollIntoView) ilk.scrollIntoView({ block: 'center', behavior: 'smooth' }); ilk.focus({ preventScroll: true });
     return;
   }
+  if (serbest){ e.preventDefault(); dogrudanGonder(); return; }
   // Gönderilmeden önce: "sonradan Sepetimi düzenle ile değiştirin" hatırlatması (bir daha gösterme → 1 hafta gösterilmez)
   if (!ekBilgiGecildi && ekBilgiGosterilsin()){ e.preventDefault(); ekBilgiAc(); return; }
   ekBilgiGecildi = false;
@@ -745,10 +782,10 @@ function bildir(id, yeni){
   const x = inCart(id); if (!x) return;
   bildirYaz(`<b>${esc(byId[id].n)}</b> ${yeni ? `${qn(x.q)} ${birimi(x)} sepete eklendi` : `sepette ${qn(x.q)} ${birimi(x)} oldu`}`);
 }
-function bildirYaz(html){
+function bildirYaz(html, sure){
   const el = $('eklendi'); el.innerHTML = `<span class="tik" aria-hidden="true">✓</span><span>${html}</span>`;
   el.classList.add('ac'); clearTimeout(bildirYaz.z);
-  bildirYaz.z = setTimeout(() => el.classList.remove('ac'), 2500);
+  bildirYaz.z = setTimeout(() => el.classList.remove('ac'), sure || 2500);
 }
 function tesekkur(){
   const t = $('tesekkur'); t.hidden = false; clearTimeout(tesekkur.z);
@@ -757,9 +794,10 @@ function tesekkur(){
 $('firma').addEventListener('input', () => { if ($('firma').value.trim()) firmaHata(false); });
 // Bir teslimatın siparişi önceki gün saat 22.00'de kapanır (ör. Salı 22.00'den sonra Çarşamba seçilince gelecek hafta gelir).
 const KAPANIS_SAAT = 22;
-const taban = () => new Date(Date.now() + (24 - KAPANIS_SAAT) * 3600e3);
+// Sınırsız hesapta teslim sabahı 08.30'a kadar açıktır (sunucuda TK_SERBEST_EK).
+const taban = () => new Date(Date.now() + (serbest ? -8.5 : 24 - KAPANIS_SAAT) * 3600e3);
 const bugun = () => { const d = taban(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
-function otomatikGun(){ return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[taban().getDay()] || ''; }
+function otomatikGun(){ if (serbest) return GUNLER.slice().sort((a, b) => gunTarihi(a) - gunTarihi(b))[0]; return ({0:'Pazartesi', 2:'Çarşamba', 4:'Cuma'})[taban().getDay()] || ''; }
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
 // Seçilen günün tarihi: bugünden sonraki ilk o gün (bugün Pazartesi ise gelecek Pazartesi).
 function gunTarihi(g){ const no = {Pazartesi:1,'Çarşamba':3,Cuma:5}[g]; if (no == null) return null; const d = taban(); d.setHours(12,0,0,0); do d.setDate(d.getDate()+1); while (d.getDay() !== no); return d; }
@@ -774,7 +812,7 @@ function paintGun(){ document.querySelectorAll('#gunler button').forEach(b => b.
 function kapandiBoya(){
   // Siparişi kapanmış ama henüz yapılmamış teslimat (önceki akşam 22.00 ile teslim sabahı 08.30 arası)
   const d = taban(), g = ({ 1:'Pazartesi', 3:'Çarşamba', 5:'Cuma' })[d.getDay()], s = new Date(), k = $('kapandi');
-  k.hidden = !(g && (s.getDay() !== d.getDay() || s.getHours() * 60 + s.getMinutes() < 510));
+  k.hidden = serbest || !(g && (s.getDay() !== d.getDay() || s.getHours() * 60 + s.getMinutes() < 510));
   if (!k.hidden) k.innerHTML = `${g} teslimatının siparişi saat 22.00'de kapandı. Acil bir siparişiniz varsa <a href="https://wa.me/${TEL}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.`;
 }
 // Sayfa gece açık kalırsa: gün değişince tarihler ve seçilen gün yenilenir (geçmiş bir tarih seçili kalmasın).
@@ -913,21 +951,24 @@ if (typeof fetch === 'function') fetch(KAYIT_URL + '?urunler=1').then(r => r.jso
 }).catch(() => {});
 // uye.js (üyelik, geçmiş siparişler, hatırlatma) bu işlevleri kullanır.
 window.CSM = { esc, norm, qn, fix, P, byId, state, SIMGE, BIRIMLER, BILGI, birimi, adAnahtar, ozelKaydet, inCart, bildir, bildirYaz, saveFirma, API: KAYIT_URL, TEL,
+  serbest: () => serbest, serbestYap,
   ciz(){ save(); renderList(); renderCart(); }, sepetiAc: openCart, sepetiKapat: closeCart, gunTam, bilgiYaz(){ BILGI.forEach(k => $(k).value = state.form[k] || ''); renderCart(); } };
 window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }
 </script>
 <link rel="stylesheet" href="uye.css?v=4">
-<script src="uye.js?v=11"></script>
+<script src="uye.js?v=12"></script>
 <link rel="stylesheet" href="siparisim.css?v=5">
-<script src="siparisim.js?v=8"></script>
+<script src="siparisim.js?v=9"></script>
 <link rel="stylesheet" href="kisa.css?v=2">
 <script src="kisa.js?v=2"></script>
 <link rel="stylesheet" href="rahat.css?v=6">
-<script src="rahat.js?v=1"></script>
+<script src="rahat.js?v=2"></script>
 <link rel="stylesheet" href="izle.css?v=3">
+<link rel="stylesheet" href="serbest.css?v=1">
+<script src="serbest.js?v=1"></script>
 <script src="izle.js?v=1"></script>
-<script src="kart.js?v=2"></script>
+<script src="kart.js?v=3"></script>
 </body>
 </html>
