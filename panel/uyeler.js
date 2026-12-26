@@ -120,15 +120,19 @@ function uyeAc(no, mesaj) {
 
 // ---- Cari hesap ----
 // CL: son alınan cari listesi. eski: borç değişti, yenisi gelene kadar CL'deki rakamlar gösterilmez.
-let CL = P.saklanan('cari'), H = {}, eski = false, cYer = '', cSira = 0, cAra = '', cKapali = false, alSaat = 0;
-const clAl = v => { CL = v; P.sakla('cari', v); U.cariler = v.cariler; return v; };
+let CL = P.saklanan('cari'), H = {}, eski = false, cYer = '', cSira = 0, cAra = '', cKapali = false, cSec = null, // cSec: "Cari sil"e basılınca seçilen cari numaraları
+   alSaat = 0;
+const clAl = v => { CL = v; P.sakla('cari', v); U.cariler = v.cariler; document.dispatchEvent(new Event('cari-geldi')); return v; };
 async function listeAl() { if (!girildi()) return {}; let v = {}; try { v = await gonder({ islem: 'cariListe' }); } catch (e) {} if (v.ok) { eski = false; clAl(v); } return v; }
+// Excel ekranı firmaların bakiyesini buradan alır. eski: borç az önce değişti, elde güncel rakam yok.
+P.cariElde = () => ({ cariler: CL && !eski ? CL.cariler : null, saglam: !CL || !CL.hatalar.length, uyeler: U.uyeler });
+P.cariTazele = listeAl;
 document.addEventListener('borc-degisti', () => { eski = true; H = {}; P.sakla('cari', null); clearTimeout(alSaat); alSaat = setTimeout(listeAl, 1500); });
 document.addEventListener('panel-kapandi', () => { CL = null; H = {}; uVar = false; U = { uyeler: [], cariler: [], hatirlatma: null }; ['uyelerDI', 'cariDI'].forEach(i => { $(i).innerHTML = ''; }); });
 const TUR = { devir: 'Devir', borc: 'Teslimat', odeme: 'Ödeme', iade: 'İade', iptal: 'İptal', duzeltme: 'Düzeltme' };
 const bak = k => `<span class="cbak ${k > 0 ? 'bo' : k < 0 ? 'al' : ''}">${tl(Math.abs(k))}<br><small class="meta">${k > 0 ? 'bize borçlu' : k < 0 ? 'alacaklı' : 'borcu yok'}</small></span>`;
 P.sayfaEkle('cari', 'cariD', 'Cari hesap', 'cariAc', a => a === 'toplu' ? topluAc() : a ? cariAc(a) : cariYukle());
-$('cariAc').addEventListener('click', () => { cAra = ''; P.git('cari'); });
+$('cariAc').addEventListener('click', () => { cAra = ''; cSec = null; P.git('cari'); });
 const cariHata = (v, yine) => { $('cariDI').innerHTML = `<p class="uyari">${hata(v)}</p><div><button type="button" class="btn" id="cTekrar">Tekrar dene</button></div>`; $('cTekrar').addEventListener('click', yine); };
 // Eldeki liste hemen çizilir; yenisi gelince yalnız rakamlar ve satırlar değişir, yazılan yazı bozulmaz.
 async function cariYukle() {
@@ -143,12 +147,13 @@ async function topluAc() {
 const bozuk = l => l && l.length ? `<div class="uyari"><b>⚠️ Google tablosunda elle değiştirilmiş kayıt var.</b> Bakiyeler yanlış olabilir, bu yüzden yeni kayıt kapatıldı ve müşterilere rakam gösterilmiyor. Tabloyu açıp Dosya > Sürüm geçmişi'nden değişiklikten önceki hâline dönün.<ul class="chatlar">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
 function cariListe() {
   $('cariDI').innerHTML = `<div id="cBoz"></div><div class="cbuyuk"><span>Toplam alacağımız</span><span id="cTop"></span></div>
-    <div class="satir"><input class="t" id="cAra" type="search" placeholder="Firma ara" aria-label="Firma ara" style="flex:1;min-width:180px" value="${esc(cAra)}"><button type="button" class="btn dolu" id="cYeni">+ Yeni cari</button><button type="button" class="btn" id="cToplu">Borçları toplu gir</button></div>
+    <div class="satir"><input class="t" id="cAra" type="search" placeholder="Firma ara" aria-label="Firma ara" style="flex:1;min-width:180px" value="${esc(cAra)}"><button type="button" class="btn dolu" id="cYeni">+ Yeni cari</button><button type="button" class="btn" id="cToplu">Borçları toplu gir</button><button type="button" class="btn" id="cSil" aria-pressed="false">🗑 Cari sil</button></div><div id="cSilK"></div>
     <form class="ukutu" id="cYeniF" hidden novalidate><label class="f">Firma adı<input class="t" id="cFirma" maxlength="120" autocomplete="off"></label><p class="meta">Borcu varsa açtıktan sonra “Borcu düzenle” ile yazın.</p><p class="uyari" id="cYeniH" hidden></p><div class="satir"><button type="submit" class="btn dolu">Cariyi aç</button></div></form>
-    <div class="uliste" id="cListe"></div><label class="meta" id="cKapK"><input type="checkbox" id="cKap"${cKapali ? ' checked' : ''}> Kapalı carileri de göster</label>`;
+    <div class="uliste" id="cListe"></div><label class="meta" id="cKapK"><input type="checkbox" id="cKap"${cKapali ? ' checked' : ''}> Kapalı carileri de göster</label><div id="cSilinen"></div>`;
   cariSatirlar();
   $('cAra').addEventListener('input', e => { cAra = e.target.value; cariSatirlar(); });
   $('cKap').addEventListener('change', e => { cKapali = e.target.checked; cariSatirlar(); });
+  $('cSil').addEventListener('click', () => { cSec = cSec ? null : new Set(); cSor = false; cariSatirlar(); });
   $('cToplu').addEventListener('click', () => P.git('cari', 'toplu'));
   $('cYeni').addEventListener('click', () => { $('cYeniF').hidden = false; $('cFirma').focus(); });
   const id = kod('C').slice(0, 19);
@@ -181,10 +186,35 @@ function topluBorc() {
     if (v.hata === 'bakiyeDegisti') { clAl({ ...v, ok: true }); goster(`Bu sırada bakiyesi değişen firma var: ${v.firmalar.join(', ')}. Hiçbiri kaydedilmedi; listeyi yeniden açıp tekrar girin.`); } else goster((v.firma ? v.firma + ': ' : '') + hata(v));
   });
 }
-function cariSatirlar() {
+// "Cari sil": satırlar seçilebilir olur, seçilenler borçlarıyla birlikte bir kez daha gösterilip silinir. Silinen cari geri alınabilir.
+let cSor = false;
+function silKutu(mesaj) {
+  const k = $('cSilK'), l = cSec ? CL.cariler.filter(c => cSec.has(c.no)) : []; $('cSil').textContent = cSec ? 'Vazgeç' : '🗑 Cari sil'; $('cSil').setAttribute('aria-pressed', String(!!cSec)); $('cSil').hidden = !CL.cariler.length;
+  if (!cSec) { k.innerHTML = mesaj ? `<p class="uiyi" role="status">${mesaj}</p>` : ''; return; }
+  k.innerHTML = `<div class="conay csil">${mesaj ? `<p class="uyari" style="margin:0">${mesaj}</p>` : ''}${!l.length ? '<b>Silinecek carileri aşağıdan seçin.</b>' : !cSor ? `<div class="satir"><button type="button" class="btn kalici" data-csor>Seçilenleri sil (${l.length})</button></div>` :
+    `<b>${l.length === 1 ? 'Bu cari silinsin mi?' : `Bu ${l.length} cari silinsin mi?`}</b><div class="eskiyeni">${l.map(c => `<span>${esc(c.firma)}${c.uyeler.length ? '<br><small class="meta">Üye artık hesap durumunu göremez</small>' : ''}</span><b>${c.bakiye ? `${tl(Math.abs(c.bakiye))} ${c.bakiye > 0 ? 'borcu var' : 'alacağı var'}` : 'borcu yok'}</b>`).join('')}</div><p class="meta">Toplam alacağınızdan çıkar, teslimatları Faturalar'da görünmez. En alttaki “Silinen cariler”den geri alabilirsiniz.</p><div class="satir"><button type="button" class="btn kalici" data-csil>Evet, sil</button><button type="button" class="btn sade" data-cvaz>Vazgeç</button></div>`}</div>`;
+}
+$('cariDI').addEventListener('change', e => { const b = e.target.closest('[data-csec]'); if (!b || !cSec) return; b.checked ? cSec.add(b.dataset.csec) : cSec.delete(b.dataset.csec); cSor = false; silKutu(); });
+$('cariDI').addEventListener('click', async e => {
+  const b = e.target.closest('[data-csor],[data-csil],[data-cvaz],[data-cgeri]'); if (!b) return;
+  if ('csor' in b.dataset) { cSor = true; silKutu(); return $('cSilK').scrollIntoView({ block: 'center' }); }
+  if ('cvaz' in b.dataset) { cSec = null; cSor = false; return cariSatirlar(); }
+  if (b.dataset.cgeri) {
+    const v = await bekle(b, () => gonder({ islem: 'cariGeriAl', no: b.dataset.cgeri }));
+    if (v.ok) { clAl(v); cariSatirlar('✓ Cari geri alındı.'); P.cariDegisti(); $('cSilK').scrollIntoView({ block: 'center' }); } else { const p = $('cSilinen').querySelector('[data-h]'); p.hidden = false; p.textContent = v.hata === 'firmaVar' ? 'Aynı adla yeni bir cari açılmış. Önce onun adını değiştirin ya da silin.' : hata(v); } return;
+  }
+  const l = CL.cariler.filter(c => cSec.has(c.no)), v = await bekle(b, () => gonder({ islem: 'cariSil', cariler: l.map(c => ({ no: c.no, beklenen: c.bakiye })) }));
+  if (v.ok) { clAl(v); H = {}; cSec = null; cSor = false; cariSatirlar(`✓ ${l.length === 1 ? esc(l[0].firma) + ' silindi.' : l.length + ' cari silindi.'}`); P.cariDegisti(); return; }
+  cSor = false; if (v.hata === 'bakiyeDegisti') { clAl({ ...v, ok: true }); cariSatirlar(); silKutu('Bu sırada borcu değişen cari var, hiçbiri silinmedi. Rakamlara yeniden bakın.'); } else silKutu(hata(v));
+});
+// Silinen ya da geri alınan cari üyeleri, teslimatları ve faturaları da etkiler.
+P.cariDegisti = () => { uyeYukle(); document.dispatchEvent(new Event('cari-degisti')); };
+function cariSatirlar(mesaj) {
   if (!$('cListe')) return; $('cBoz').innerHTML = bozuk(CL.hatalar); $('cBoz').hidden = !CL.hatalar.length; $('cTop').innerHTML = bak(CL.toplam); $('cKapK').hidden = !CL.cariler.some(c => c.durum === 'Kapalı');
   const q = norm(cAra), l = CL.cariler.filter(c => (cKapali || c.durum !== 'Kapalı' || c.bakiye) && (!q || norm(c.firma).includes(q))).sort((a, b) => b.bakiye - a.bakiye || a.firma.localeCompare(b.firma, 'tr'));
-  $('cListe').innerHTML = l.map(c => `<button type="button" class="usatir" data-cari="${esc(c.no)}"><span><b>${esc(c.firma)}</b>${c.durum === 'Kapalı' ? ' <span class="utag kap">Kapalı</span>' : ''}<br><span class="meta">${c.sonOdeme ? `Son ödeme ${tarihYaz(c.sonOdeme)}` : 'Ödeme kaydı yok'}${c.uyeler.length ? ` · 👥 ${esc(c.uyeler.join(', '))}` : ''}</span></span>${bak(c.bakiye)}</button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan cari yok.' : 'Henüz cari yok. “Yeni cari” ile ilk firmayı açın.'}</p>`;
+  if (cSec) [...cSec].forEach(n => { if (!CL.cariler.some(c => c.no === n)) cSec.delete(n); }); silKutu(mesaj);
+  const sl = CL.silinen || []; $('cSilinen').innerHTML = sl.length ? `<details class="ukutu"><summary><b>Silinen cariler (${sl.length})</b></summary><p class="uyari" data-h hidden></p>${sl.map(c => `<div class="ttalep"><span><b>${esc(c.firma)}</b><br><span class="meta">${c.bakiye ? `${tl(Math.abs(c.bakiye))} ${c.bakiye > 0 ? 'borcu vardı' : 'alacağı vardı'}` : 'borcu yoktu'}</span></span><button type="button" class="btn" data-cgeri="${esc(c.no)}">Geri al</button></div>`).join('')}</details>` : '';
+  $('cListe').innerHTML = l.map(c => `${cSec ? `<label class="usatir csecim"><input type="checkbox" data-csec="${esc(c.no)}"${cSec.has(c.no) ? ' checked' : ''}>` : `<button type="button" class="usatir" data-cari="${esc(c.no)}">`}<span><b>${esc(c.firma)}</b>${c.durum === 'Kapalı' ? ' <span class="utag kap">Kapalı</span>' : ''}<br><span class="meta">${c.sonOdeme ? `Son ödeme ${tarihYaz(c.sonOdeme)}` : 'Ödeme kaydı yok'}${c.uyeler.length ? ` · 👥 ${esc(c.uyeler.join(', '))}` : ''}</span></span>${bak(c.bakiye)}${cSec ? '</label>' : '</button>'}`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan cari yok.' : 'Henüz cari yok. “Yeni cari” ile ilk firmayı açın.'}</p>`;
 }
 $('cariDI').addEventListener('click', e => { const b = e.target.closest('[data-cari]'); if (b) cariAc(b.dataset.cari); });
 // Firma adı ve borcu listeden hemen gelir, yeni kayıt girilebilir; hareketler arkadan eklenir.

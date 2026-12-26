@@ -10,6 +10,7 @@ const hata = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, tekrar deneyin.'
 let K = null, gorulen = {}; try { gorulen = JSON.parse(localStorage.getItem('csm-panel-duzen') || '{}') || {}; } catch (e) {}
 const gunK = k => `${['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][new Date(k + 'T12:00:00').getDay()]} ${k.slice(8)}.${k.slice(5, 7)}.${k.slice(0, 4)}`;
 function al(v) { if (!v || !v.ok || !v.takip) return false; K = v; P.sakla('takip', v); susle(); fatTaze(); return true; }
+P.takipElde = () => K ? K.takip : {};
 let kurulu = true; // sunucu bu işlemi tanımıyorsa her dakika boşuna sorulmaz
 async function yukle() { if (!girildi() || !kurulu) return false; try { const v = await gonder({ islem: 'panelTakip' }); if (al(v)) return true; if (!K && v && !v.hata) kurulu = false; } catch (e) {} return false; }
 // Açılışta siparişler beklenmeden istenir; siparişler gelince yalnız o istek başarısızsa yenilenir.
@@ -117,9 +118,10 @@ function fatTaze() { if (P.acik('faturalar') && sekme !== 'gelen' && fatCiz.son 
 // Gelen faturalar sayfa açılırken alınır, sekmesine geçince hazır olur.
 const gelenAl = async () => { if (G) return { ok: true }; let v = {}; try { v = await gonder({ islem: 'panelGelen' }); } catch (e) {} if (v.ok && !G) G = v.faturalar; return v; };
 $('fatDI').addEventListener('click', e => { const b = e.target.closest('[data-fsek]'); if (b) { sekme = b.dataset.fsek; fatCiz(); } });
-const teslimler = () => Object.entries(K.takip).filter(([, t]) => t.teslim).map(([no, t]) => ({ no, ...t, gunK: (m => m ? `${m[3]}-${m[2]}-${m[1]}` : t.irsTarih)(t.gun.match(/(\d\d)\.(\d\d)\.(\d{4})/)), anahtar: t.cari || norm(t.firma), ad: (K.cariler.find(c => c.no === t.cari) || t).firma }));
+// silik: carisi silinmiş. gizli: bu listeden silinmiş, istenirse geri alınır.
+const teslimler = () => Object.entries(K.takip).filter(([, t]) => t.teslim && !t.silik).map(([no, t]) => ({ no, ...t, gunK: (m => m ? `${m[3]}-${m[2]}-${m[1]}` : t.irsTarih)(t.gun.match(/(\d\d)\.(\d\d)\.(\d{4})/)), anahtar: t.cari || norm(t.firma), ad: (K.cariler.find(c => c.no === t.cari) || t).firma }));
 function fatCiz(mesaj) {
-  if (!K) return; fatCiz.son = JSON.stringify(K); const l = teslimler(), acik = l.filter(t => !t.fatTarih), kesik = l.filter(t => t.fatTarih);
+  if (!K) return; fatCiz.son = JSON.stringify(K); const hep = teslimler(), l = hep.filter(t => !t.gizli), sil = hep.filter(t => t.gizli), acik = l.filter(t => !t.fatTarih), kesik = l.filter(t => t.fatTarih);
   $('fatDI').innerHTML = `<div class="satir" role="group" aria-label="Fatura bölümleri">${[['kes', `Faturası kesilecekler (${acik.length})`], ['kesik', `Kesilenler (${kesik.length})`], ['gelen', 'Bize kesilenler (Luca)']].map(([k, a]) => `<button type="button" class="chip" data-fsek="${k}" aria-pressed="${k === sekme}">${a}</button>`).join('')}</div><p class="uiyi" id="fIyi" role="status">${mesaj || ''}</p><div id="fIc" class="uliste"></div>`;
   if (sekme === 'gelen') return gelenCiz();
   const m = new Map(); (sekme === 'kes' ? acik : kesik).sort((a, b) => a.gunK < b.gunK ? -1 : 1).forEach(t => { const k = sekme === 'kes' ? t.anahtar : `${t.anahtar}|${t.fatNo}|${t.fatTarih}`; m.set(k, [...(m.get(k) || []), t]); });
@@ -127,8 +129,9 @@ function fatCiz(mesaj) {
   $('fIc').innerHTML = gr.map((g, i) => sekme === 'kes' ? `<form class="ukutu fgr" data-i="${i}" novalidate><label class="fbas"><input type="checkbox" data-hepsi><b>${esc(g[0].ad)}</b><span class="meta">${g.length} teslimat</span></label>
       ${g.map(t => `<label class="fsat"><input type="checkbox" value="${esc(t.no)}"><span>${gunK(t.gunK)}<small class="meta">${t.irsNo ? 'İrsaliye ' + esc(t.irsNo) : 'irsaliye no yok'}</small></span><b>${t.tutar ? tl(t.tutar) : '-'}</b></label>`).join('')}
       <div class="fkes" hidden><div class="cbuyuk"><span>Seçilenlerin toplamı</span><b class="cbak" data-top></b></div><div class="iki2"><label class="f">Fatura no (isteğe bağlı)<input class="t" name="no" maxlength="40" autocomplete="off"></label><label class="f">Fatura tarihi<input class="t" name="tarih" type="date" max="${bugun()}" value="${bugun()}"></label></div>
-      <label class="fhab"><input type="checkbox" name="haber" checked> Müşteriye “Faturanız kesildi” bildirimi gönder</label>${uyeVar(g[0]) ? '' : '<p class="meta">Bu müşteri üye değil, bildirim gitmez; yalnız sizde işaretlenir.</p>'}<p class="uyari" data-h hidden></p><div class="satir"><button type="submit" class="btn dolu">✓ Faturası kesildi</button></div></div></form>`
-    : `<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>${esc(g[0].ad)}</b><b>${tl(g.reduce((a, t) => a + t.tutar, 0))}</b></div><span class="meta">Fatura ${esc(g[0].fatNo)} · ${tarihYaz(g[0].fatTarih)} · ${g.map(t => gunK(t.gunK)).join(', ')}</span><div><button type="button" class="duz" data-geri="${esc(g.map(t => t.no).join('|'))}">İşareti kaldır</button></div></div>`).join('') || `<p class="meta">${sekme === 'kes' ? 'Faturası kesilmemiş teslimat yok. Siparişte “Teslim edildi”yi işaretledikçe burada birikir.' : 'Henüz faturası kesildi diye işaretlenen teslimat yok.'}</p>`;
+      <label class="fhab"><input type="checkbox" name="haber" checked> Müşteriye “Faturanız kesildi” bildirimi gönder</label>${uyeVar(g[0]) ? '' : '<p class="meta">Bu müşteri üye değil, bildirim gitmez; yalnız sizde işaretlenir.</p>'}<p class="uyari" data-h hidden></p><div class="satir"><button type="submit" class="btn dolu">✓ Faturası kesildi</button><button type="button" class="btn kalici" data-fsil>🗑 Listeden sil</button></div><p class="meta" data-fsn hidden>Yalnız bu listeden kalkar, borcu değişmez.</p></div></form>`
+    : `<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>${esc(g[0].ad)}</b><b>${tl(g.reduce((a, t) => a + t.tutar, 0))}</b></div><span class="meta">Fatura ${esc(g[0].fatNo)} · ${tarihYaz(g[0].fatTarih)} · ${g.map(t => gunK(t.gunK)).join(', ')}</span><div><button type="button" class="duz" data-geri="${esc(g.map(t => t.no).join('|'))}">İşareti kaldır</button> <button type="button" class="duz" data-fsil="${esc(g.map(t => t.no).join('|'))}">Listeden sil</button></div></div>`).join('') || `<p class="meta">${sekme === 'kes' ? 'Faturası kesilmemiş teslimat yok. Siparişte “Teslim edildi”yi işaretledikçe burada birikir.' : 'Henüz faturası kesildi diye işaretlenen teslimat yok.'}</p>`;
+  if (sil.length) $('fIc').insertAdjacentHTML('beforeend', `<details class="ukutu"><summary><b>Listeden silinenler (${sil.length})</b></summary>${sil.map(t => `<div class="ttalep"><span><b>${esc(t.ad)}</b><br><span class="meta">${gunK(t.gunK)} · ${t.irsNo ? 'İrsaliye ' + esc(t.irsNo) : 'irsaliye no yok'} · ${tl(t.tutar)}</span></span><button type="button" class="btn" data-fgeri="${esc(t.no)}">Geri al</button></div>`).join('')}</details>`);
   $('fIc').querySelectorAll('.fgr').forEach(f => {
     const g = gr[+f.dataset.i], sec = () => [...f.querySelectorAll('.fsat input:checked')].map(x => x.value);
     f.addEventListener('change', e => { if ('hepsi' in e.target.dataset) f.querySelectorAll('.fsat input').forEach(x => { x.checked = e.target.checked; }); const s = sec(); f.querySelector('[data-hepsi]').checked = s.length === g.length; f.querySelector('.fkes').hidden = !s.length; f.querySelector('[data-top]').textContent = tl(g.filter(t => s.includes(t.no)).reduce((a, t) => a + t.tutar, 0)); });
@@ -136,6 +139,15 @@ function fatCiz(mesaj) {
       if (al(v)) fatCiz(`✓ İşaretlendi. ${h.telefon ? 'Müşterinin telefonuna bildirim gitti.' : h.eposta ? 'Telefon bildirimi açık değil, e-posta gitti.' : h.uye ? 'Müşteriye ulaşılamadı: bildirimi kapalı, e-postası yok. Hesabında görecek.' : ''}${uyeYaz(v)}`); else { const p = f.querySelector('[data-h]'); p.hidden = false; p.textContent = hata(v); } });
   });
 }
+$('fatDI').addEventListener('click', async e => {
+  const s = e.target.closest('[data-fsil]'), g = e.target.closest('[data-fgeri]'), b = s || g; if (!b) return;
+  const f = b.closest('.fgr'), nolar = g ? [g.dataset.fgeri] : f ? [...f.querySelectorAll('.fsat input:checked')].map(x => x.value) : s.dataset.fsil.split('|'); if (!nolar.length) return;
+  if (s && f) f.querySelector('[data-fsn]').hidden = false;
+  if (s && !iki(s, `Emin misiniz? ${nolar.length} teslimatı sil`)) return;
+  const v = await bekle(b, () => gonder({ islem: 'panelFaturaSil', nolar, geriAl: !!g }));
+  if (al(v)) fatCiz(g ? '✓ Listeye geri alındı.' : `✓ ${nolar.length} teslimat listeden silindi. Borcu değişmedi.`); else $('fIyi').innerHTML = `<span class="uyari">${hata(v)}</span>`;
+});
+document.addEventListener('cari-degisti', () => yukle());
 const uyeVar = t => !!t.uye || K.cariler.some(c => c.no === t.cari && c.uyeli);
 $('fatDI').addEventListener('click', async e => {
   const b = e.target.closest('[data-geri]'); if (b && iki(b, 'Emin misiniz? Kaldır')) { const v = await bekle(b, () => gonder({ islem: 'panelFaturaGeri', nolar: b.dataset.geri.split('|') })); if (al(v)) fatCiz('✓ İşaret kaldırıldı.'); else $('fIyi').innerHTML = `<span class="uyari">${hata(v)}</span>`; }

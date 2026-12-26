@@ -7,6 +7,8 @@ dialog.ed.up{max-width:900px;height:fit-content!important}
 .up input.t{box-sizing:border-box;color:var(--ink)}
 .up .iki2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .usatir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+.usatir.csecim{grid-template-columns:auto minmax(0,1fr) auto;cursor:pointer}.usatir.csecim:has(:checked){border-color:var(--r);border-width:2px;padding:11px}
+.csecim input{width:26px;height:26px;accent-color:var(--r)}.conay.csil{border-color:var(--r)}.conay p{margin:0}
 .usatir:hover{border-color:var(--g)}
 .usatir b{overflow-wrap:anywhere}
 .uliste{display:grid;gap:8px}
@@ -21,7 +23,7 @@ dialog.ed.up{max-width:900px;height:fit-content!important}
 .cbuyuk .cbak{font-size:28px}
 .cokunan{font-size:22px;font-weight:800;min-height:1.3em;font-variant-numeric:tabular-nums}
 .conay{display:grid;gap:10px;padding:16px;border-radius:14px;border:2px solid var(--g);font-size:17px}
-.conay .eskiyeni{display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-variant-numeric:tabular-nums}
+.conay .eskiyeni{display:grid;grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere;gap:4px 14px;font-variant-numeric:tabular-nums}
 .conay .eskiyeni b{text-align:right}
 .chatlar{display:grid;gap:4px;margin:0;padding-left:20px}
 .ctablo{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}

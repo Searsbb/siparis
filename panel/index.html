@@ -297,6 +297,13 @@ dialog.bg{width:min(620px,100vw - 16px)}
 .lst .ld .sil.emin{background:#c62828;border-color:#c62828;color:#fff}
 @media (prefers-color-scheme:dark){.arsivbant{background:#1c2a44;color:#cfe0ff;border-color:#33507f}.lst .ln{background:#3a3000;color:#ffe9a8}}
 .bakiye .ekb{display:grid;gap:6px}
+.bakiye small{font-weight:400;color:var(--mute);font-size:12px;line-height:1.35}
+.bakiye label.elle,.bakiye label.yok{flex-wrap:wrap}
+.bakiye .bnot{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding-bottom:4px}
+.bakiye .bnot select{flex:1 1 220px;min-width:0;max-width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px;font-size:14px}
+.bakiye .bgeri{border:0;background:none;color:var(--g);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:6px 0;cursor:pointer}
+.bakiye .ekr.notlu{flex-wrap:wrap}
+.bakdur{border-radius:10px;padding:10px 12px;background:var(--bg);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bakdur.kotu{border:1px solid #e5484d}
 .bakiye .ekr{display:flex;align-items:center;gap:6px}
 .bakiye .ekr input[type=checkbox]{width:20px;height:20px;flex:none}
 .bakiye .ekr .ad{flex:1;min-width:0;text-align:left;width:auto;font-weight:700}
@@ -530,6 +537,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <p class="uyari" id="xlBekleyen" role="status" hidden></p>
         <p class="uyari" id="xlUyari" hidden></p>
         <div class="secim" id="xlKasa" hidden></div>
+        <div class="bakdur" id="xlBakDurum" role="status" hidden></div>
         <div class="bakiye" id="xlBakiye" hidden></div>
         <div class="bakiye" id="xlEkBakiye"></div>
         <p class="not">Sağdaki sayfa Excel'e aynen yazılır. Hücrelere tıklayıp düzeltebilirsiniz. Kilo siparişleri kendiliğinden kasaya çevrilmez; 7 kg'ı geçenler sarı gösterilir. Kasaya ya da çuvala çevirmek isterseniz soldaki “Kilo / kasa” listesinden değiştirin. Değişiklikleri silip baştan oluşturmak için “Yeniden oluştur”a basın.</p>
@@ -563,7 +571,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <script src="../urunler.js?v=15"></script>
 <script src="../benzer.js?v=2"></script>
 <script src="../bot.js?v=1"></script>
-<script src="excel.js?v=21"></script>
+<script src="excel.js?v=22"></script>
 <script>
 (() => {
 const API = window.CSM_API;
@@ -1632,8 +1640,16 @@ function xlOlustur(){
   const l = xlSirali().filter(s => !(xl.cikar && xl.cikar.has(s.no)));
   const t = tarihD(xl.tarih);
   xl.model = ExcelSablon.model(l, HAFTA[t.getDay()], t, window.EXCEL_ADLARI || {}, kasaAyar(), true);
-  ExcelSablon.ekBakiye(xl.model, ekBakiyeler().filter(x => x.acik !== false));
+  xl.elle = false; cariEslestir(l);
+  ExcelSablon.ekBakiye(xl.model, ekSatirlar().filter(x => x.acik));
   xlCiz();
+}
+function bakiyeCiz(){
+  const m = xl.model;
+  const bak = Object.entries(m.sol).filter(([, v]) => v.bakiye);
+  $('xlBakiye').hidden = !bak.length;
+  $('xlBakiye').innerHTML = `<div class="bb"><b>Bakiyeler</b><span class="meta">Cari hesaptan kendiliğinden gelir, Excel'de firmanın altındaki kalın satıra yazılır. Carisi bulunmayanları siz yazın; değiştirdiğiniz yalnız o günün listesinde değişir.</span></div><div class="bl">` + (xl.arsiv ? [] : bak).map(([ref, v]) => bakiyeSatir(ref, v.bakiye)).join('') + '</div>';
+  if (!xl.arsiv) bak.forEach(([ref, v]) => { const d = bakiyeDeger(v.bakiye); if (d) xlHucre(ref).textContent = d; });
 }
 function xlCiz(){
   const m = xl.model, sol = ExcelSablon.SUTUN;
@@ -1653,11 +1669,9 @@ function xlCiz(){
   requestAnimationFrame(xlSigdir);
   $('xlBilgi').textContent = `${m.firmaSayisi} firma · ${m.sag.length} ürün çeşidi`;
   if (!xl.listeKoru) kasaListeCiz(m);
-  const bak = Object.entries(m.sol).filter(([, v]) => v.bakiye);
-  $('xlBakiye').hidden = !bak.length;
-  $('xlBakiye').innerHTML = `<div class="bb"><b>Bakiyeler</b><span class="meta">Excel'de firmanın altındaki kalın satıra yazılır. Boş bırakılan satır boş kalır.</span></div><div class="bl">` + bak.map(([ref, v]) => { const d = bakiyeOku(v.bakiye); if (d) xlHucre(ref).textContent = d; return `<label><span title="${esc(v.bakiye)}">${esc(v.bakiye)}</span><input inputmode="decimal" data-bref="${ref}" data-bfirma="${esc(v.bakiye)}" value="${esc(d)}" placeholder="₺" aria-label="${esc(v.bakiye)} bakiyesi" autocomplete="off"></label>`; }).join('') + '</div>';
+  bakiyeCiz();
   $('xlUyari').hidden = !m.tasan.length;
-  if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
+  if (m.tasan.length) $('xlUyari').textContent = `Sayfa doldu: ${m.tasan.length} satır sığmadı. Bazı siparişlerin ya da müşterilerin işaretini kaldırın ya da ikinci bir Excel oluşturun.`;
 }
 // Kilo / kasa: her firmanın ürünleri sayı + birim (kg / adet / kasa / paket / demet / çuval) olarak. Müşterinin yazdığı
 // varsayılandır (kilolar kendiliğinden kasaya çevrilmez); elle seçilen sayı ve birim Excel'e öyle yazılır. Seçimler o teslim tarihi için bu tarayıcıda saklanır.
@@ -1736,29 +1750,107 @@ function xlFirma(m, ref){ const c = ref[0], r = +ref.slice(1); for (let i = r; i
 // Bakiyeler o teslim tarihi için bu tarayıcıda saklanır; pencere kapanıp açılsa da kaybolmaz.
 const BKEY = 'csm-bakiye-v1';
 const bakiyeler = () => { try { return JSON.parse(oku(BKEY) || '{}') || {}; } catch(e){ return {}; } };
-const bakiyeOku = f => bakiyeler()[xl.tarih + '|' + f] || '';
-function bakiyeYaz(f, d){
+const bakiyeOku = f => bakiyeler()[xl.tarih + '|' + f]; // elle yazılmadıysa undefined; '' ise "boş kalsın" denmiştir
+// oto: cari hesaptan gelen yazı. Aynısı yazılırsa elle değişiklik sayılmaz, cari değiştikçe değişmeye devam eder.
+function bakiyeYaz(f, d, oto){
   const b = bakiyeler(), k = xl.tarih + '|' + f;
-  if (d) b[k] = d; else delete b[k];
+  if (d === (oto || '')) delete b[k]; else b[k] = d;
   const sinir = isoT(new Date(Date.now() - 30 * 864e5)); // 30 günden eski bakiyeleri at
   Object.keys(b).forEach(x => { if (x.slice(0, 10) < sinir) delete b[x]; });
   yaz(BKEY, JSON.stringify(b));
 }
+function bakiyeSifirla(f){ const b = bakiyeler(); delete b[xl.tarih + '|' + f]; yaz(BKEY, JSON.stringify(b)); }
+// ---- Bakiyelerin cari hesaptan gelmesi ----
+const excelAd = s => ((s || '').trim() || 'FİRMA ADI YOK').toLocaleUpperCase('tr-TR'); // Excel'deki firma adı
+// Siparişin carisi sırayla şuradan bulunur: teslimatının yazıldığı cari, siparişi veren üyenin carisi, elle seçilen cari,
+// birebir aynı ad. Benzer adla eşleştirilmez: yanlış firmanın borcu yazılmasındansa boş kalır.
+const paraYaz = k => (k < 0 ? '-' : '') + Math.floor(Math.abs(k) / 100).toLocaleString('tr-TR') + (k % 100 ? ',' + String(Math.abs(k) % 100).padStart(2, '0') : '');
+const CSKEY = 'csm-cari-secim-v1'; // elle seçilen cari: ad -> cari numarası
+const cariSecim = () => { try { return JSON.parse(oku(CSKEY) || '{}') || {}; } catch(e){ return {}; } };
+function cariSec(ad, no){ const t = cariSecim(); if (no) t[PANEL.norm(ad)] = no; else delete t[PANEL.norm(ad)]; yaz(CSKEY, JSON.stringify(t)); }
+const cariler = () => { const e = PANEL.cariElde ? PANEL.cariElde() : {}; return e.saglam && e.cariler || []; };
+function cariAdla(ad){ const n = PANEL.norm(ad), l = cariler(), c = l.find(x => x.no === cariSecim()[n]); if (c) return c; const e = l.filter(x => PANEL.norm(x.firma) === n); return e.length === 1 ? e[0] : null; }
+function cariEslestir(l){
+  xl.cari = new Map(); const liste = cariler(); if (!liste.length) return;
+  const takip = PANEL.takipElde(), uyeler = PANEL.cariElde().uyeler, bul = no => liste.find(c => c.no === no), grup = new Map();
+  l.forEach(s => {
+    const t = takip[s.no] || {}, u = t.uye && uyeler.find(x => x.no === t.uye), ad = (s.firma || '').trim();
+    const c = bul(t.cari) || (u && bul(u.cari)) || (ad ? cariAdla(ad) : null), k = excelAd(ad);
+    if (!grup.has(k)) grup.set(k, new Set()); if (c) grup.get(k).add(c);
+  });
+  grup.forEach((v, k) => { if (v.size === 1) xl.cari.set(k, [...v][0]); }); // aynı adın altında iki ayrı cari varsa yazılmaz
+}
+const bakiyeOto = f => { const c = xl.cari && xl.cari.get(excelAd(f)); return c && c.bakiye ? paraYaz(c.bakiye) : ''; };
+const bakiyeDeger = f => { const e = bakiyeOku(f); return e === undefined ? bakiyeOto(f) : e; };
+// Adı bu sözle başlayan (ya da bunun başlangıcı olan) tek cari varsa sorulur; onaylanmadan yazılmaz.
+function cariBenzer(ad){ const n = PANEL.norm(ad) + ' ', l = cariler().filter(c => { const f = PANEL.norm(c.firma) + ' '; return f.startsWith(n) || n.startsWith(f); }); return n.length > 3 && l.length === 1 ? l[0] : null; }
+const cariSor = (ad, etiket) => { const b = cariBenzer(ad); return `<span class="bnot">${b ? `<small>Carisi “${esc(b.firma)}” mı?</small><button type="button" class="bgeri" data-bcari="${esc(ad)}" value="${esc(b.no)}">Evet</button>` : ''}<select data-bcari="${esc(ad)}" aria-label="${etiket} hangi cari">${cariSecenek()}</select></span>`; };
+const cariSecenek = () => `<option value="">Carisi bulunamadı, seçin</option>` + cariler().slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr')).map(c => `<option value="${esc(c.no)}">${esc(c.firma)}</option>`).join('');
+function bakiyeSatir(ref, f){
+  const c = xl.cari.get(excelAd(f)), elle = bakiyeOku(f) !== undefined;
+  const not = c ? (elle ? `<span class="bnot"><small>Elle yazıldı. Caride: ${c.bakiye ? paraYaz(c.bakiye) : 'borcu yok'}</small><button type="button" class="bgeri" data-bgeri="${esc(f)}">Caridekini yaz</button></span>` : c.bakiye ? '' : '<span class="bnot"><small>Caride borcu yok, boş kalır.</small></span>')
+    : cariler().length ? cariSor(f, esc(f)) : '';
+  return `<label class="${not ? 'elle' : ''}"><span title="${esc(f)}">${esc(f)}</span><input inputmode="decimal" data-bref="${ref}" data-bfirma="${esc(f)}" value="${esc(bakiyeDeger(f))}" placeholder="₺" aria-label="${esc(f)} bakiyesi" autocomplete="off">${not}</label>`;
+}
+// Ekran açılınca bakiyeler yeniden alınır; gelene kadar indirme ve yazdırma beklenir ki eski rakam kağıda çıkmasın.
+let bakSira = 0;
+async function bakiyeAl(){
+  if (!PANEL.cariTazele) return; const ben = ++bakSira, dugme = k => { $('xlIndir').disabled = $('xlYazdir').disabled = k; };
+  dugme(true); bakDurum('Bakiyeler cari hesaptan alınıyor…');
+  const v = await Promise.race([PANEL.cariTazele(), new Promise(r => setTimeout(() => r({}), 10000))]); if (ben !== bakSira) return;
+  dugme(false); const e = PANEL.cariElde();
+  bakDurum(!e.saglam ? 'Cari tablosunda elle değiştirilmiş kayıt var. Bakiyeler kendiliğinden yazılmadı, Cari hesap sayfasına bakın.' : v.ok ? '' : e.cariler ? 'Bakiyeler güncellenemedi, son görülen rakamlar yazılı.' : 'Bakiyeler cari hesaptan alınamadı.', true);
+}
+function bakDurum(yazi, kotu){ const k = $('xlBakDurum'); k.hidden = !yazi || !!xl.arsiv; k.classList.toggle('kotu', !!kotu); k.innerHTML = yazi ? `<span>${esc(yazi)}</span>${kotu ? '<button type="button" class="btn sade" id="bakTekrar">Tekrar dene</button>' : ''}` : ''; }
+$('xlBakDurum').addEventListener('click', e => { if (e.target.closest('#bakTekrar')) bakiyeAl(); });
+const bakIz = () => JSON.stringify([[...(xl.cari || [])].map(([k, c]) => [k, c.no, c.bakiye]), ekSatirlar()]);
+// Yeni rakamlar gelince sayfa yeniden çizilir. Hücrelerde elle düzeltme varsa onlara dokunulmaz, yalnız firma bakiyeleri değişir.
+document.addEventListener('cari-geldi', () => {
+  if (!$('xl').open || xl.arsiv || !xl.model) return;
+  const once = xl.iz, l = xlSirali().filter(s => !(xl.cikar && xl.cikar.has(s.no))); cariEslestir(l); xl.iz = bakIz(); if (once === xl.iz) return;
+  if (!xl.elle) { xl.listeKoru = true; xlOlustur(); xl.listeKoru = false; }
+  else Object.entries(xl.model.sol).filter(([, v]) => v.bakiye).forEach(([ref, v]) => { const d = bakiyeDeger(v.bakiye), i = $('xlBakiye').querySelector(`[data-bref="${ref}"]`); xlHucre(ref).textContent = d; if (i) i.value = d; });
+  ekBakiyeCiz();
+});
 // Sipariş vermeyen müşterilerin bakiyeleri: kısa ad + bakiye ("ASP 5.125,02"). Liste bu tarayıcıda saklanır ve her gün
 // aynen gelir; o gün listeye yazılmasını istemediğiniz müşterinin işaretini kaldırın. Excel'de E sütununun en altına yazılır.
 const EBKEY = 'csm-ek-bakiye-v1';
 const ekBakiyeler = () => { try { const l = JSON.parse(oku(EBKEY) || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } };
 const ekBakiyeKaydet = l => yaz(EBKEY, JSON.stringify(l.slice(0, 40)));
+// Carisinde borcu ya da alacağı olup o gün siparişi olmayan herkes kendiliğinden gelir. Elle eklenen müşterinin carisi varsa rakamı
+// oradan alınır, yoksa yazılan kalır. Kısa ad ve işaret cari numarasıyla bu tarayıcıda saklanır.
+const CEKEY = 'csm-cari-ek-v1';
+const cariEk = () => { try { return JSON.parse(oku(CEKEY) || '{}') || {}; } catch(e){ return {}; } };
+function cariEkYaz(no, deger){ const t = cariEk(); t[no] = { ...t[no], ...deger }; yaz(CEKEY, JSON.stringify(t)); }
+// Uzun firma adı hücreye bakiyesiyle birlikte sığana kadar sondan kelime kelime kısalır ("KÖŞE KAFE RESTORAN" → "KÖŞE KAFE").
+function kisaAd(firma, bakiye){
+  const w = firma.trim().toLocaleUpperCase('tr').split(/\s+/), sigar = ad => ExcelSablon.ekSigar(`${ad} ${bakiye}`);
+  while (w.length > 1 && !sigar(w.join(' '))) w.pop();
+  let ad = w.join(' '); while (ad.length > 3 && !sigar(ad)) ad = ad.slice(0, -1); return ad;
+}
+function ekSatirlar(){
+  const elle = ekBakiyeler().map((x, i) => ({ x, i, c: x.ad ? cariAdla(x.ad) : null })), ayar = cariEk(), gunde = new Set([...(xl.cari || new Map()).values()].map(c => c.no));
+  const l = cariler().filter(c => c.durum !== 'Kapalı' && c.bakiye && !gunde.has(c.no)).sort((a, b) => a.firma.localeCompare(b.firma, 'tr')).map(c => {
+    const e = elle.find(y => y.c && y.c.no === c.no), a = ayar[c.no] || {}, oto = paraYaz(c.bakiye), g = bakiyeOku('cari:' + c.no), bakiye = g === undefined ? oto : g;
+    return { no: c.no, firma: c.firma, oto, bakiye, elle: g !== undefined, ozelAd: a.ad || e && e.x.ad || '', ad: a.ad || e && e.x.ad || kisaAd(c.firma, bakiye), acik: a.acik !== undefined ? a.acik : !(e && e.x.acik === false) };
+  });
+  l.forEach(x => { if (!x.ozelAd && l.some(y => y !== x && y.ad === x.ad)) x.cift = true; }); l.forEach(x => { if (x.cift) x.ad = x.firma.toLocaleUpperCase('tr'); }); // kısalınca aynı kalanlar tam yazılır
+  return l.concat(elle.filter(y => !y.c).map(({ x, i }) => ({ i, ad: x.ad || '', bakiye: x.bakiye || '', acik: x.acik !== false })));
+}
 function ekBakiyeCiz(){
-  const l = ekBakiyeler();
-  $('xlEkBakiye').innerHTML = `<div class="bb"><b>Sipariş vermeyen müşterilerin bakiyeleri</b><span class="meta">Kısa adı ve bakiyesiyle E sütununun en altına yazılır (ör. “ASP 5.125,02”). İşareti kaldırılan o gün yazılmaz.</span></div>`
-    + `<div class="ekb">` + l.map((x, i) => `<div class="ekr" data-ei="${i}"><input type="checkbox" data-ek="acik"${x.acik !== false ? ' checked' : ''} aria-label="${esc(x.ad || 'Müşteri')} listeye yazılsın"><input class="ad" data-ek="ad" value="${esc(x.ad || '')}" placeholder="Kısa ad (ör. ASP)" maxlength="16" aria-label="Müşterinin kısa adı" autocomplete="off"><input data-ek="bakiye" inputmode="decimal" value="${esc(x.bakiye || '')}" placeholder="₺" aria-label="${esc(x.ad || 'Müşteri')} bakiyesi" autocomplete="off"><button type="button" class="eksil" data-eksil aria-label="${esc(x.ad || 'Müşteri')} sil">✕</button></div>`).join('')
+  const l = ekSatirlar(), cariVar = cariler().length;
+  $('xlEkBakiye').innerHTML = `<div class="bb"><b>Sipariş vermeyen müşterilerin bakiyeleri</b><span class="meta">Carisinde borcu olanlar kendiliğinden gelir. Kısa adı ve bakiyesiyle E sütununun en altına yazılır (ör. “ASP 5.125,02”). İşareti kaldırılan yazılmaz.</span></div>`
+    + `<div class="ekb">` + l.map(x => { const ad = esc(x.firma || x.ad || 'Müşteri'), not = x.no ? (x.elle ? `<span class="bnot"><small>Elle yazıldı. Caride: ${x.oto}</small><button type="button" class="bgeri" data-bgeri="cari:${esc(x.no)}">Caridekini yaz</button></span>` : '') : x.ad && cariVar ? cariSor(x.ad, ad) : '';
+      return `<div class="ekr${not ? ' notlu' : ''}" ${x.no ? `data-ec="${esc(x.no)}" data-oto="${x.oto}"` : `data-ei="${x.i}"`}><input type="checkbox" data-ek="acik"${x.acik ? ' checked' : ''} aria-label="${ad} listeye yazılsın"><input class="ad" data-ek="ad" value="${esc(x.ad)}" placeholder="Kısa ad (ör. ASP)" maxlength="${x.no ? 40 : 16}" title="${ad}" aria-label="${ad} kısa adı" autocomplete="off"><input data-ek="bakiye" inputmode="decimal" value="${esc(x.bakiye)}" placeholder="₺" aria-label="${ad} bakiyesi" autocomplete="off">${x.no ? '' : `<button type="button" class="eksil" data-eksil aria-label="${ad} sil">✕</button>`}${not}</div>`; }).join('')
     + `</div><button type="button" class="btn sade" id="ekBakiyeEkle">+ Müşteri ekle</button>`;
 }
 $('xlEkBakiye').addEventListener('change', e => {
-  const satir = e.target.closest('.ekr'); if (!satir) return;
-  const l = ekBakiyeler(), i = Number(satir.dataset.ei), k = e.target.dataset.ek; if (!l[i] || !k) return;
-  l[i][k] = k === 'acik' ? e.target.checked : e.target.value.trim(); ekBakiyeKaydet(l); xlOlustur();
+  const satir = e.target.closest('.ekr'), k = e.target.dataset.ek; if (!satir || !k) return;
+  const d = k === 'acik' ? e.target.checked : e.target.value.trim(), no = satir.dataset.ec;
+  if (no) { if (k === 'bakiye') bakiyeYaz('cari:' + no, d, satir.dataset.oto); else cariEkYaz(no, { [k]: d }); }
+  else { const l = ekBakiyeler(), i = Number(satir.dataset.ei); if (!l[i]) return; l[i][k] = d; ekBakiyeKaydet(l); }
+  xlOlustur();
+  if (k !== 'acik') setTimeout(() => { if (!$('xlEkBakiye').contains(document.activeElement)) ekBakiyeCiz(); }, 0); // başka bir kutuya geçildiyse yazı bölünmez
 });
 $('xlEkBakiye').addEventListener('click', e => {
   if (e.target.closest('#ekBakiyeEkle')){
@@ -1766,13 +1858,19 @@ $('xlEkBakiye').addEventListener('click', e => {
     const s = $('xlEkBakiye').querySelectorAll('.ekr .ad'); if (s.length) s[s.length - 1].focus(); return;
   }
   const sil = e.target.closest('[data-eksil]'); if (!sil) return;
-  const l = ekBakiyeler(); l.splice(Number(sil.closest('.ekr').dataset.ei), 1); ekBakiyeKaydet(l); ekBakiyeCiz(); xlOlustur();
+  const l = ekBakiyeler(); l.splice(Number(sil.closest('.ekr').dataset.ei), 1); ekBakiyeKaydet(l); xlOlustur(); ekBakiyeCiz();
+});
+// İki bölümde de: cari seçmek ve elle yazılanı bırakıp caridekine dönmek
+['xlBakiye', 'xlEkBakiye'].forEach(id => {
+  $(id).addEventListener('change', e => { const b = e.target.closest('[data-bcari]'); if (!b || !b.value) return; cariSec(b.dataset.bcari, b.value); xlOlustur(); ekBakiyeCiz(); });
+  $(id).addEventListener('click', e => { const b = e.target.closest('button[data-bgeri],button[data-bcari]'); if (!b) return; e.preventDefault(); if (b.dataset.bcari) cariSec(b.dataset.bcari, b.value); else bakiyeSifirla(b.dataset.bgeri); xlOlustur(); ekBakiyeCiz(); });
 });
 $('xlEkBakiye').addEventListener('focusin', e => { if (e.target.matches('input[data-ek="bakiye"]')) setTimeout(() => e.target.select(), 0); });
 const xlHucre = ref => $('xlSayfa').querySelector(`td[data-ref="${ref}"]`);
-$('xlBakiye').addEventListener('input', e => { const i = e.target.closest('[data-bref]'); if (!i) return; const d = i.value.trim(); xlHucre(i.dataset.bref).textContent = d; bakiyeYaz(i.dataset.bfirma, d); });
+$('xlBakiye').addEventListener('input', e => { const i = e.target.closest('[data-bref]'); if (!i) return; const d = i.value.trim(); xlHucre(i.dataset.bref).textContent = d; bakiyeYaz(i.dataset.bfirma, d, bakiyeOto(i.dataset.bfirma)); });
+$('xlBakiye').addEventListener('change', e => { if (e.target.closest('[data-bref]')) setTimeout(() => { if (!$('xlBakiye').contains(document.activeElement)) bakiyeCiz(); }, 0); });
 $('xlBakiye').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
-$('xlSayfa').addEventListener('input', e => { const td = e.target.closest('td[data-ref]'); if (!td) return; const i = $('xlBakiye').querySelector(`[data-bref="${td.dataset.ref}"]`); if (i){ i.value = td.textContent.trim(); bakiyeYaz(i.dataset.bfirma, i.value); } });
+$('xlSayfa').addEventListener('input', e => { const td = e.target.closest('td[data-ref]'); xl.elle = true; if (!td) return; const i = $('xlBakiye').querySelector(`[data-bref="${td.dataset.ref}"]`); if (i){ i.value = td.textContent.trim(); bakiyeYaz(i.dataset.bfirma, i.value, bakiyeOto(i.dataset.bfirma)); } });
 // Firma adının yanındaki parça sayısı ("PİLİTA (12)"): hücrenin yazısına karışmaz, ad düzenlenirken sayı bozulmaz.
 function parcaGoster(ref){
   const v = xl.model.sol[ref], td = xlHucre(ref); if (!v || !td || !v.kalin || v.parca == null) return;
@@ -1814,9 +1912,9 @@ function xlAc(tarih){
   xl.tarih = tarih || (/^\d{4}-/.test(filtre.tarih) ? filtre.tarih : (tarihler.find(t => say[t]) || tarihler[0]));
   if (!tarihler.includes(xl.tarih)) tarihler.push(xl.tarih);
   $('xlGun').innerHTML = tarihler.sort().map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === xl.tarih}">${esc(tarihUzun(t))} <small>(${say[t] || 0})</small></button>`).join('');
-  xlSecimCiz(); ekBakiyeCiz(); xlOlustur();
+  xlSecimCiz(); xlOlustur(); ekBakiyeCiz();
   if (!$('xl').open) $('xl').showModal();
-  document.dispatchEvent(new CustomEvent('excel-acildi', { detail: xl.tarih }));
+  document.dispatchEvent(new CustomEvent('excel-acildi', { detail: xl.tarih })); xl.iz = bakIz(); bakiyeAl();
   requestAnimationFrame(xlSigdir);
 }
 $('excelAc').addEventListener('click', () => xlAc());
@@ -1824,7 +1922,7 @@ $('xlGun').addEventListener('click', e => { const b = e.target.closest('[data-t]
 $('xlSecim').addEventListener('change', e => {
   const i = e.target.closest('input[data-xno]'); if (!i) return;
   if (i.checked) xl.cikar.delete(i.dataset.xno); else xl.cikar.add(i.dataset.xno);
-  xlOlustur();
+  xlOlustur(); ekBakiyeCiz();
 });
 $('xlSecim').addEventListener('click', e => {
   if (e.target.closest('[data-xsifir]')){ xlSiraYaz(null); xlSecimCiz(); xlOlustur(); return; }
@@ -1861,7 +1959,7 @@ const xlBirak = e => {
 };
 $('xlSecim').addEventListener('pointerup', xlBirak);
 $('xlSecim').addEventListener('pointercancel', xlBirak);
-$('xlYeniden').addEventListener('click', xlOlustur);
+$('xlYeniden').addEventListener('click', () => { xlOlustur(); ekBakiyeCiz(); });
 $('xlKapat').addEventListener('click', () => $('xl').close());
 $('xlSayfa').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 let jszipYuk = null;
@@ -2015,7 +2113,7 @@ function arsivModu(acik){
   if (!acik) xl.arsiv = null;
   $('xlArsivBant').hidden = !acik;
   ['xlGunKutu', 'xlSecim', 'xlKasa', 'xlEkBakiye', 'xlYeniden'].forEach(id => { const el = $(id); if (el) el.style.display = acik ? 'none' : ''; });
-  if (acik) { $('xlBakiye').hidden = true; $('xlUyari').hidden = true; }
+  if (acik) { bakSira++; $('xlIndir').disabled = $('xlYazdir').disabled = false; $('xlBakDurum').hidden = true; $('xlBakiye').hidden = true; $('xlUyari').hidden = true; }
 }
 $('xl').addEventListener('click', e => { if (e.target.closest('#arsivCik')) { const t = xl.tarih; arsivModu(false); xlAc(t); } });
 // Ses: yeni sipariş gelince kısa bir zil (tarayıcılar sesi sayfaya ilk dokunuştan sonra açar)
@@ -2082,12 +2180,12 @@ else {
 }
 })();
 </script>
-<link rel="stylesheet" href="uyeler.css?v=8">
+<link rel="stylesheet" href="uyeler.css?v=9">
 <link rel="stylesheet" href="duzen.css?v=3">
 <script src="hesap.js?v=3"></script>
-<script src="uyeler.js?v=8"></script>
+<script src="uyeler.js?v=9"></script>
 <script src="guvenlik.js?v=3"></script>
-<script src="takip.js?v=7"></script>
+<script src="takip.js?v=8"></script>
 <script src="duzen.js?v=4"></script>
 </body>
 </html>

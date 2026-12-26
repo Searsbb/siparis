@@ -36,6 +36,9 @@
   const genislik = t => [...String(t)].reduce((a, c) => a + (/\d/.test(c) ? 556 : (ARIAL[c] || 600)), 0) * 10 * 96 / 72 / 1000;
   const SUTUN_GENISLIK = { A: 14.99, B: 14.99, C: 15.13, D: 14.41, E: 13.99 }; // şablondaki sütun genişlikleri
   const sigar = (t, sutun) => genislik(t) <= SUTUN_GENISLIK[sutun || 'A'] * 7.33 + 0.5;
+  // Sipariş vermeyenlerin satırı ("PİLİTA 5.125,02") E sütununa sığıyor mu. Büyük harflerin gerçek Arial genişliğiyle ölçülür.
+  const DUZ_BUYUK = { ' ': 278, '-': 333, '.': 278, ',': 278, C: 722, D: 722, F: 611, G: 778, H: 722, I: 278, J: 500, L: 556, M: 833, N: 722, O: 778, Q: 778, R: 722, T: 611, U: 722, W: 944, Z: 611 };
+  const ekSigar = t => [...String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((a, c) => a + (/\d/.test(c) ? 556 : DUZ_BUYUK[c] || 667), 0) * 10 * 96 / 72 / 1000 <= SUTUN_GENISLIK.E * 7.33 - 4;
   // Firma adının yanındaki parça sayısı: "PİLİTA (12)". Ad kalın 9 punto, parantez ince 7 punto yazılır. Ad uzunsa sığana kadar
   // en az 7 puntoya küçültülür; yine sığmazsa sayı başa alınır ki hücrenin sonunda kesilip kaybolmasın: "(12) ÇOK UZUN AD".
   const ARIAL_KALIN = { ' ': 278, A: 722, B: 722, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 556, K: 722, L: 611, M: 833,
@@ -364,7 +367,8 @@
   }
 
   // O gün sipariş vermeyen müşterilerin bakiyeleri ("ASP 5.125,02"): dükkânın düzenindeki gibi E sütununun en altına,
-  // alt alta yazılır. E'nin altı doluysa altı boş olan başka bir sütun (sağdan sola) kullanılır; yer yoksa taşanlara eklenir.
+  // alt alta yazılır. E'nin altı doluysa altı boş olan başka bir sütun (sağdan sola) kullanılır. Hiçbir sütuna tek başına
+  // sığmıyorsa boş yerlere sağdan sola bölünerek yazılır; kalan olursa taşanlara eklenir.
   function ekBakiye(m, liste) {
     const l = (liste || []).map(x => ({ ad: String(x.ad || '').trim(), bakiye: String(x.bakiye || '').trim() })).filter(x => x.ad && x.bakiye);
     if (!l.length) return m;
@@ -378,7 +382,15 @@
         return m;
       }
     }
-    l.forEach(x => m.tasan.push(`${x.ad} ${x.bakiye}`));
+    let kalan = l;
+    for (let si = SUTUN.length - 1; si >= 0 && kalan.length; si--) {
+      const c = SUTUN[si];
+      let enAlt = 0; for (let r = ILK; r <= SON + 1; r++) if (m.sol[c + r]) enAlt = r;
+      const k = Math.min(kalan.length, Math.max(0, SON - (enAlt ? enAlt + 2 : ILK) + 1));
+      kalan.slice(0, k).forEach((x, i) => { m.sol[c + (SON - k + 1 + i)] = { yazi: `${x.ad} ${x.bakiye}`, kalin: false, ekBakiye: true }; });
+      kalan = kalan.slice(k);
+    }
+    kalan.forEach(x => m.tasan.push(`${x.ad} ${x.bakiye}`));
     return m;
   }
 
@@ -425,6 +437,6 @@
     return zip.generateAsync({ type: cikti || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
   }
 
-  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ekBakiye, adBicim, satirParca, firmaParca, ILK, SON, SUTUN };
+  const api = { model, yaz, teslimTarihi, firmalar, toplamlar, cevir, adBul, ekBakiye, adBicim, satirParca, firmaParca, ekSigar, ILK, SON, SUTUN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.ExcelSablon = api;
 })(typeof window !== 'undefined' ? window : globalThis);
