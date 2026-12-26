@@ -77,7 +77,9 @@ dialog.ed.kucuk2{max-width:760px;height:fit-content!important}
 .sil1 small{display:block;color:var(--mute)}
 .fark .ek{color:var(--g);font-weight:600}.fark .cik{color:var(--r);font-weight:600}.fark .deg{color:light-dark(#a35f00,#ffc266);font-weight:600}
 .rozet.cift{background:color-mix(in srgb,#f0954a 25%,transparent);color:light-dark(#9a4f00,#ffc08a)}
-.denemeust{border:2px solid var(--g);border-radius:12px;padding:12px}
+.dform{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.esit.sor{border:2px solid var(--g);gap:10px}
+#denemeBolum{border:2px solid var(--g);border-radius:12px;padding:12px;margin-top:4px}
 .deneme .dsag{display:flex;flex-direction:column;gap:8px;min-width:200px}
 .kart .secbox{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--r);cursor:pointer}
 .kart .secbox input{width:22px;height:22px;accent-color:var(--r)}
@@ -414,13 +416,28 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <div class="satir"><button type="button" class="btn dolu" id="esitleBtn">🌐 Siteye eşitle</button><button type="button" class="btn sade" id="baglantiAc">⚙ Bağlantı</button></div>
       </div>
       <div class="esit" id="esitSonuc" role="status" hidden></div>
-      <p class="meta" style="margin:0">Eklediğiniz, kaldırdığınız ya da sildiğiniz ürün sipariş sayfasında hemen değişir. Ana sitede de değişmesi için “Siteye eşitle”ye basın; yeni eklenen ürünlerin beyaz arka planlı fotoğrafı o sırada üretilir.</p>
+      <p class="meta" style="margin:0">Eklediğiniz, kaldırdığınız ya da sildiğiniz ürün sipariş sayfasında hemen değişir. Ana sitede de değişmesi için “Siteye eşitle”ye basın; deneme fotoğrafı eklenmemiş yeni ürünlerin beyaz arka planlı fotoğrafı o sırada üretilir.</p>
       <b style="font-size:15px">Yeni ürün ekle</b>
       <label class="f">Ürün adı<input class="t" id="ukAd" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane"></label>
       <div class="f"><span style="font-weight:600;font-size:14px">Kategori</span><div class="satir" id="ukKat"><button type="button" class="chip" data-k="s" aria-pressed="true">🍅 Sebzeler</button><button type="button" class="chip" data-k="o" aria-pressed="false">🌿 Otlar</button><button type="button" class="chip" data-k="m" aria-pressed="false">🍋 Meyveler</button></div></div>
-      <div class="f"><span style="font-weight:600;font-size:14px">Birim</span><div class="satir" id="ukBirim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button></div></div>
+      <div class="f"><span style="font-weight:600;font-size:14px">Birim <span class="meta" style="font-weight:400">(istediğiniz kadar seçin)</span></span><div class="satir" id="ukBirim" role="group" aria-label="Birim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="çuval" aria-pressed="false">çuval</button></div></div>
       <div class="ukek"><button type="submit" class="btn dolu" id="ukKaydet">Ürünü ekle</button><span class="top2" id="ukDurum"></span></div>
       <p class="uyari" id="ukHata" hidden></p>
+      <div class="esit sor" id="ukSor" role="status" hidden></div>
+      <section class="bgb denemeust" id="denemeBolum" aria-labelledby="denemeBaslik">
+        <h3 id="denemeBaslik">📷 Deneme fotoğrafı</h3>
+        <p class="meta" style="margin:0">Ürünün adını yazıp “Fotoğraf üret”e basın. Beğenirseniz ürünü bu fotoğrafla ekleyin; beğenmezseniz yeniden üretin, hiçbir şey değişmez. Her üretim günlük kaliteli fotoğraf hakkından bir tane düşer.</p>
+        <div class="satir"><input class="t" id="denemeAd" list="denemeUrunler" autocomplete="off" maxlength="60" placeholder="Örnek: Kestane" aria-label="Fotoğrafı üretilecek ürün" style="flex:1;min-width:160px"><datalist id="denemeUrunler"></datalist><button type="button" class="btn dolu" id="denemeBtn">Fotoğraf üret</button></div>
+        <p class="uyari" id="denemeHata" role="alert" style="margin:0" hidden></p>
+        <div class="deneme" id="denemeKutu" hidden><img id="denemeImg" alt="Deneme fotoğrafı" width="240" height="240"><div class="dsag"><span class="meta" id="denemeYazi"></span><button type="button" class="btn dolu" id="denemeYeni">✓ Beğendim, bunu ekle</button><button type="button" class="btn dolu" id="denemeEkle" hidden>✓ Bu fotoğrafı ürüne ekle</button><button type="button" class="btn" id="denemeTekrar">↻ Beğenmedim, yeniden üret</button><span class="meta" id="denemeSonuc" role="status"></span></div></div>
+        <div class="dform" id="dForm" hidden>
+          <label class="f">Ürün adı<input class="t" id="dAd" autocomplete="off" maxlength="60"></label>
+          <div class="f"><span style="font-weight:600;font-size:14px">Kategori</span><div class="satir" id="dKat" role="group" aria-label="Kategori"><button type="button" class="chip" data-k="s" aria-pressed="true">🍅 Sebzeler</button><button type="button" class="chip" data-k="o" aria-pressed="false">🌿 Otlar</button><button type="button" class="chip" data-k="m" aria-pressed="false">🍋 Meyveler</button></div></div>
+          <div class="f"><span style="font-weight:600;font-size:14px">Birim <span class="meta" style="font-weight:400">(istediğiniz kadar seçin)</span></span><div class="satir" id="dBirim" role="group" aria-label="Birim"><button type="button" class="chip" data-u="kg" aria-pressed="true">kg</button><button type="button" class="chip" data-u="adet" aria-pressed="false">adet</button><button type="button" class="chip" data-u="demet" aria-pressed="false">demet</button><button type="button" class="chip" data-u="kasa" aria-pressed="false">kasa</button><button type="button" class="chip" data-u="paket" aria-pressed="false">paket</button><button type="button" class="chip" data-u="çuval" aria-pressed="false">çuval</button></div></div>
+          <div class="ukek"><button type="button" class="btn dolu" id="dKaydet">Sipariş sayfasına ekle</button><button type="button" class="btn sade" id="dVazgec">Vazgeç</button></div>
+          <p class="uyari" id="dHata" role="alert" style="margin:0" hidden></p>
+        </div>
+      </section>
       <section class="ukt" aria-label="Tüm ürünler">
         <div class="ukb"><b style="font-size:15px">Tüm ürünler</b><span class="meta" id="ukSayi"></span></div>
         <input class="t" id="ukAra" type="search" placeholder="Ürün ara" aria-label="Ürün ara" autocomplete="off">
@@ -436,13 +453,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
     <div class="eb"><h2 id="bgBaslik">Site ve fotoğraf bağlantısı</h2><button type="button" class="btn sade" id="bgKapat" aria-label="Kapat">✕</button></div>
     <div class="ic">
       <p class="uyari" id="bgMesaj" hidden></p>
-      <section class="bgb denemeust" id="denemeBolum">
-        <h3>📷 Deneme fotoğrafı</h3>
-        <p class="meta">Ürünün adını yazın ya da listeden seçin, “Fotoğraf üret”e basın. Beğenirseniz “Bu fotoğrafı ürüne ekle” ile sitedeki fotoğrafı bununla değişir; beğenmezseniz yeniden üretin, sitede hiçbir şey değişmez. Her üretim günlük kaliteli fotoğraf hakkından bir tane düşer.</p>
-        <div class="satir"><input class="t" id="denemeAd" list="denemeUrunler" autocomplete="off" placeholder="Örnek: Kestane" style="flex:1;min-width:160px"><datalist id="denemeUrunler"></datalist><button type="button" class="btn dolu" id="denemeBtn">Fotoğraf üret</button></div>
-        <div class="deneme" id="denemeKutu" hidden><img id="denemeImg" alt="Deneme fotoğrafı" width="240" height="240"><div class="dsag"><span class="meta" id="denemeYazi"></span><button type="button" class="btn dolu" id="denemeEkle">✓ Bu fotoğrafı ürüne ekle</button><button type="button" class="btn" id="denemeTekrar">↻ Beğenmedim, yeniden üret</button><span class="meta" id="denemeSonuc" role="status"></span></div></div>
-      </section>
-      <details class="bgb" id="bagDetay"><summary><b>⚙ Bağlantı ayarları</b> <span class="meta" id="bagOzet"></span></summary>
+      <details class="bgb" id="bagDetay" open><summary><b>⚙ Bağlantı ayarları</b> <span class="meta" id="bagOzet"></span></summary>
       <section class="bgb">
         <h3>Ana site (WordPress)</h3>
         <p class="meta" id="wpDurum"></p>
@@ -585,7 +596,7 @@ async function yukle(sessiz){
     if (Array.isArray(v.firmaSira) && v.firmaSira.length) firmaSira = v.firmaSira.map(String);
     if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); if ($('silD').open) silinenleriCiz(); }
     if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); if ($('listelerD').open) listeleriCiz(); setTimeout(() => gunSonuSor(), 800); }
-    ekKatalog(v.ekUrunler);
+    ekKatalog(v.ekUrunler, v.birimler);
     if (!wpDonusBakildi) wpDonusIsle();
     if ($('uk').open) siteDurumCiz();
     botUyari = v.uyari || null;
@@ -1011,8 +1022,19 @@ document.addEventListener('click', e => {
 });
 // ---- Ürünler penceresi (ekle / kaldır) ----
 const KAT_AD = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
-let uk = { k: 's', u: 'kg' };
-function ukBoya(){ document.querySelectorAll('#ukKat [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === uk.k))); document.querySelectorAll('#ukBirim [data-u]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === uk.u))); }
+// Yeni ürün iki yerden eklenir: "Yeni ürün ekle" (uk) ve deneme fotoğrafı (dy). İkisinde de tür bir tane, birim bir ya da birkaç tanedir.
+const EK_BIRIM = ['kg', 'adet', 'demet', 'kasa', 'paket', 'çuval'];
+const uk = { k: 's', u: ['kg'] }, dy = { k: 's', u: ['kg'] };
+function secimBoya(x, kat, birim){
+  $(kat).querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === x.k)));
+  $(birim).querySelectorAll('[data-u]').forEach(b => b.setAttribute('aria-pressed', String(x.u.includes(b.dataset.u))));
+}
+function secimBagla(x, kat, birim){
+  $(kat).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b){ x.k = b.dataset.k; secimBoya(x, kat, birim); } });
+  $(birim).addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const u = b.dataset.u; x.u = EK_BIRIM.filter(y => y === u ? !x.u.includes(u) : x.u.includes(y)); secimBoya(x, kat, birim); });
+}
+const ukBoya = () => secimBoya(uk, 'ukKat', 'ukBirim'), dyBoya = () => secimBoya(dy, 'dKat', 'dBirim');
+secimBagla(uk, 'ukKat', 'ukBirim'); secimBagla(dy, 'dKat', 'dBirim');
 // Fotoğraf ve ana site kaydı otomatik görevle hazırlanır; hazır olup olmadığı ana siteden aynı adlı ürüne bakılarak anlaşılır.
 const WP_API = 'https://public-api.wordpress.com/wp/v2/sites/236159723/posts';
 const siteFoto = {};
@@ -1033,7 +1055,7 @@ async function siteDurumAra(){
 const ukGorunum = { q: '', s: '' };
 function ukListeCiz(araBitti){
   const satirlar = KAT_TEMEL.map(k => ({ tur: 'k', c: k.c, n: k.n, u: k.u, img: k.img }))
-    .concat(ekListe.map(([c, n, p, u, id]) => ({ tur: 'e', c, n, u, id })))
+    .concat(ekListe.map(r => ({ tur: 'e', c: r[0], n: r[1], u: ekUb(r).join(', '), id: r[4] })))
     .map(x => Object.assign(x, { gizli: gizliMi(x.n), silinen: silinenMi(x.n) }))
     .filter(x => !x.silinen);
   const kaldirilan = satirlar.filter(x => x.gizli).length;
@@ -1074,8 +1096,8 @@ function siteDurumCiz(){
   $('wpDurum').textContent = d.wpBagli ? '✓ Bağlı. Yeniden bağlanmak isterseniz aşağıdaki düğmeye basın.' : 'Bağlı değil.' + (d.wpSecretVar ? ' Gizli anahtar kayıtlı; “WordPress’e bağlan”a basıp onaylayın.' : '');
   $('cfDurum').textContent = d.cfBagli ? `✓ Bağlı. Bugün ${kalan} kaliteli fotoğraf hakkı kaldı (günde ${d.kleinGunluk || 7}; bitince o gün hızlı modelle devam eder).` : 'Bağlı değil.';
 }
-function esitSonucCiz(v){
-  const k = $('esitSonuc'); k.hidden = false; k.classList.toggle('hata', !v.ok);
+function esitSonucCiz(v, k){
+  k.hidden = false; k.classList.toggle('hata', !v.ok);
   if (!v.ok){
     k.textContent = v.hata === 'wp-bagli-degil' ? 'Önce “⚙ Bağlantı”dan WordPress’e bağlanın.' : v.hata === 'liste' ? 'Ürün listesi eksik göründüğü için siteye dokunulmadı. Sayfayı yenileyip tekrar deneyin.'
       : 'Eşitlenemedi' + (v.mesaj ? ': ' + v.mesaj : '. Tekrar deneyin.');
@@ -1086,25 +1108,42 @@ function esitSonucCiz(v){
     bol('Siteye eklendi', v.eklendi) + bol('Sırada bekliyor (bir sonraki “Siteye eşitle”de eklenecek)', v.bekleyen) + bol('Sitede bulunamadı', v.sitedeYok) + bol('Sorunlar', v.hatalar);
   k.innerHTML = '<b>✓ Ana site eşitlendi.</b>' + (ic || '<div>Sitede değiştirilecek bir şey yoktu.</div>');
 }
-$('esitleBtn').addEventListener('click', async () => {
+// k: sonucun yazılacağı kutu (üstteki "Siteye eşitle" ya da ürün eklenince çıkan soru)
+let esitleniyor = false;
+async function siteEsitle(k){
+  if (esitleniyor) return;
+  esitleniyor = true;
   const b = $('esitleBtn'); b.disabled = true; b.textContent = 'Eşitleniyor…';
-  $('esitSonuc').hidden = false; $('esitSonuc').classList.remove('hata');
-  $('esitSonuc').textContent = 'Ana site güncelleniyor. Yeni ürün varsa fotoğrafı üretildiği için 1-2 dakika sürebilir; pencereyi kapatmayın.';
+  k.hidden = false; k.classList.remove('hata');
+  k.textContent = 'Ana site güncelleniyor. Yeni ürün varsa fotoğrafı üretildiği için 1-2 dakika sürebilir; pencereyi kapatmayın.';
   try {
     const v = await ukGonder({ islem: 'siteEsitle', urunler: KAT_TEMEL.map(k => ({ ad: k.n, c: k.c })) });
     if (v.ok && !(v.bekleyen && v.bekleyen.length) && !(v.hatalar && v.hatalar.length)) yaz(EKEY_BEKLE, null);
     if (v.ok){ for (const k in siteFoto) delete siteFoto[k]; siteDurumAra(); }
-    esitSonucCiz(v);
-  } catch(e){ esitSonucCiz({ ok: false, mesaj: 'bağlantı hatası' }); }
-  b.disabled = false; siteDurumCiz();
+    esitSonucCiz(v, k);
+  } catch(e){ esitSonucCiz({ ok: false, mesaj: 'bağlantı hatası' }, k); }
+  esitleniyor = false; b.disabled = false; siteDurumCiz();
+}
+$('esitleBtn').addEventListener('click', () => { sorKapat(); siteEsitle($('esitSonuc')); });
+// Ürün eklenince sorulur: ana siteye de şimdi eklensin mi?
+function sorKapat(){ if (!esitleniyor) $('ukSor').hidden = true; }
+function siteSor(bilgi, yer){
+  const k = $('ukSor'); if (esitleniyor){ $('ukDurum').textContent = bilgi; return; }
+  yer.after(k); k.hidden = false; k.classList.remove('hata');
+  k.innerHTML = `<div>✓ ${esc(bilgi)}</div><b>Yeni ürün eklendi, siteye de eşitlensin mi?</b><div class="satir"><button type="button" class="btn dolu" data-sor="evet">Evet, siteye eşitle</button><button type="button" class="btn sade" data-sor="hayir">Şimdi değil</button></div>`;
+  k.scrollIntoView({ block: 'nearest' }); k.querySelector('button').focus({ preventScroll: true });
+}
+$('ukSor').addEventListener('click', e => {
+  const b = e.target.closest('[data-sor]'); if (!b) return;
+  if (b.dataset.sor === 'evet'){ $('esitSonuc').hidden = true; siteEsitle($('ukSor')); return; }
+  $('ukSor').textContent = 'Tamam. Ürün sipariş sayfasında duruyor; ana siteye eklemek istediğinizde yukarıdaki “Siteye eşitle”ye basın.';
 });
 // ---- Bağlantı ayarları ----
 function bgMesaj(m, iyi){ const e = $('bgMesaj'); e.hidden = !m; e.textContent = m || ''; e.classList.toggle('iyi', !!iyi); }
 function bgAc(){
   bgMesaj(''); siteDurumCiz();
-  const d = siteDurum || {}; $('bagDetay').open = !(d.wpBagli && d.cfBagli);
+  const d = siteDurum || {}; $('bagDetay').open = true;
   $('bagOzet').textContent = d.wpBagli && d.cfBagli ? '✓ site ve fotoğraf bağlı' : '— kurulması gerekiyor';
-  $('denemeUrunler').innerHTML = KAT.map(k => `<option value="${esc(k.n)}"></option>`).join('');
   if (!$('bg').open) $('bg').showModal();
 }
 $('baglantiAc').addEventListener('click', bgAc);
@@ -1147,52 +1186,94 @@ $('cfKaydet').addEventListener('click', async () => {
   const b = $('cfKaydet'); b.disabled = true; b.textContent = 'Deneniyor…';
   try {
     const v = await ukGonder({ islem: 'ayarKaydet', cfHesap: h, cfToken: t });
-    if (v.ok && v.cfTest){ bgMesaj('✓ Cloudflare bağlandı. Yukarıdan bir deneme fotoğrafı üretebilirsiniz.', true); $('cfToken').value = ''; }
+    if (v.ok && v.cfTest){ bgMesaj('✓ Cloudflare bağlandı. “🧺 Ürünler”den bir deneme fotoğrafı üretebilirsiniz.', true); $('cfToken').value = ''; }
     else bgMesaj(v.ok ? 'Kaydedildi ama Cloudflare anahtarı kabul etmedi. Anahtarı ve izinlerini kontrol edin.' : 'Kaydedilemedi, tekrar deneyin.');
   } catch(e){ bgMesaj('Bağlantı hatası, tekrar deneyin.'); }
   b.disabled = false; b.textContent = 'Kaydet ve dene'; siteDurumCiz();
 });
 let deneme = null; // { ad, resim }
+const denemeUrunu = () => deneme && KAT.find(k => adAnah(k.n) === adAnah(deneme.ad));
+function denemeHata(m){ $('denemeHata').textContent = m || ''; $('denemeHata').hidden = !m; }
+function denemeSifirla(){ deneme = null; $('denemeKutu').hidden = $('dForm').hidden = true; $('denemeSonuc').textContent = ''; denemeHata(''); }
+// Ad listede varsa fotoğraf o ürüne eklenir, yoksa bu fotoğrafla yeni ürün eklenir.
+function denemeDugme(){
+  const urun = denemeUrunu();
+  $('denemeYeni').hidden = !!urun; $('denemeEkle').hidden = !urun; $('denemeEkle').disabled = false;
+  if (urun) $('denemeEkle').textContent = `✓ Bu fotoğrafı “${urun.n}” ürününe ekle`;
+}
 async function denemeUret(){
-  const ad = $('denemeAd').value.trim() || 'Kestane';
-  const b = $('denemeBtn'), t = $('denemeTekrar'); b.disabled = t.disabled = true; b.textContent = 'Üretiliyor…'; t.textContent = 'Üretiliyor…'; bgMesaj(''); $('denemeSonuc').textContent = '';
+  const ad = $('denemeAd').value.replace(/\s+/g, ' ').trim();
+  if (!ad){ denemeHata('Önce ürünün adını yazın.'); $('denemeAd').focus(); return; }
+  const l = [$('denemeBtn'), $('denemeTekrar'), $('denemeYeni'), $('denemeEkle')];
+  l.forEach(b => { b.disabled = true; }); l[0].textContent = l[1].textContent = 'Üretiliyor…'; denemeHata(''); $('denemeSonuc').textContent = ''; $('dForm').hidden = true;
   try {
     const v = await ukGonder({ islem: 'fotoDene', ad });
     if (v.ok){
       deneme = { ad, resim: v.resim };
       $('denemeImg').src = 'data:image/jpeg;base64,' + v.resim; $('denemeKutu').hidden = false;
-      const urun = KAT.find(k => adAnah(k.n) === adAnah(ad));
-      $('denemeYazi').textContent = `${ad} · ${v.model} model`;
-      $('denemeEkle').hidden = !urun; $('denemeEkle').disabled = false; $('denemeEkle').textContent = `✓ Bu fotoğrafı “${urun ? urun.n : ad}” ürününe ekle`;
-      if (!urun) $('denemeSonuc').textContent = 'Bu adla bir ürün yok. Eklemek için önce “🧺 Ürünler”den ürünü ekleyin ya da listeden bir ad seçin.';
+      $('denemeYazi').textContent = `${ad} · ${v.model} model`; denemeDugme();
     }
-    else bgMesaj(v.mesaj === 'cf-bagli-degil' ? 'Önce fotoğraf bağlantısını (Cloudflare) kurun.' : 'Fotoğraf üretilemedi' + (v.mesaj ? ': ' + v.mesaj : ''));
-  } catch(e){ bgMesaj('Bağlantı hatası, tekrar deneyin.'); }
-  b.disabled = t.disabled = false; b.textContent = 'Fotoğraf üret'; t.textContent = '↻ Beğenmedim, yeniden üret'; siteDurumCiz();
+    else denemeHata(v.mesaj === 'cf-bagli-degil' ? 'Önce yukarıdaki “⚙ Bağlantı”dan fotoğraf bağlantısını (Cloudflare) kurun.' : 'Fotoğraf üretilemedi' + (v.mesaj ? ': ' + v.mesaj : ''));
+  } catch(e){ denemeHata('Bağlantı hatası, tekrar deneyin.'); }
+  l.forEach(b => { b.disabled = false; }); l[0].textContent = 'Fotoğraf üret'; l[1].textContent = '↻ Beğenmedim, yeniden üret'; siteDurumCiz();
 }
 $('denemeBtn').addEventListener('click', denemeUret);
 $('denemeTekrar').addEventListener('click', denemeUret);
-$('denemeAd').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); denemeUret(); } });
+$('denemeAd').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); if (!$('denemeBtn').disabled) denemeUret(); } });
+// Fotoğrafı ürüne kaydeder; ürün ana sitede yoksa saklanır ve eşitlemede kullanılır.
+async function denemeKaydet(ad){
+  const v = await ukGonder({ islem: 'fotoKaydet', ad, resim: deneme.resim });
+  if (!v.ok) throw v;
+  if (v.url) siteFoto[adAnah(ad)] = v.url;
+  ukListeCiz(true); return v;
+}
+const denemeNeden = x => x && x.hata === 'wp-bagli-degil' ? 'önce “⚙ Bağlantı”dan ana site bağlantısını kurun' : x && x.mesaj ? x.mesaj : 'tekrar deneyin';
 $('denemeEkle').addEventListener('click', async () => {
-  if (!deneme) return;
-  const urun = KAT.find(k => adAnah(k.n) === adAnah(deneme.ad)); if (!urun) return;
+  const urun = denemeUrunu(); if (!urun) return;
   const b = $('denemeEkle'); b.disabled = true; b.textContent = 'Ekleniyor…';
   try {
-    const v = await ukGonder({ islem: 'fotoKaydet', ad: urun.n, resim: deneme.resim });
-    if (!v.ok) throw v;
-    if (v.url) siteFoto[adAnah(urun.n)] = v.url;
-    if ($('uk').open) ukListeCiz(true);
+    const v = await denemeKaydet(urun.n);
     b.textContent = '✓ Eklendi';
     $('denemeSonuc').textContent = v.durum === 'bekliyor' ? `✓ Fotoğraf saklandı. “${urun.n}” henüz sitede yok; “Siteye eşitle”ye basınca bu fotoğrafla eklenecek.` : `✓ “${urun.n}” ürününün sitedeki fotoğrafı bununla değişti.`;
-  } catch(x){ b.disabled = false; b.textContent = '✓ Bu fotoğrafı ürüne ekle'; $('denemeSonuc').textContent = x && x.hata === 'wp-bagli-degil' ? 'Önce ana site bağlantısını kurun.' : 'Eklenemedi' + (x && x.mesaj ? ': ' + x.mesaj : '') + ', tekrar deneyin.'; }
+  } catch(x){ denemeDugme(); $('denemeSonuc').textContent = `Eklenemedi: ${denemeNeden(x)}.`; }
 });
-// Ürün listesindeki "Fotoğrafı yenile": önce önizleme üretir, beğenirseniz eklersiniz.
-function fotoOnizle(ad){ bgAc(); $('denemeAd').value = ad; $('denemeKutu').hidden = true; deneme = null; denemeUret(); }
+$('denemeYeni').addEventListener('click', () => {
+  if (!deneme) return;
+  $('dAd').value = deneme.ad.charAt(0).toLocaleUpperCase('tr-TR') + deneme.ad.slice(1);
+  dy.k = 's'; dy.u = ['kg']; dyBoya(); $('dHata').hidden = true; $('dForm').hidden = false; $('denemeYeni').hidden = true; sorKapat();
+  $('dForm').scrollIntoView({ block: 'nearest' }); $('dAd').focus({ preventScroll: true });
+});
+$('dVazgec').addEventListener('click', () => { $('dForm').hidden = true; denemeDugme(); });
+$('dAd').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); if (!$('dKaydet').disabled) $('dKaydet').click(); } });
+$('dKaydet').addEventListener('click', async () => {
+  if (!deneme) return;
+  const hata = m => { $('dHata').textContent = m; $('dHata').hidden = false; };
+  const b = $('dKaydet'), kilit = [$('denemeBtn'), $('denemeTekrar'), $('dVazgec'), b], ad = $('dAd').value.replace(/\s+/g, ' ').trim();
+  $('dHata').hidden = true; kilit.forEach(x => { x.disabled = true; }); b.textContent = 'Ekleniyor…';
+  try {
+    const s = await urunEkle(ad, dy);
+    if (s.hata) hata(s.hata);
+    else {
+      deneme.ad = s.ad; $('dForm').hidden = true;
+      try {
+        await denemeKaydet(s.ad); denemeSifirla(); $('denemeAd').value = '';
+        siteSor(s.bilgi + ' Fotoğrafı hazır.', $('denemeBolum'));
+      } catch(x){ // ürün eklendi, fotoğraf kalmadı: aynı fotoğraf yeniden kaydedilebilsin
+        denemeDugme(); $('denemeSonuc').textContent = `${s.bilgi} Ama fotoğraf kaydedilemedi: ${denemeNeden(x)}. Yukarıdaki düğmeyle yeniden kaydedin.`;
+      }
+    }
+  } catch(x){ hata('Bağlantı hatası, tekrar deneyin.'); }
+  kilit.forEach(x => { x.disabled = false; }); b.textContent = 'Sipariş sayfasına ekle';
+});
+// Ürün listesindeki "Fotoğraf dene": önce önizleme üretir, beğenirseniz eklersiniz.
+function fotoOnizle(ad){ denemeSifirla(); $('denemeAd').value = ad; $('denemeBolum').scrollIntoView({ block: 'start' }); denemeUret(); }
 function ukAc(ad, ornekMiktar){
   const a = String(ad || '').trim();
   $('ukAd').value = a ? a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1) : '';
   const b = String(ornekMiktar || '').replace(/^[\s\d.,]+/, '').trim().toLocaleLowerCase('tr-TR');
-  uk = { k: 's', u: ['kg','adet','paket','kasa','demet','çuval'].includes(b) ? b : 'kg' };
+  uk.k = 's'; uk.u = [EK_BIRIM.includes(b) ? b : 'kg'];
+  denemeSifirla(); $('denemeAd').value = ''; sorKapat();
+  $('denemeUrunler').innerHTML = KAT.map(k => `<option value="${esc(k.n)}"></option>`).join('');
   $('ukHata').hidden = true; $('ukDurum').textContent = '';
   $('ukKaydet').disabled = false; $('ukKaydet').textContent = 'Ürünü ekle';
   ukGorunum.q = ''; ukGorunum.s = ''; $('ukAra').value = ''; $('esitSonuc').hidden = true; siteDurumCiz();
@@ -1202,8 +1283,6 @@ $('urunlerAc').addEventListener('click', () => ukAc(''));
 $('ukAra').addEventListener('input', () => { ukGorunum.q = $('ukAra').value; ukListeCiz(true); });
 $('ukAra').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }); // arama kutusunda Enter ürün eklemesin
 $('ukSekme').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b){ ukGorunum.s = b.dataset.s; ukListeCiz(true); } });
-$('ukKat').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b){ uk.k = b.dataset.k; ukBoya(); } });
-$('ukBirim').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (b){ uk.u = b.dataset.u; ukBoya(); } });
 $('ukKapat').addEventListener('click', () => $('uk').close());
 $('ukIptal').addEventListener('click', () => $('uk').close());
 async function ukGonder(govde){
@@ -1213,27 +1292,33 @@ async function ukGonder(govde){
     if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
     if (v.site) siteDurum = v.site;
     if (['urunEkle','urunSil','urunGizle','urunGoster','urunKaliciSil'].includes(govde.islem)) yaz(EKEY_BEKLE, '1');
-    ekKatalog(Array.isArray(v.urunler) ? v.urunler : ekListe); ciz(); ukListeCiz(true); siteDurumCiz();
+    ekKatalog(Array.isArray(v.urunler) ? v.urunler : ekListe, v.birimler); ciz(); ukListeCiz(true); siteDurumCiz();
   }
   return v;
 }
-$('ukForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const ad = $('ukAd').value.replace(/\s+/g, ' ').trim();
-  const hata = m => { $('ukHata').textContent = m; $('ukHata').hidden = false; };
-  if (!ad){ hata('Ürünün adını yazın.'); $('ukAd').focus(); return; }
+// İki ekleme yerinin ortak işi. { ad, bilgi } ya da { hata } döner.
+async function urunEkle(ad, x){
+  if (!ad) return { hata: 'Ürünün adını yazın.' };
+  if (!x.u.length) return { hata: 'En az bir birim seçin.' };
   const gizliEslesen = KAT_TEMEL.concat(ekListe.map(r => ({ n: r[1] }))).find(k => gizliMi(k.n) && !silinenMi(k.n) && adEs(k.n, ad));
   if (gizliEslesen){
-    try { const v = await ukGonder({ islem: 'urunGoster', ad: gizliEslesen.n }); if (!v.ok) throw 0; $('ukDurum').textContent = `✓ ${gizliEslesen.n} daha önce kaldırılmıştı, geri eklendi.`; $('ukAd').value = ''; $('ukHata').hidden = true; }
-    catch(x){ hata('Geri eklenemedi, tekrar deneyin.'); }
-    return;
+    const v = await ukGonder({ islem: 'urunGoster', ad: gizliEslesen.n });
+    return v.ok ? { ad: gizliEslesen.n, bilgi: `${gizliEslesen.n} daha önce kaldırılmıştı, eski kategorisi ve birimiyle geri eklendi.` } : { hata: 'Geri eklenemedi, tekrar deneyin.' };
   }
-  if (KAT.some(k => trN(k.n).trim() === trN(ad))){ hata('Bu adla bir ürün zaten listede var.'); return; }
-  $('ukHata').hidden = true; $('ukKaydet').disabled = true; $('ukKaydet').textContent = 'Ekleniyor…';
+  if (KAT.some(k => trN(k.n).trim() === trN(ad))) return { hata: 'Bu adla bir ürün zaten listede var.' };
+  const birimler = x.u.slice(), v = await ukGonder({ islem: 'urunEkle', ad, c: x.k, u: birimler[0], birimler });
+  if (!v.ok) return { hata: v.hata === 'var' ? 'Bu ürün zaten eklenmiş.' : 'Eklenemedi, tekrar deneyin.' };
+  const r = ekListe.find(y => adEs(y[1], ad)), olan = r ? ekUb(r) : birimler, eksik = birimler.filter(b => !olan.includes(b));
+  return { ad, bilgi: `${ad} eklendi (${olan.join(', ')}), sipariş sayfasında görünüyor.` + (eksik.length ? ` Şu birimler kaydedilemedi: ${eksik.join(', ')}.` : '') };
+}
+$('ukForm').addEventListener('submit', async e => {
+  e.preventDefault(); if ($('ukKaydet').disabled) return;
+  const hata = m => { $('ukHata').textContent = m; $('ukHata').hidden = false; };
+  $('ukHata').hidden = true; $('ukDurum').textContent = ''; $('ukKaydet').disabled = true; $('ukKaydet').textContent = 'Ekleniyor…';
   try {
-    const v = await ukGonder({ islem: 'urunEkle', ad, c: uk.k, u: uk.u });
-    if (!v.ok) hata(v.hata === 'var' ? 'Bu ürün zaten eklenmiş.' : 'Eklenemedi, tekrar deneyin.');
-    else { $('ukDurum').textContent = `✓ ${ad} eklendi, sipariş sayfasında görünüyor. Fotoğrafı ve ana site kaydı için “Siteye eşitle”ye basın.`; $('ukAd').value = ''; }
+    const s = await urunEkle($('ukAd').value.replace(/\s+/g, ' ').trim(), uk);
+    if (s.hata){ hata(s.hata); if (!$('ukAd').value.trim()) $('ukAd').focus(); }
+    else { $('ukAd').value = ''; siteSor(s.bilgi, $('ukHata')); }
   } catch(x){ hata('Bağlantı hatası, tekrar deneyin.'); }
   $('ukKaydet').disabled = false; $('ukKaydet').textContent = 'Ürünü ekle';
 });
@@ -1309,7 +1394,8 @@ $('ara').addEventListener('input', () => { filtre.q = $('ara').value; ciz(); });
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.yedek && t.src.indexOf(t.dataset.yedek.replace('../', '')) === -1){ t.src = t.dataset.yedek; t.removeAttribute('data-yedek'); } }, true);
 const KAT_TEMEL = (window.URUNLER || []).map(([c,n,p,u,img]) => ({ c, n, p: typeof p === 'number' ? p : null, u, img }));
 const KAT = KAT_TEMEL.slice();
-let ekListe = [];
+let ekListe = [], ekBirim = {}; // ekBirim: ürün numarası -> birimler (bir ya da birkaç)
+const ekUb = r => { const l = Array.isArray(ekBirim[r[4]]) ? ekBirim[r[4]].filter(b => EK_BIRIM.includes(b)) : []; return l.length ? l : [r[3]]; };
 // Panelden kaldırılan ürünler: sipariş sayfasında görünmez, sipariş düzenlerken de listelenmez.
 let gizliListe = [], silinenListe = [], siteDurum = null;
 const adEs = (a, b) => trN(String(a)).replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim() === trN(String(b)).replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').trim();
@@ -1317,11 +1403,12 @@ const gizliMi = ad => gizliListe.some(g => adEs(g, ad));
 const silinenMi = ad => silinenListe.some(g => adEs(g, ad));
 function gizliAyarla(l){ if (Array.isArray(l)){ gizliListe = l.map(String); ekKatalog(ekListe); } }
 // Panelden eklenen ürünleri kataloğa katar. Sipariş düzenlenirken sıra kaymasın diye o sırada beklenir.
-function ekKatalog(liste){
+function ekKatalog(liste, birimler){
+  if (birimler && typeof birimler === 'object') ekBirim = birimler;
   if (!Array.isArray(liste)) return;
   ekListe = liste;
   if ($('ed').open) return;
-  KAT.length = 0; KAT.push(...KAT_TEMEL.filter(k => !gizliMi(k.n)), ...liste.filter(r => !gizliMi(r[1])).map(([c, n, p, u, id]) => ({ c, n, p: typeof p === 'number' ? p : null, u, ek: true, id })));
+  KAT.length = 0; KAT.push(...KAT_TEMEL.filter(k => !gizliMi(k.n)), ...liste.filter(r => !gizliMi(r[1])).map(r => ({ c: r[0], n: r[1], p: typeof r[2] === 'number' ? r[2] : null, u: ekUb(r)[0], ub: ekUb(r), ek: true, id: r[4] })));
 }
 const sayi = t => { const m = String(t).replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; };
 const birimAl = t => { const m = String(t).trim().match(/[\d.,]+\s*(.*)$/); return m ? m[1].trim() : ''; };
