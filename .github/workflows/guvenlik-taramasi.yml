@@ -1,0 +1,31 @@
+# Sipariş sistemi güvenlik taraması
+# Her gönderimde (push) ve her değişiklik isteğinde (pull request) .github/guvenlik/tara.py çalışır.
+# Kritik ya da yüksek bulgu varsa iş kırmızıya döner; GitHub gönderen kişiye e-posta yollar.
+# Güvenlik: sadece okuma izni, hiçbir sır (secret) kullanılmaz, internete çıkan adım yok,
+# tek dış eylem (checkout) sürüm etiketi yerine sabit commit ile kilitli.
+name: guvenlik-taramasi
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guvenlik-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Tara
+        run: python3 -I .github/guvenlik/tara.py . --json "$RUNNER_TEMP/tarama.json"
