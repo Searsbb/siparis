@@ -30,8 +30,33 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
+<link rel="stylesheet" href="giris.css?v=9">
+<link rel="stylesheet" href="kart.css?v=2">
 </head>
 <body>
+<dialog id="giris" aria-labelledby="girisB">
+  <div class="gic">
+    <div class="gkart">
+    <div class="gsus" aria-hidden="true"><img class="gu" src="img/kart-ust.webp?v=2" alt="" width="1200" height="1081"><img class="gbo" src="img/kart-bogurtlen.webp?v=2" alt="" width="244" height="226"><img class="gks" src="img/kart-kosesol.webp?v=2" alt="" width="300" height="636"><img class="gkg" src="img/kart-kosesag.webp?v=2" alt="" width="300" height="627"></div>
+    <div class="gbas"><img class="glogo" src="logo.webp" alt="" width="216" height="240">
+    <h1 id="girisB" tabindex="-1" autofocus><span>Çiçek</span> Sebze Meyve</h1>
+    <p>Toptan Sebze Meyve Satışı ve Dağıtımı</p></div>
+    <form id="gF" class="gform" onsubmit="return false" novalidate>
+      <label>Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="username" placeholder="05xx xxx xx xx"></label>
+      <label>Şifre<span class="sfr"><input name="sifre" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-goster aria-label="Şifreyi göster">Göster</button></span></label>
+      <p id="gh" role="alert" hidden></p>
+      <button type="submit" class="gb dolu">Giriş yap</button>
+    </form>
+    <div class="gdiger"><button type="button" class="gb" data-giris="uye">Üye ol</button>
+    <button type="button" class="gb sade" data-giris="misafir">Üye olmadan devam et<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <div class="galt"><button type="button" class="gunut" data-giris="unut">Şifremi unuttum</button><a class="gunut" href="https://wa.me/" id="gYardim" target="_blank" rel="noopener">Yardım</a></div></div>
+    <a class="gsite" href="https://ciceksebzemeyve.com" target="_blank" rel="noopener">ciceksebzemeyve.com</a></div>
+  </div>
+</dialog>
+<script>
+// Karşılama ekranı: giriş yapmamış ve daha önce "üye olmadan devam et" dememiş ziyaretçiye, sayfa çizilmeden açılır (uye.js yönetir).
+try { const o = k => JSON.parse(localStorage.getItem(k)); if (!o('csm-oturum-v1') && !o('csm-misafir') && o('csm-uyelik-acik') !== false) document.getElementById('giris').showModal(); } catch (e) {}
+</script>
 
 <style>
 .top{border-bottom:4px solid var(--g);padding:22px 0 18px}
@@ -836,14 +861,15 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 }
 </script>
 <link rel="stylesheet" href="uye.css?v=3">
-<script src="uye.js?v=6"></script>
+<script src="uye.js?v=9"></script>
 <link rel="stylesheet" href="siparisim.css?v=4">
-<script src="siparisim.js?v=5"></script>
+<script src="siparisim.js?v=6"></script>
 <link rel="stylesheet" href="kisa.css?v=2">
 <script src="kisa.js?v=2"></script>
 <link rel="stylesheet" href="rahat.css?v=6">
 <script src="rahat.js?v=1"></script>
 <link rel="stylesheet" href="izle.css?v=3">
 <script src="izle.js?v=1"></script>
+<script src="kart.js?v=2"></script>
 </body>
 </html>

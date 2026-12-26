@@ -1,0 +1,5 @@
+/* "Siparişiniz iletildi": üstte kısa bildirim, dokunmayı engellemez, kendiliğinden kaybolur */
+#iletildi{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:61;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:14px 22px 14px 15px;border-radius:999px;background:#1f7a3d;color:#fff;font-weight:700;font-size:18px;line-height:1.25;box-shadow:0 8px 28px rgb(10 40 20/.32);pointer-events:none;opacity:0;transform:translate(-50%,-160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.15),opacity .25s}
+#iletildi.ac{opacity:1;transform:translate(-50%,0)}
+#iletildi svg{flex:none;width:30px;height:30px}
+@media (prefers-reduced-motion:reduce){#iletildi{transform:translate(-50%,0);transition:opacity .2s}}

@@ -1,0 +1,49 @@
+/* Karşılama ekranı: kartvizitin ön yüzü. Telefonda ekranın kendisi kart, geniş ekranda ortada kart durur. Ölçüler kart genişliğine (--k) bağlıdır. */
+@font-face{font-family:"Kart";src:url(font/montserrat-600.woff2?v=2) format("woff2");font-weight:600;font-display:swap}
+#giris{color-scheme:light;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:var(--ink);overflow:hidden auto;--k:100vw}
+#giris[open]{display:grid}
+html:has(#giris[open]){overflow:hidden}
+.gic{position:relative;width:var(--k);min-height:100%;margin:auto;display:grid;overflow:hidden;background:#fff}
+.gkart{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(var(--k)*.235) 0 calc(var(--k)*.035)}
+.gsus img{position:absolute;height:auto;pointer-events:none;user-select:none}
+.gu{top:0;left:0;width:100%}
+.gbo{top:calc(var(--k)*.875);right:calc(var(--k)*.005);width:calc(var(--k)*.135)}
+.gks{bottom:0;left:0;width:calc(var(--k)*.175)}.gkg{bottom:0;right:0;width:calc(var(--k)*.175)}
+.gbas,.gform,.gdiger{position:relative}
+.gbas{text-align:center;margin-bottom:14px}
+.glogo{display:block;width:calc(var(--k)*.15);height:auto;margin:0 auto}
+.gic h1{margin:6px 0 0;font:600 calc(var(--k)*.069)/1.12 "Kart",Montserrat,system-ui,sans-serif;color:#1b6b35;outline:0;white-space:nowrap}
+.gic h1 span{display:block;color:#c8161d}
+.gbas p{margin:5px auto 0;width:calc(var(--k)*.52);font:600 calc(var(--k)*.031)/1.3 "Kart",Montserrat,system-ui,sans-serif;color:#1d2420;text-wrap:balance}
+.gform,.gdiger{width:calc(var(--k)*.68)}
+.gform{display:grid;gap:14px;margin:0 0 12px}
+.gform label{display:grid;gap:5px;font-size:15px;font-weight:600}
+.gform input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border:1.5px solid #c9d1d3;border-radius:12px;background:#fff;color:var(--ink);font-weight:400;font-size:17px;font-family:inherit}
+.gform input:focus{border-color:var(--g);outline:3px solid color-mix(in srgb,var(--g) 22%,transparent);outline-offset:0}
+.gform .sfr input{padding-right:84px}
+.gform p{margin:0}
+.gb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0;padding:0 12px;border:1.5px solid var(--g);border-radius:14px;background:#fff;color:var(--g);font-weight:700;font-size:16.5px;white-space:nowrap}
+.gb.dolu{background:var(--g);color:#fff}
+.gb.sade{border-color:transparent;background:#eef1f2;color:var(--ink)}
+.gb svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gdiger{display:grid;gap:10px}
+.galt{display:flex;justify-content:space-between;margin:0 -4px}
+.gunut{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:14.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.gb:not(.dolu):hover{background:color-mix(in srgb,var(--g) 16%,#fff)}.gb.dolu:hover{filter:brightness(1.1)}.gunut:hover{color:var(--g);text-decoration:underline}}
+.gkart{flex:1}.gbas{margin-top:auto}.gdiger{margin-bottom:auto}
+.gsite{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:#1b6b35;font:600 calc(var(--k)*.044)/1 "Kart",Montserrat,system-ui,sans-serif;text-decoration:none}
+@media (hover:hover){.gsite:hover{text-decoration:underline}}
+@media (min-width:600px){#giris{background:#e9edee;--k:min(430px,58dvh)}#giris[open]{padding-block:16px;box-sizing:border-box}.gic{min-height:0;border-radius:20px;box-shadow:0 18px 50px rgb(20 35 45/.2),0 2px 8px rgb(20 35 45/.1)}}
+/* Boy kısaysa aralıklar sıkışır */
+@media (max-height:819px){.gkart{padding-bottom:2px}.gsite{min-height:24px}.gbas{margin-bottom:8px}.gform{gap:8px;margin-bottom:9px}.gdiger{gap:8px}.gform input,.gb{min-height:46px}.gform label{gap:3px;font-size:14.5px}
+.gks,.gkg{width:calc(var(--k)*.15)}}
+@media (max-height:659px){.gkart{padding:calc(var(--k)*.23) 0 0}.gbas{margin-bottom:3px}.gic h1{margin-top:3px;font-size:calc(var(--k)*.062)}.gbas p{margin-top:2px}.gform{gap:5px;margin-bottom:6px}.gdiger{gap:5px}.gform input,.gb{min-height:44px}.gform label{gap:1px;font-size:14px}}
+@media (min-width:600px) and (max-height:739px){#giris{--k:52dvh}#giris[open]{padding-block:8px}.gkart{padding-top:calc(var(--k)*.225)}.gic h1{font-size:calc(var(--k)*.058)}}
+@media (min-width:600px) and (min-height:740px) and (max-height:819px){.gkart{padding-bottom:14px}}
+@media (max-width:359px){.gb{font-size:15px;padding:0 6px}}
+/* Yan tutulan telefon: solda kartın üstü, sağda kutular */
+@media (max-height:540px) and (min-width:540px){#giris{background:#fff;--k:min(42vw,96dvh)}#giris[open]{padding:0}.gic{width:100%;min-height:100%;border-radius:0;box-shadow:none}.gkart{display:grid;grid-template-columns:var(--k) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:14px;padding:4px 20px 4px 0}.gu{width:var(--k)}.gbo,.gks,.gkg{display:none}.gbas{grid-row:1/3;place-self:start center;margin:calc(var(--k)*.235) 0 0}.gform,.gdiger{width:min(100%,400px);margin:0 auto}.gform{margin-bottom:6px}.gform,.gdiger{grid-column:2}.gdiger{grid-template-columns:1fr 1.7fr}.galt{grid-column:1/-1}}
+@media (max-height:540px) and (min-width:540px) and (max-width:640px){.gb{font-size:14px;padding:0 4px}.gb svg{display:none}}
+/* Şifre kutusunda göster/gizle */
+.sfr{position:relative;display:block}.uform .f .sfr input{padding-right:84px}
+.sfr button{position:absolute;right:4px;top:50%;translate:0 -50%;min-height:42px;padding:0 12px;border:0;background:none;color:var(--g);font-weight:700;font-size:15px}
