@@ -248,8 +248,14 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 .birimler button[aria-pressed=true]{background:var(--g);color:#fff}
 /* Tek birimli ürün: birimi seçili düğme gibi gösterilir (değiştirilemez) */
 .birimler .bsec{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--g);background:var(--g);color:#fff;border-radius:999px;min-height:42px;padding:0 16px;font-weight:700;font-size:15px}
-.ozel .oneri{display:grid;gap:6px;font-size:14px;color:var(--mute)}
-.ozel .oneri button{justify-self:start;border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:6px 12px;font-weight:600}
+.ozel .oneri{display:grid;gap:8px;font-size:15px;color:var(--ink)}
+.ozel .oneri.sor{border:2px solid var(--g);background:var(--gsoft);border-radius:14px;padding:12px}
+.oneri .ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.oneri .ol button,.oneri .osec{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--g);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 10px 6px 6px;min-height:52px;font-weight:700;font-size:15px}
+.oneri img,.oneri .ofy{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;background:#fff;display:grid;place-items:center;font-size:22px}
+.oneri .osec{border-width:2px;background:var(--gsoft)}
+.oneri .osec span{flex:1}.oneri .osec button,.oneri .hicbiri{border:0;background:none;color:var(--g);font-weight:700;font-size:15px;min-height:44px;padding:0 6px;text-decoration:underline}
+.oneri small{color:var(--mute);font-size:14px}
 .ozel .hata{margin:0;color:var(--r);font-weight:600;font-size:14px}
 .ozel .ekle{border:0;background:var(--g);color:#fff;border-radius:12px;min-height:52px;font-weight:700;font-size:17px}
 .ph .fotoyok{display:grid;place-items:center;width:100%;height:100%;font-size:56px;background:linear-gradient(135deg,#f3f7ef,#e3eedb)}
@@ -416,6 +422,7 @@ legend{font-weight:700;margin-bottom:6px}
 </section>
 
 <script src="urunler.js?v=15"></script>
+<script src="benzer.js?v=1"></script>
 <script src="bot.js?v=1"></script>
 <script>
 {
@@ -504,10 +511,8 @@ const draft = {};
 
 function inCart(id){ return state.cart.find(x=>x.id===id); }
 
-// Aramada ürünün adı dışında tanınan adlar: Excel'deki kısa adı (Hıyar, Kır Biber…) ve halk arasındaki adlar.
-const ARAMA_EK = { 'Biber (Cappy)': 'kapya kırmızı biber', "Aysberk (Kasa 6-9'lu)": 'iceberg marul', "Kıvırcık (Kasa 6'lı)": 'marul',
-  "Kırmızı Kıvırcık (Kasa 8'li)": 'marul', 'Domates (Kokteyl)': 'çeri cherry', 'Salatalık': 'hıyar', 'Biber (Sivri)': 'acı biber' };
-const aramaMetni = x => ' ' + norm(x.n + ' ' + (((window.EXCEL_ADLARI || {})[x.n] || [])[0] || '') + ' ' + (ARAMA_EK[x.n] || '')).replace(/[()'’\-\/]/g, ' ').replace(/\s+/g, ' ');
+// Aramada ürünün adı dışında tanınan adlar da bulunur (ARAMA_EK, benzer.js) ve Excel'deki kısa adı.
+const aramaMetni = x => ' ' + norm(x.n + ' ' + (((window.EXCEL_ADLARI || {})[x.n] || [])[0] || '') + ' ' + (window.ARAMA_EK[x.n] || '')).replace(/[()'’\-\/]/g, ' ').replace(/\s+/g, ' ');
 function renderList(){
   const q = norm(state.q.trim()), kelimeler = q.split(/\s+/).filter(Boolean);
   // Her kelime bir kelime başında geçmeli (sıra önemsiz): "biber kapya", "kapya", "domates lüx" hepsi bulur.
@@ -781,42 +786,74 @@ let ozelBirim = 'kg';
 function ozelBirimBoya(){ document.querySelectorAll('#ozelBirim button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === ozelBirim))); $('ozelMik').inputMode = ozelBirim === 'kg' ? 'decimal' : 'numeric'; }
 function ozelAc(ad){
   $('ozelAd').value = ad || ''; $('ozelMik').value = '1'; ozelBirim = 'kg'; ozelBirimBoya();
-  $('ozelHata').hidden = true; ozelOneri();
+  ozelSecili = null; ozelBirimler(); $('ozelHata').hidden = true; ozelOneri();
   $('ozel').showModal(); $('ozelAd').focus();
 }
-// Yazılan ad listede varsa önce onu gösterelim (yanlışlıkla ikinci kez yazılmasın).
-function ozelOneri(){
-  const q = norm($('ozelAd').value.trim());
-  const l = q.length < 2 ? [] : P.filter(x => !x.gizli && (' ' + norm(x.n)).replace(/[()'’]/g, ' ').includes(' ' + q)).slice(0, 3);
-  $('ozelOneri').hidden = !l.length;
-  $('ozelOneri').innerHTML = l.length ? 'Bu ürün listede olabilir:' + l.map(x => `<button type="button" data-goster="${esc(x.n)}">${esc(x.n)} – listede göster</button>`).join('') : '';
+// Yazılan ad listedeki bir ürüne benziyorsa o ürün önerilir; dokununca listedeki ürün seçilir, miktar ve birim burada yazılır.
+let ozelSecili = null; // listeden seçilen ürün
+const ozelFoto = p => p.img ? `<img src="${esc(p.img)}"${p.yedek ? ` data-yedek="${esc(p.yedek)}"` : ''} alt="" width="40" height="40">` : `<span class="ofy" aria-hidden="true">${SIMGE[p.c][0]}</span>`;
+function ozelBirimler(){
+  const l = ozelSecili ? ozelSecili.ub || [ozelSecili.u] : BIRIMLER, uygun = l.includes(ozelBirim);
+  if (!uygun) ozelBirim = l[0];
+  $('ozelBirim').innerHTML = l.map(u => `<button type="button" data-u="${u}">${u}</button>`).join(''); ozelBirimBoya(); return uygun;
 }
+const ozelBenzer = () => BENZER($('ozelAd').value, P.filter(x => !x.gizli));
+function ozelOneri(sor){
+  const el = $('ozelOneri'), l = ozelSecili ? [] : ozelBenzer(), ad = esc($('ozelAd').value.trim());
+  el.hidden = !l.length && !ozelSecili; el.classList.toggle('sor', !!sor);
+  $('ozelAd').closest('label').hidden = !!ozelSecili;
+  $('ozelBaslik').textContent = ozelSecili ? 'Ne kadar istersiniz?' : 'Listede olmayan ürün'; document.querySelector('#ozelForm .aciklama').hidden = !!ozelSecili;
+  if (ozelSecili){
+    const c = inCart(ozelSecili.id);
+    el.innerHTML = `<div class="osec">${ozelFoto(ozelSecili)}<span>✓ ${esc(ozelSecili.n)}</span><button type="button" data-degis>Değiştir</button></div>${c ? `<small>Sepetinizde ${qn(c.q)} ${birimi(c)} var. Aynı birimle eklerseniz üstüne eklenir.</small>` : ''}`;
+  } else el.innerHTML = l.length ? `<b>${sor ? `“${ad}” listemizde var. Hangisini istersiniz?` : 'Bunlardan biri mi? Dokunup seçin:'}</b><div class="ol">${l.map(({ u }) => `<button type="button" data-osec="${esc(u.id)}">${ozelFoto(u)}<span>${esc(u.n)}</span></button>`).join('')}</div>${sor ? `<button type="button" class="hicbiri" data-hicbiri>Hiçbiri değil, “${ad}” yazılsın</button>` : ''}` : '';
+}
+function ozelSec(p){
+  // Miktar ürün adının içine yazıldıysa ("Karpuz 2 kasa") kaybolmasın, miktar kutusuna geçsin.
+  const m = $('ozelAd').value.toLocaleLowerCase('tr').match(/(\d+(?:[.,]\d+)?)\s*(kg|kilo|adet|tane|paket|kasa|demet|çuval)(?![a-zçğıöşü])/), yazili = m && toNum($('ozelMik').value) === 1;
+  if (yazili){ $('ozelMik').value = m[1]; ozelBirim = { kilo: 'kg', tane: 'adet' }[m[2]] || m[2]; }
+  ozelSecili = p; const eski = ozelBirim, uygun = ozelBirimler(); $('ozelMik').value = qn(fix($('ozelMik').value, ozelBirim) || 1); ozelOneri();
+  return uygun ? yazili ? 'Miktarı yazdığınızdan aldık. Doğruysa “Sepete ekle”ye basın.' : '' : `${p.n} ${(p.ub || [p.u]).join(' ya da ')} olarak satılıyor (${eski} yok). Miktarı kontrol edip yeniden “Sepete ekle”ye basın.`; }
+function ozelUyar(t){ $('ozelHata').textContent = t; $('ozelHata').hidden = !t; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-ozel]'); if (b) ozelAc(b.dataset.ad); });
 $('ozelAd').addEventListener('input', () => { $('ozelHata').hidden = true; ozelOneri(); });
 $('ozelOneri').addEventListener('click', e => {
-  const b = e.target.closest('[data-goster]'); if (!b) return;
-  $('ozel').close(); state.q = b.dataset.goster.split(' (')[0]; $('q').value = state.q; $('qx').hidden = false;
-  state.cat = ''; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === '')); renderList();
-  const el = document.querySelector('.item'); if (el) el.scrollIntoView({ block: 'center' });
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.osec){ ozelUyar(ozelSec(byId[b.dataset.osec])); $('ozelMik').scrollIntoView({ block: 'center' }); }
+  else if ('degis' in b.dataset){ ozelSecili = null; ozelBirimler(); ozelUyar(''); ozelOneri(); $('ozelAd').focus(); }
+  else if ('hicbiri' in b.dataset) ozelEkle(true);
 });
 $('ozelBirim').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; ozelBirim = b.dataset.u; ozelBirimBoya(); $('ozelMik').value = qn(fix($('ozelMik').value, ozelBirim) || 1); });
 $('ozelCok').addEventListener('click', () => { $('ozelMik').value = qn(step($('ozelMik').value, 1)); });
 $('ozelAz').addEventListener('click', () => { $('ozelMik').value = qn(Math.max(1, step($('ozelMik').value, -1))); });
 $('ozelKapat').addEventListener('click', () => $('ozel').close());
 $('ozel').addEventListener('click', e => { if (e.target === $('ozel')) $('ozel').close(); });
-$('ozelForm').addEventListener('submit', e => {
-  e.preventDefault();
+$('ozelForm').addEventListener('submit', e => { e.preventDefault(); ozelEkle(false); });
+// kesin: müşteri önerilen ürünlere "Hiçbiri değil" dedi, yazdığı ad olduğu gibi gider.
+function ozelEkle(kesin){
   const yazi = $('ozelAd').value.replace(/\s+/g, ' ').trim(), q = fix($('ozelMik').value, ozelBirim);
   const ad = yazi.charAt(0).toLocaleUpperCase('tr-TR') + yazi.slice(1);
-  const hata = !yazi ? 'Lütfen ürünün adını yazın.' : !q ? 'Lütfen miktarı yazın.' : '';
-  if (hata){ $('ozelHata').textContent = hata; $('ozelHata').hidden = false; (!yazi ? $('ozelAd') : $('ozelMik')).focus(); return; }
-  // Aynı ad ve birimle daha önce eklendiyse miktarı arttır.
-  const var_ = state.cart.find(x => byId[x.id] && byId[x.id].ozel && norm(byId[x.id].n) === norm(ad) && byId[x.id].u === ozelBirim);
-  let eklenen = var_;
-  if (var_) var_.q = Math.round((var_.q + q) * 100) / 100;
-  else { const x = { id: 'x' + Date.now().toString(36), q, ad, u: ozelBirim }; ozelKaydet(x); state.cart.push(x); eklenen = x; }
-  save(); renderCart(); $('ozel').close(); bildir(eklenen.id, !var_);
-});
+  const hata = !yazi && !ozelSecili ? 'Lütfen ürünün adını yazın.' : !q ? 'Lütfen miktarı yazın.' : '';
+  if (hata){ ozelUyar(hata); (!yazi && !ozelSecili ? $('ozelAd') : $('ozelMik')).focus(); return; }
+  if (!ozelSecili && !kesin){
+    const l = ozelBenzer().filter(x => x.hepsi), tam = l.find(x => x.tam);
+    if (tam){ const u = ozelSec(tam.u); if (u){ ozelUyar(u); return; } } // adı birebir listede: listedeki ürün eklenir
+    else if (l.length){ ozelUyar(''); ozelOneri(true); $('ozelOneri').scrollIntoView({ block: 'center' }); return; }
+  }
+  let id, var_;
+  if (ozelSecili){
+    const p = ozelSecili; id = p.id; var_ = inCart(id);
+    if (var_ && birimi(var_) === ozelBirim) var_.q = Math.round((var_.q + q) * 100) / 100;
+    else { if (var_) state.cart.splice(state.cart.indexOf(var_), 1); state.cart.push((p.ub || []).length > 1 ? { id, q, u: ozelBirim } : { id, q }); }
+    delete draft[id]; delete taslakBirim[id];
+  } else {
+    // Aynı ad ve birimle daha önce eklendiyse miktarı arttır.
+    var_ = state.cart.find(x => byId[x.id] && byId[x.id].ozel && norm(byId[x.id].n) === norm(ad) && byId[x.id].u === ozelBirim);
+    if (var_) { var_.q = Math.round((var_.q + q) * 100) / 100; id = var_.id; }
+    else { const x = { id: 'x' + Date.now().toString(36), q, ad, u: ozelBirim }; ozelKaydet(x); state.cart.push(x); id = x.id; }
+  }
+  save(); if (ozelSecili) renderList(); renderCart(); $('ozel').close(); bildir(id, !var_);
+}
 
 let last = null;
 function openCart(){ if (CSMBot.acik) botSiparis(); gunYenile(); last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
@@ -875,7 +912,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 <link rel="stylesheet" href="uye.css?v=4">
 <script src="uye.js?v=11"></script>
 <link rel="stylesheet" href="siparisim.css?v=4">
-<script src="siparisim.js?v=6"></script>
+<script src="siparisim.js?v=7"></script>
 <link rel="stylesheet" href="kisa.css?v=2">
 <script src="kisa.js?v=2"></script>
 <link rel="stylesheet" href="rahat.css?v=6">

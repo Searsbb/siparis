@@ -113,8 +113,9 @@ D.addEventListener('focusin', e => { if (e.target.matches('.qty input')) setTime
 function oneri() {
   const yazi = $('duzA').value.replace(/\s+/g, ' ').trim(), q = C.norm(yazi).split(' ').filter(Boolean), var_ = new Set(dl.map(x => C.adAnahtar(x.ad)));
   if (!yazi) { $('duzO').innerHTML = ''; return; }
-  const l = C.P.filter(x => !x.gizli && (h => q.every(k => h.includes(' ' + k)))(' ' + C.norm(x.n).replace(/[()'’\-/]/g, ' '))).slice(0, 6), ad = yazi.charAt(0).toLocaleUpperCase('tr-TR') + yazi.slice(1);
-  $('duzO').innerHTML = l.map(x => var_.has(C.adAnahtar(x.n)) ? `<div class="do"><span>${esc(x.n)}</span><small>Sepetinizde var</small></div>` : `<button type="button" class="do" data-oneri="${esc(x.n)}" data-u="${esc(x.u)}"><span>${esc(x.n)}</span><b>+ Ekle</b></button>`).join('') + (l.length || yazi.length < 2 ? '' : `<button type="button" class="do" data-oneri="${esc(ad)}" data-u="kg"><span>Listede yok: “${esc(ad)}”</span><b>+ Yine de ekle</b></button>`);
+  const acik = C.P.filter(x => !x.gizli), tam = acik.filter(x => (h => q.every(k => h.includes(' ' + k)))(' ' + C.norm(x.n).replace(/[()'’\-/]/g, ' '))).slice(0, 6);
+  const l = tam.length ? tam : BENZER(yazi, acik).slice(0, 4).map(x => x.u), ad = yazi.charAt(0).toLocaleUpperCase('tr-TR') + yazi.slice(1);
+  $('duzO').innerHTML = l.map(x => var_.has(C.adAnahtar(x.n)) ? `<div class="do"><span>${esc(x.n)}</span><small>Sepetinizde var</small></div>` : `<button type="button" class="do" data-oneri="${esc(x.n)}" data-u="${esc(x.u)}"><span>${esc(x.n)}</span><b>+ Ekle</b></button>`).join('') + (tam.length || yazi.length < 2 ? '' : `<button type="button" class="do" data-oneri="${esc(ad)}" data-u="kg"><span>Listede yok: “${esc(ad)}”</span><b>+ Yine de ekle</b></button>`);
   // Öneriler ekranın altında ya da klavyenin arkasında kalmasın diye arama kutusu yukarı alınır.
   const u = $('duzA').closest('.dara'), alt = (window.visualViewport ? visualViewport.height : innerHeight) - (D.querySelector('.dalt').offsetHeight || 0);
   if ($('duzO').getBoundingClientRect().bottom > alt) u.scrollIntoView({ block: 'start' });

@@ -20,6 +20,7 @@ function susle() {
   if (!K) return; const sip = new Map(P.siparisler().map(s => [s.no, s])), gunler = {}; let yeniDuzen = 0;
   document.querySelectorAll('#liste .kart').forEach(k => {
     k.querySelectorAll('.tkek').forEach(x => x.remove()); const s = sip.get(k.dataset.no), t = K.takip[k.dataset.no]; if (!s) return;
+    if (t && (t.teslim || t.irsTarih)) k.querySelectorAll('.benzer').forEach(x => x.remove());
     const yok = new Set((t ? t.kalem : []).filter(x => x.yok).map(x => norm(x.ad)));
     k.querySelectorAll('ul.urun li').forEach((li, i) => { const y = s.urunler[i] && yok.has(norm(s.urunler[i].ad)); li.classList.toggle('yoktu', !!y); if (y) li.lastElementChild.insertAdjacentHTML('afterend', '<em class="tkek">bulunamadı</em>'); });
     const roz = !t ? [] : [t.duzen && !t.teslim ? `<span class="rozet cift">✏️ müşteri ${new Date(t.duzen).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}'de düzenledi</span>` : '', t.teslim ? '<span class="rozet tes">✓ teslim edildi</span>' : t.irsTarih && (t.irsNo || t.tutar) ? '<span class="rozet">🧾 irsaliye hazır</span>' : '', t.fatTarih ? '<span class="rozet tes">🧾 faturası kesildi</span>' : ''].filter(Boolean);

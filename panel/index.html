@@ -224,8 +224,13 @@ dialog.xl{width:min(1500px,100vw - 12px);max-width:none}
 .yu{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .yu .yi{flex:1 1 220px;min-width:0}
 .yu .yi b{font-size:16px}
+.yu .benzer{flex:1 1 100%;margin:0}
 .yu .yi small{display:block;color:var(--mute);font-size:13px}
 .urun li.yok span:first-child::after{content:"listede yok";margin-left:6px;font-size:11px;font-weight:700;color:#f0954a;border:1px solid #f0954a;border-radius:999px;padding:0 6px;vertical-align:1px}
+.benzer{display:grid;gap:8px;border:1px solid #f0954a;background:color-mix(in srgb,#f0954a 10%,var(--card));border-radius:12px;padding:10px 12px;margin:8px 0 0;font-size:14px}
+.benzer>div{display:flex;flex-wrap:wrap;gap:8px}
+.benzer button{border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;min-height:40px;padding:4px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.benzer button:disabled{opacity:.55;cursor:default}
 dialog.uk{width:min(760px,100vw - 16px)}
 .ukek{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sitekutu{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -534,6 +539,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 </div>
 
 <script src="../urunler.js?v=15"></script>
+<script src="../benzer.js?v=1"></script>
 <script src="../bot.js?v=1"></script>
 <script src="excel.js?v=21"></script>
 <script>
@@ -751,7 +757,7 @@ function cizIc(){
         ${s.vergi ? `<div><b>Vergi:</b> ${esc(s.vergi)}</div>` : ''}
       </div>
       ${s.not ? `<div class="snot"><b>📝 Müşterinin notu:</b> ${esc(s.not)}</div>` : ''}
-      <ul class="urun">${s.urunler.map(u => `<li${listedeYok(u.ad) ? ' class="yok"' : ''}><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>
+      <ul class="urun">${s.urunler.map(u => `<li${listedeYok(u.ad) ? ' class="yok"' : ''}><span>${esc(u.ad)}</span><span>${esc(u.miktar)}</span></li>`).join('')}</ul>${cevrilebilir(s) ? [...new Map(s.urunler.filter(u => listedeYok(u.ad)).map(u => [trN(u.ad).trim(), u.ad])).values()].map(ad => benzerKutu(ad, [s.no])).join('') : ''}
       <div class="alt">
         <div class="tutar"><small>${s.urunler.length} ürün</small></div>
         <button type="button" class="duz" data-duzenle><svg class="ik" aria-hidden="true"><use href="#i-kalem"/></svg>Düzenle</button>
@@ -802,7 +808,7 @@ function cizAyniFirma(){
 }
 
 // ---- Silinen siparişler ve geri alma ----
-let silinenSip = [], geriNolar = [], geriZaman = null;
+let silinenSip = [], geriNolar = [], geriIs = null, geriZaman = null;
 function silinenSayCiz(){ $('silSay').textContent = silinenSip.length ? '(' + silinenSip.length + ')' : ''; }
 let silSecili = new Set(), silEminNo = null, silEminZaman = null;
 function silinenleriCiz(){
@@ -831,18 +837,20 @@ async function geriAl(nolar){
 }
 // Geri alınamayan işlemler için: aynı bant, "Geri al" düğmesi olmadan
 function bilgiBant(yazi){
-  geriNolar = []; $('geriYazi').textContent = yazi; $('geriBtn').hidden = true; $('geriBant').hidden = false;
+  geriNolar = []; geriIs = null; $('geriYazi').textContent = yazi; $('geriBtn').hidden = true; $('geriBant').hidden = false;
   clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; $('geriBtn').hidden = false; }, 6000);
 }
-function geriTeklif(nolar, yazi){
-  geriNolar = nolar.slice(); $('geriYazi').textContent = yazi; $('geriBant').hidden = false; $('geriBtn').hidden = false;
+// is: sipariş silmekten başka bir işi geri alan işlev (sonuç yazısını döndürür)
+function geriTeklif(nolar, yazi, is){
+  geriNolar = nolar.slice(); geriIs = is || null; $('geriYazi').textContent = yazi; $('geriBant').hidden = false; $('geriBtn').hidden = false;
   $('geriBtn').disabled = false; $('geriBtn').textContent = '↩ Geri al';
   clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; }, 20000);
 }
 $('geriBtn').addEventListener('click', async () => {
   const b = $('geriBtn'); b.disabled = true; b.textContent = 'Geri alınıyor…';
-  try { const v = await geriAl(geriNolar); $('geriYazi').textContent = `✓ ${v.geri} sipariş geri alındı.`; b.hidden = true; clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; b.hidden = false; }, 4000); }
-  catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = 'Geri alınamadı, “🗑 Çöp kutusu”ndan deneyin.'; }
+  clearTimeout(geriZaman);
+  try { const m = geriIs ? await geriIs() : `✓ ${(await geriAl(geriNolar)).geri} sipariş geri alındı.`; $('geriYazi').textContent = m; b.hidden = true; clearTimeout(geriZaman); geriZaman = setTimeout(() => { $('geriBant').hidden = true; b.hidden = false; }, 4000); }
+  catch(e){ b.disabled = false; b.textContent = '↩ Geri al'; $('geriYazi').textContent = geriIs ? 'Geri alınamadı, tekrar deneyin.' : 'Geri alınamadı, “🗑 Çöp kutusu”ndan deneyin.'; }
 });
 $('geriKapat').addEventListener('click', () => { $('geriBant').hidden = true; });
 $('silAc').addEventListener('click', () => { $('silDHata').hidden = true; silSecili.clear(); silEminNo = null; silinenleriCiz(); $('silD').showModal(); });
@@ -907,7 +915,7 @@ function yeniUrunler(gizlenenler){
     s.urunler.forEach(u => {
       const k = trN(u.ad).trim(); if (!k || var_.has(k) || exTanir(u.ad) || gizli.has(k) !== !!gizlenenler) return;
       if (!g.has(k)) g.set(k, { anahtar: k, ad: u.ad, istekler: [] });
-      g.get(k).istekler.push({ firma: s.firma || 'Firma adı yok', miktar: u.miktar });
+      g.get(k).istekler.push({ firma: s.firma || 'Firma adı yok', miktar: u.miktar, no: cevrilebilir(s) ? s.no : '' });
     });
   });
   return [...g.values()];
@@ -922,7 +930,7 @@ function cizYeniUrun(){
   $('yeniUrun').classList.toggle('sadegizli', !l.length);
   $('yuSay').hidden = !l.length; $('yuSay').textContent = l.length; $('yuAc').classList.toggle('var', !!l.length);
   $('yeniUrun').innerHTML = (l.length ? `<div class="yb"><b>🆕 Müşteriler listede olmayan ürün istedi (${l.length})</b><span class="meta">İsterseniz ürünlere ekleyin; sipariş sayfasında herkes görür.</span></div>`
-    + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">${KAT_TEMEL.some(k => gizliMi(k.n) && trN(k.n).trim() === x.anahtar) ? 'Geri ekle (kaldırılmıştı)' : 'Ürünlere ekle'}</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button></div>`).join('') : '')
+    + l.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ')}</small></div><button type="button" class="btn dolu" data-yekle="${esc(x.anahtar)}">${KAT_TEMEL.some(k => gizliMi(k.n) && trN(k.n).trim() === x.anahtar) ? 'Geri ekle (kaldırılmıştı)' : 'Ürünlere ekle'}</button><button type="button" class="btn sade" data-ygizle="${esc(x.anahtar)}">Gizle</button>${benzerKutu(x.ad, [...new Set(x.istekler.map(i => i.no).filter(Boolean))])}</div>`).join('') : '')
     + (gzTum.length ? `<details class="gizlenen"${ygAcik ? ' open' : ''}><summary>🙈 Gizlediğiniz ürün istekleri (${gzTum.length})</summary>`
       + gzTum.map(x => `<div class="yu"><div class="yi"><b>${esc(x.ad)}</b><small>${x.istekler.length ? x.istekler.map(i => esc(i.firma) + ': ' + esc(i.miktar)).join(' · ') : 'Son iki haftada yeni isteği yok'}</small></div><button type="button" class="btn sade" data-ygoster="${esc(x.anahtar)}">Geri göster</button></div>`).join('')
       + `</details>` : '');
@@ -950,6 +958,56 @@ $('yeniUrun').addEventListener('click', e => {
   }
   const gs = e.target.closest('[data-ygoster]');
   if (gs){ yaz(YGKEY, JSON.stringify(ygOku().filter(k => k !== gs.dataset.ygoster))); ygAcik = true; cizYeniUrun(); }
+});
+// ---- Müşterinin elle yazdığı ürünü listedekine çevirme ----
+// Teslim günü geçmiş siparişe dokunulmaz (irsaliyesi hazırlanan ya da teslim edilen siparişte kutuyu takip.js kaldırır).
+const cevrilebilir = s => !!s.no && !!teslim(s) && teslim(s) >= bugunK();
+let cevriliyor = false;
+function benzerKutu(ad, nolar){
+  const l = nolar.length ? BENZER(ad, KAT).slice(0, 5) : []; if (!l.length) return '';
+  return `<div class="benzer" data-nolar="${esc(JSON.stringify(nolar))}" data-eski="${esc(ad)}"><span><b>“${esc(ad)}”</b> bunlardan biri mi? Dokunun, ${nolar.length > 1 ? `${nolar.length} siparişte` : 'siparişte'} o ürünle değişsin.</span><div>${l.map(x => `<button type="button" data-cevir="${esc(x.u.n)}"${cevriliyor ? ' disabled' : ''}>${esc(x.u.n)}</button>`).join('')}</div></div>`;
+}
+const urunIz = l => JSON.stringify(l.map(u => [u.ad, String(u.miktar)]));
+async function urunleriYaz(s, urunler){
+  const t = teslim(s), govde = { islem: 'guncelle', sifre, no: s.no, firma: s.firma || '', adres: s.adres || '', vergi: s.vergi || '', not: s.not || '', gun: t ? gunYazisi(t) : '', urunler: urunler.map(u => ({ ad: u.ad, miktar: String(u.miktar) })) };
+  const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(govde) })).json();
+  if (!v.ok) throw new Error(v.hata || 'kayit');
+}
+// Aynı ürün aynı birimle siparişte zaten varsa miktarlar toplanır; birim farklıysa ayrı satır kalır.
+function cevrilmis(l, eski, yeni){
+  const k = trN(eski).trim(), s = [];
+  l.forEach(u => {
+    const y = trN(u.ad).trim() === k ? { ad: yeni, miktar: u.miktar } : { ad: u.ad, miktar: u.miktar };
+    const v = y.ad === yeni && s.find(x => x.ad === yeni && birimAl(x.miktar) === birimAl(y.miktar) && sayi(x.miktar) && sayi(y.miktar));
+    if (v) v.miktar = fmtMik(sayi(v.miktar) + sayi(y.miktar), birimAl(y.miktar)); else s.push(y);
+  });
+  return s;
+}
+async function urunCevir(nolar, eski, yeni){
+  if (cevriliyor) return; cevriliyor = true; if ($('yuD').open) $('yuD').close(); // sonuç ve “Geri al” bandı pencerenin arkasında kalmasın
+  ciz(); bilgiBant(`“${eski}” değiştiriliyor…`);
+  const k = trN(eski).trim(), yapilan = []; let kalan = 0;
+  await yukle(true); // müşteri bu arada siparişini düzenlemiş olabilir: en güncel hâli değiştirilir
+  for (const no of nolar){
+    const s = siparisler.find(x => x.no === no); if (!s || !s.urunler.some(u => trN(u.ad).trim() === k)) continue;
+    const once = s.urunler.map(u => ({ ad: u.ad, miktar: u.miktar })), sonra = cevrilmis(once, eski, yeni);
+    try { await urunleriYaz(s, sonra); yapilan.push({ no, once, iz: urunIz(sonra) }); } catch(x){ kalan++; }
+  }
+  cevriliyor = false; await yukle(true);
+  if (!yapilan.length) { bilgiBant(kalan ? 'Değiştirilemedi, tekrar deneyin.' : 'Bu ürün siparişte artık yok, bir şey değişmedi.'); return; }
+  geriTeklif([], `✓ “${eski}” artık ${yeni}${yapilan.length > 1 ? ` (${yapilan.length} sipariş)` : ''}${kalan ? `; ${kalan} sipariş değiştirilemedi` : ''}.`, async () => {
+    await yukle(true); let n = 0, h = 0;
+    for (const y of yapilan){
+      const s = siparisler.find(x => x.no === y.no); if (!s || urunIz(s.urunler) !== y.iz) continue; // sonradan değişmiş sipariş geri alınmaz
+      try { await urunleriYaz(s, y.once); n++; } catch(x){ h++; }
+    }
+    await yukle(true); if (h) throw 0;
+    return n ? '✓ Geri alındı.' : 'Sipariş bu arada değişmiş, geri alınmadı. “Düzenle”den değiştirebilirsiniz.';
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cevir]'); if (!b) return;
+  const k = b.closest('.benzer'); urunCevir(JSON.parse(k.dataset.nolar), k.dataset.eski, b.dataset.cevir);
 });
 // ---- Ürünler penceresi (ekle / kaldır) ----
 const KAT_AD = { s: 'Sebzeler', o: 'Otlar', m: 'Meyveler' };
@@ -1916,7 +1974,7 @@ else {
 <script src="hesap.js?v=2"></script>
 <script src="uyeler.js?v=6"></script>
 <script src="guvenlik.js?v=2"></script>
-<script src="takip.js?v=4"></script>
+<script src="takip.js?v=5"></script>
 <script src="duzen.js?v=4"></script>
 </body>
 </html>
