@@ -48,8 +48,10 @@ $('tesBant').addEventListener('click', async e => {
   const l = P.siparisler().filter(s => { const t = K.takip[s.no]; return t && !t.teslim && t.irsTarih && P.teslim(s) === b.dataset.teslimgun; }); let n = 0; const olmayan = []; b.disabled = true;
   // Teker teker gönderilir: sunucu uzun süre meşgul kalıp yeni siparişleri bekletmesin.
   for (const s of l) { b.textContent = `Yazılıyor… ${++n} / ${l.length}`; const t = K.takip[s.no]; let v = {}; try { v = await gonder({ islem: 'panelTeslim', no: s.no, kalemler: t.kalem, teslim: true, irsNo: t.irsNo, irsTarih: t.irsTarih, tutar: t.tutar, cari: t.cari || cariBul(s.firma) || 'yeni', yineDe: true }); } catch (x) {} if (v.ok) K = v; else olmayan.push(`${s.firma}: ${hata(v)}`); }
-  susle(); P.bant(olmayan.length ? `⚠️ ${olmayan.join(' ')}` : `✓ ${l.length} sipariş teslim edildi, borçlar yazıldı.`);
+  P.uyeTazele(); susle(); P.bant(olmayan.length ? `⚠️ ${olmayan.join(' ')}` : `✓ ${l.length} sipariş teslim edildi, borçlar yazıldı.`);
 });
+// Teslim ya da fatura işaretinden sonra müşterinin hesabını telefonunda görüp görmediği.
+const uyeYaz = v => { if (v.uye) P.uyeTazele(); return v.uye === 'bagli' ? ' Müşteri hesabını telefonunda görüyor.' : v.uye === 'sor' ? ' Müşteri hesabını henüz göremiyor, Üyeler sayfasından bağlayın.' : ''; };
 const cariBul = firma => { const c = K.cariler.find(x => norm(x.firma) === norm(firma)); return c ? c.no : ''; };
 
 // ---- Teslim ve irsaliye penceresi ----
@@ -94,7 +96,7 @@ async function teslimAc(no) {
     e.preventDefault(); const hs = hesapla(); if (hs && hs.eksik) return goster(hs.eksik); const ham = hs ? '' : $('tTut').value.trim(), k = hs ? hs.top : ham ? kurus(ham) : 0; if (ham && !k) return goster(HATA.tutar);
     if (l.every(x => x.yok) && k) return goster(HATA.hepsiYok);
     const v = await bekle($('tKay'), () => gonder({ islem: 'panelTeslim', no, kalemler: l.map(({ ad, istenen, miktar, yok, fiyat }) => ({ ad, istenen, miktar, yok, fiyat })), teslim: $('tTes').checked, irsNo: $('tNo').value.trim(), irsTarih: $('tTar').value, tutar: k, cari: $('tCari').value, yineDe })); yaz();
-    if (al(v)) { $('tesD').close(); P.bant(`✓ Kaydedildi.${v.bakiye != null && K.takip[no].teslim ? ` ${v.firma} toplam borcu: ${tl(v.bakiye)}` : ''}`); return; }
+    if (al(v)) { $('tesD').close(); P.bant(`✓ Kaydedildi.${v.bakiye != null && K.takip[no].teslim ? ` ${v.firma} toplam borcu: ${tl(v.bakiye)}.` : ''}${uyeYaz(v)}`); return; }
     if (v.hata === 'irsVar') { yineDe = true; return goster(HATA.irsVar + ' Yine de kaydetmek için düğmeye bir daha basın.'); }
     goster(v.hata ? hata(v) : 'Cevap alınamadı. Bir daha basın; ilk seferde yazıldıysa ikinci kez yazılmaz.');
   });
@@ -131,7 +133,7 @@ function fatCiz(mesaj) {
     const g = gr[+f.dataset.i], sec = () => [...f.querySelectorAll('.fsat input:checked')].map(x => x.value);
     f.addEventListener('change', e => { if ('hepsi' in e.target.dataset) f.querySelectorAll('.fsat input').forEach(x => { x.checked = e.target.checked; }); const s = sec(); f.querySelector('[data-hepsi]').checked = s.length === g.length; f.querySelector('.fkes').hidden = !s.length; f.querySelector('[data-top]').textContent = tl(g.filter(t => s.includes(t.no)).reduce((a, t) => a + t.tutar, 0)); });
     f.addEventListener('submit', async e => { e.preventDefault(); const v = await bekle(f.querySelector('[type=submit]'), () => gonder({ islem: 'panelFatura', nolar: sec(), fatNo: f.elements.no.value.trim(), tarih: f.elements.tarih.value, haber: f.elements.haber.checked })), h = v.haber || {};
-      if (al(v)) fatCiz(`✓ İşaretlendi. ${h.telefon ? 'Müşterinin telefonuna bildirim gitti.' : h.eposta ? 'Telefon bildirimi açık değil, e-posta gitti.' : h.uye ? 'Müşteriye ulaşılamadı: bildirimi kapalı, e-postası yok. Hesabında görecek.' : ''}`); else { const p = f.querySelector('[data-h]'); p.hidden = false; p.textContent = hata(v); } });
+      if (al(v)) fatCiz(`✓ İşaretlendi. ${h.telefon ? 'Müşterinin telefonuna bildirim gitti.' : h.eposta ? 'Telefon bildirimi açık değil, e-posta gitti.' : h.uye ? 'Müşteriye ulaşılamadı: bildirimi kapalı, e-postası yok. Hesabında görecek.' : ''}${uyeYaz(v)}`); else { const p = f.querySelector('[data-h]'); p.hidden = false; p.textContent = hata(v); } });
   });
 }
 const uyeVar = t => !!t.uye || K.cariler.some(c => c.no === t.cari && c.uyeli);

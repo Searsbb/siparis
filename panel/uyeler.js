@@ -27,8 +27,11 @@ const bakYaz = k => tl(k).replace(' TL', '');
 
 // ---- Üyeler ----
 let U = { uyeler: [], cariler: [], hatirlatma: null }, uVar = false, uYer = '', ara = '';
-function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length + (v.talepler || []).length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; document.dispatchEvent(new Event('uyeler-geldi')); return true; }
+function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length + (v.talepler || []).length + baglanacak(v).length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; document.dispatchEvent(new Event('uyeler-geldi')); return true; }
 P.talepler = () => U.talepler || [];
+// Siparişi teslim edilmiş ama hesap durumunu göremeyen onaylı üyeler. Sunucu emin olamadığında bağlamayı Ömer'e bırakır.
+function baglanacak(v) { return v.uyeler.filter(u => u.oneri && v.cariler.some(c => c.no === u.oneri)); }
+P.uyeTazele = () => onHazirla();
 const uyeYukle = async () => { if (!girildi()) return false; try { return uyeAl(await gonder({ islem: 'panelUyeler' })); } catch (e) { return false; } };
 // Panel açılır açılmaz üyeler ve cariler arkadan alınır; sayfalarına girildiğinde hazır olurlar.
 const onHazirla = async () => { if (await uyeYukle()) listeAl(); };
@@ -46,7 +49,7 @@ function yerinde(id, ciz) { const a = $(id), o = a && document.activeElement ===
 $('uyelerAc').addEventListener('click', () => { ara = ''; P.git('uyeler'); });
 function uyeListe() {
   const h = U.hatirlatma || {}, y = h.yarin;
-  $('uyelerDI').innerHTML = `${talepKutu()}<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
+  $('uyelerDI').innerHTML = `${talepKutu()}${baglaKutu()}<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
     <p class="meta">${y ? `Yarın ${esc(y.gun)} teslimatı var. Hatırlatması açık olup henüz sipariş vermeyenler: ${h.siparissiz.length ? h.siparissiz.map(x => `<b>${esc(x.firma)}</b>`).join(', ') : 'yok'}.` : 'Yarın teslimat yok, bugün hatırlatma gitmez.'} ${h.son && h.son.tarih ? `Son gönderim: ${esc(h.son.gun)} ${esc(h.son.tarih)} için ${h.son.gonderilen} üyeye.` : ''} Bayram ya da izin günlerinde durdurabilirsiniz.</p></div>
     <input class="t" id="uAra" type="search" placeholder="Ad, firma ya da telefon ara" aria-label="Üye ara" value="${esc(ara)}"><div class="uliste" id="uListe"></div>`;
   uyeSatirlar();
@@ -63,10 +66,19 @@ $('uyelerDI').addEventListener('click', async e => {
   if (v) { uyeAc(v.dataset.tver); $('uSifre').scrollIntoView({ block: 'center' }); $('uSifre').focus({ preventScroll: true }); }
   if (s) { if (!iki(s, 'Emin misiniz?')) return; if (uyeAl(await bekle(s, () => gonder({ islem: 'panelTalepSil', no: s.dataset.tsil })))) uyeListe(); }
 });
+function baglaKutu() {
+  const l = baglanacak(U); if (!l.length) return '';
+  return `<div class="ukutu talep"><b>💰 Hesap durumunu göremeyen üyeler (${l.length})</b><p class="meta">Siparişleri teslim edildi, borçları yazıldı. Doğru firmaysa bağlayın, müşteri borcunu ve ödemelerini telefonunda görsün.</p>${l.map(u => `<div class="ttalep"><span><b>${esc(u.firma)}</b><br><span class="meta">${esc(u.ad)} · ${esc(u.telefon)}<br>Göreceği hesap: ${esc(U.cariler.find(c => c.no === u.oneri).firma)}</span></span><span class="satir"><button type="button" class="btn dolu" data-bagla="${esc(u.no)}">Hesabını göster</button><button type="button" class="btn sade" data-uye="${esc(u.no)}">Üyeye bak</button></span></div>`).join('')}<p class="uyari" id="bagHata" hidden></p></div>`;
+}
+$('uyelerDI').addEventListener('click', async e => {
+  const b = e.target.closest('[data-bagla]'); if (!b || !iki(b, 'Emin misiniz?')) return;
+  const u = U.uyeler.find(x => x.no === b.dataset.bagla), v = await bekle(b, () => gonder({ islem: 'panelUyeCari', no: u.no, cari: u.oneri }));
+  if (uyeAl(v)) { uyeListe(); P.bant(`✓ ${u.firma} artık hesap durumunu görüyor.`); listeAl(); } else { $('bagHata').hidden = false; $('bagHata').textContent = v.hata === 'cari' ? 'Bu arada kayıt değişmiş, sayfayı yenileyin.' : hata(v); }
+});
 function uyeSatirlar() {
   const q = norm(ara), sira = { Bekliyor: 0, 'Onaylı': 1, 'Kapalı': 2 };
   const l = U.uyeler.filter(u => !q || norm(`${u.ad} ${u.firma} ${u.telefon}`).includes(q)).sort((a, b) => sira[a.durum] - sira[b.durum]);
-  $('uListe').innerHTML = l.map(u => `<button type="button" class="usatir" data-uye="${esc(u.no)}"><b>${esc(u.firma)}</b>${tag(u.durum)}<span class="meta">${esc(u.ad)} · ${esc(u.telefon)} · ${u.siparis} sipariş${u.hatirlatma ? ' · 🔔' : ''}</span><span class="meta">${u.cari ? '💰 Cari bağlı' : ''}</span></button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan üye yok.' : 'Henüz üye yok. Müşteriler sipariş sayfasındaki “Üye girişi” düğmesinden üye olur.'}</p>`;
+  $('uListe').innerHTML = l.map(u => `<button type="button" class="usatir" data-uye="${esc(u.no)}"><b>${esc(u.firma)}</b>${tag(u.durum)}<span class="meta">${esc(u.ad)} · ${esc(u.telefon)} · ${u.siparis} sipariş${u.hatirlatma ? ' · 🔔' : ''}</span><span class="meta">${u.cari === 'yok' ? 'Hesap durumu gösterilmiyor' : u.cari ? '💰 Hesabını görüyor' : ''}</span></button>`).join('') || `<p class="meta">${q ? 'Bu aramaya uyan üye yok.' : 'Henüz üye yok. Müşteriler sipariş sayfasındaki “Üye girişi” düğmesinden üye olur.'}</p>`;
 }
 $('uyelerDI').addEventListener('click', e => { const b = e.target.closest('[data-uye]'); if (b) { uyeAc(b.dataset.uye); scrollTo(0, 0); } });
 function uyeAc(no, mesaj) {
@@ -81,7 +93,7 @@ function uyeAc(no, mesaj) {
       <label class="f">Telefon<input class="t" name="telefon" inputmode="tel" value="${esc(u.telefon)}"></label><label class="f">E-posta<input class="t" name="eposta" type="email" maxlength="120" value="${esc(u.eposta)}"></label>
       <label class="f">Adres<input class="t" name="adres" maxlength="300" value="${esc(u.adres)}"></label><label class="f">Vergi dairesi / no<input class="t" name="vergi" maxlength="120" value="${esc(u.vergi)}"></label>
       <label class="f">Durum<select class="t" name="durum">${['Bekliyor', 'Onaylı', 'Kapalı'].map(d => `<option value="${d}"${d === u.durum ? ' selected' : ''}>${TAG[d][1]}</option>`).join('')}</select></label>
-      <label class="f">Göreceği cari hesap<select class="t" name="cari"><option value="">Yok (müşteri bakiye görmez)</option>${U.cariler.slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr')).map(c => `<option value="${esc(c.no)}"${c.no === u.cari ? ' selected' : ''}>${esc(c.firma)}</option>`).join('')}</select></label></div>
+      <label class="f">Göreceği cari hesap<select class="t" name="cari"><option value="">Teslim edilince kendiliğinden bağlanır</option><option value="yok"${u.cari === 'yok' ? ' selected' : ''}>Gösterme (müşteri bakiye görmez)</option>${U.cariler.slice().sort((a, b) => a.firma.localeCompare(b.firma, 'tr')).map(c => `<option value="${esc(c.no)}"${c.no === u.cari ? ' selected' : ''}>${esc(c.firma)}</option>`).join('')}</select></label></div>
       ${uygun ? `<p class="meta">Aynı adla bir cari var: <button type="button" class="duz" id="uUygun">“${esc(uygun.firma)}” carisini seç</button></p>` : ''}
       <label class="f">Kendinize not (müşteri görmez)<input class="t" name="not" maxlength="300" value="${esc(u.not)}"></label>
       <p class="uyari" id="uHata" hidden></p><p class="uiyi" id="uIyi" role="status">${mesaj || ''}</p>
