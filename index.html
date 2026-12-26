@@ -80,9 +80,11 @@ try { const o = k => JSON.parse(localStorage.getItem(k)); if (!o('csm-oturum-v1'
         <li><b>2</b> Miktarı girip ekleyin</li>
         <li><b>3</b> Sepetten WhatsApp'a gönderin</li>
       </ol>
-      <button type="button" class="anaekran" id="anaEkran" hidden>📲 Ana ekrana ekle</button>
+      <div class="ustbtn">
+        <button type="button" class="anaekran" id="anaEkran" hidden>📲 Ana ekrana ekle</button>
+        <button type="button" class="izlebtn" id="izleBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M9.7 7.6v8.8l7-4.4z" fill="#fff"/></svg><span>Nasıl sipariş verilir? Videoyu izleyin</span></button>
+      </div>
       <button type="button" class="anaekran uyebtn" id="uyeBtn" hidden></button>
-      <button type="button" class="izlebtn" id="izleBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M9.7 7.6v8.8l7-4.4z" fill="#fff"/></svg><span>Nasıl sipariş verilir? Videoyu izleyin</span></button>
     </div>
     <a href="https://ciceksebzemeyve.com">← Siteye dön</a>
   </div>
@@ -873,7 +875,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 <script src="kisa.js?v=1"></script>
 <link rel="stylesheet" href="rahat.css?v=6">
 <script src="rahat.js?v=1"></script>
-<link rel="stylesheet" href="izle.css?v=1">
+<link rel="stylesheet" href="izle.css?v=2">
 <script src="izle.js?v=1"></script>
 </body>
 </html>

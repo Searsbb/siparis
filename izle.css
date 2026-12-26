@@ -3,6 +3,10 @@
 .izlebtn svg{flex:none;width:26px;height:26px}
 .izlebtn span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
 @media (max-width:640px){.top .izlebtn{order:10;flex:1 0 100%;margin:2px 0 -6px;min-height:40px;padding:0;font-size:14.5px}.top .izlebtn svg{width:22px;height:22px}}
+/* Bilgisayar ve tablet: "Ana ekrana ekle" ile yan yana, aynı boyda iki düğme. Telefonda sarmalayıcı yok sayılır. */
+@media (max-width:640px){.ustbtn{display:contents}.top .uyebtn{order:1}}
+@media (min-width:641px){.ustbtn{display:flex;align-items:stretch;gap:10px;margin-top:12px}.ustbtn button{margin:0}
+.izlebtn{justify-content:center;padding:0 16px;border:2px solid var(--g);border-radius:12px;background:var(--card);font-weight:800;font-size:15px}.izlebtn svg{width:22px;height:22px}.izlebtn span{text-decoration:none}}
 #izle{border:0;padding:0;margin:auto;background:#0b120d;color:#fff;border-radius:16px;overflow:hidden;width:min(100vw - 24px,(100dvh - 88px)*.5625);max-width:none;max-height:none}
 #izle::backdrop{background:rgba(8,14,10,.8)}
 #izle .izust{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px 0 16px;font-weight:700;font-size:16px}
