@@ -1,19 +1,34 @@
-// Sipariş sunucuya ulaşınca (siparisim.js haber verir) kartvizitin arka yüzüyle "Siparişiniz iletildi" ekranı bir kez gösterilir.
+// Sipariş sunucuya ulaşınca (siparisim.js haber verir) üstte kısa bir "Siparişiniz iletildi" bildirimi ve onay sesi, bir kez.
 (() => {
-  let bekleyen = null;
+  let bekleyen = false, ses = null, z;
+  // Tarayıcı sesi ancak dokunuştan sonra açar: ilk dokunuşta hazırlanır, açılamazsa bildirim sessiz gösterilir.
+  const hazirla = () => { try { ses ||= new (window.AudioContext || window.webkitAudioContext)(); if (ses.state !== 'running') ses.resume().catch(() => {}); } catch (e) {} };
+  ['pointerup', 'keydown'].forEach(o => addEventListener(o, hazirla, { passive: true }));
+  const nota = (t, hz, sure) => [[1, .22], [2, .05], [4, .025]].forEach(([kat, guc]) => {
+    const o = ses.createOscillator(), g = ses.createGain(); o.frequency.value = hz * kat;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + sure / Math.sqrt(kat));
+    o.connect(g).connect(ses.destination); o.start(t); o.stop(t + sure);
+  });
+  const cal = async () => {
+    if (!ses) return;
+    try {
+      if (ses.state !== 'running') await Promise.race([ses.resume(), new Promise(r => setTimeout(r, 400))]);
+      if (ses.state !== 'running') return;
+      const t = ses.currentTime + .03; nota(t, 783.99, .4); nota(t + .13, 1174.66, .8);
+    } catch (e) {}
+  };
   const goster = () => {
     if (!bekleyen || document.hidden || document.querySelector('dialog[open]')) return;
-    const { gun, adet, not } = bekleyen; bekleyen = null;
+    bekleyen = false;
     let d = document.getElementById('iletildi');
     if (!d) {
-      document.body.insertAdjacentHTML('beforeend', `<dialog id="iletildi" aria-labelledby="ilB"><img src="img/kart-arka-720.webp" srcset="img/kart-arka-720.webp 720w, img/kart-arka-1200.webp 1200w" sizes="(min-width:600px) 430px, 100vw" alt="" width="720" height="1146"><div class="ilic"><h2 id="ilB" tabindex="-1" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1f7a3d"/><path d="m7 12.4 3.4 3.4L17.2 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Siparişiniz iletildi</h2><p><b></b></p><p></p><button type="button">Tamam</button></div></dialog>`);
-      d = document.getElementById('iletildi'); d.querySelector('button').addEventListener('click', () => d.close());
+      document.body.insertAdjacentHTML('beforeend', '<div id="iletildi" role="status"></div>'); d = document.getElementById('iletildi'); d.offsetWidth;
     }
-    const [a, b] = d.querySelectorAll('p'); a.firstChild.textContent = `${gun} · ${adet} ürün`; b.textContent = not; b.hidden = !not;
+    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="m7 12.4 3.4 3.4L17.2 9" fill="none" stroke="#1f7a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Siparişiniz iletildi';
     const t = document.getElementById('tesekkur'); if (t) t.hidden = true;
-    d.showModal();
+    d.classList.add('ac'); clearTimeout(z); z = setTimeout(() => d.classList.remove('ac'), 4500); cal();
   };
-  document.addEventListener('siparis-iletildi', e => { bekleyen = e.detail; goster(); });
+  document.addEventListener('siparis-iletildi', () => { bekleyen = true; goster(); });
   document.addEventListener('visibilitychange', () => setTimeout(goster, 300));
   document.addEventListener('close', () => setTimeout(goster, 200), true);
 })();

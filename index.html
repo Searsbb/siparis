@@ -30,14 +30,14 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
-<link rel="stylesheet" href="giris.css?v=8">
-<link rel="stylesheet" href="kart.css?v=1">
+<link rel="stylesheet" href="giris.css?v=9">
+<link rel="stylesheet" href="kart.css?v=2">
 </head>
 <body>
 <dialog id="giris" aria-labelledby="girisB">
   <div class="gic">
     <div class="gkart">
-    <div class="gsus" aria-hidden="true"><img class="gu" src="img/kart-ust.webp" alt="" width="900" height="809"><img class="gbo" src="img/kart-bogurtlen.webp" alt="" width="170" height="159"><img class="gks" src="img/kart-kosesol.webp" alt="" width="230" height="420"><img class="gkg" src="img/kart-kosesag.webp" alt="" width="230" height="407"><img class="gas" src="img/kart-altsol.webp" alt="" width="300" height="303"><img class="gag" src="img/kart-altsag.webp" alt="" width="300" height="250"></div>
+    <div class="gsus" aria-hidden="true"><img class="gu" src="img/kart-ust.webp?v=2" alt="" width="1200" height="1081"><img class="gbo" src="img/kart-bogurtlen.webp?v=2" alt="" width="244" height="226"><img class="gks" src="img/kart-kosesol.webp?v=2" alt="" width="300" height="636"><img class="gkg" src="img/kart-kosesag.webp?v=2" alt="" width="300" height="627"></div>
     <div class="gbas"><img class="glogo" src="logo.webp" alt="" width="216" height="240">
     <h1 id="girisB" tabindex="-1" autofocus><span>Çiçek</span> Sebze Meyve</h1>
     <p>Toptan Sebze Meyve Satışı ve Dağıtımı</p></div>
@@ -49,26 +49,13 @@ button{cursor:pointer}
     </form>
     <div class="gdiger"><button type="button" class="gb" data-giris="uye">Üye ol</button>
     <button type="button" class="gb sade" data-giris="misafir">Üye olmadan devam et<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    <div class="galt"><button type="button" class="gunut" data-giris="unut">Şifremi unuttum</button><a class="gunut" href="https://wa.me/" id="gYardim" target="_blank" rel="noopener">Yardım</a></div></div></div>
+    <div class="galt"><button type="button" class="gunut" data-giris="unut">Şifremi unuttum</button><a class="gunut" href="https://wa.me/" id="gYardim" target="_blank" rel="noopener">Yardım</a></div></div>
+    <a class="gsite" href="https://ciceksebzemeyve.com" target="_blank" rel="noopener">ciceksebzemeyve.com</a></div>
   </div>
 </dialog>
 <script>
 // Karşılama ekranı: giriş yapmamış ve daha önce "üye olmadan devam et" dememiş ziyaretçiye, sayfa çizilmeden açılır (uye.js yönetir).
 try { const o = k => JSON.parse(localStorage.getItem(k)); if (!o('csm-oturum-v1') && !o('csm-misafir') && o('csm-uyelik-acik') !== false) document.getElementById('giris').showModal(); } catch (e) {}
-</script>
-<script>
-// Açılış ekranı: kartvizitin arka yüzü. Her açılışta bir kez, yaklaşık 1,3 saniye görünür; dokununca hemen kapanır. Görsel geç kalırsa hiç beklenmez.
-try {
-  if (HTMLElement.prototype.showPopover && !sessionStorage.getItem('csm-acilis') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
-    sessionStorage.setItem('csm-acilis', '1');
-    const a = document.createElement('div'), g = new Image(); a.id = 'acilis'; a.popover = 'manual'; g.alt = 'Çiçek Sebze Meyve';
-    const kapat = () => { if (a.classList.contains('git')) return; a.classList.add('git'); setTimeout(() => a.remove(), 320); };
-    const gec = setTimeout(kapat, 900);
-    g.sizes = '(max-aspect-ratio:63/100) 63vh, 100vw'; g.srcset = 'img/kart-arka-720.webp 720w, img/kart-arka-1200.webp 1200w'; g.src = 'img/kart-arka-720.webp';
-    g.decode().then(() => { clearTimeout(gec); if (a.classList.contains('git')) return; a.classList.add('ac'); setTimeout(kapat, 1300); }, kapat);
-    a.append(g); const k = document.getElementById('giris'); (k.open ? k : document.body).append(a); a.showPopover(); a.addEventListener('pointerdown', kapat); addEventListener('keydown', kapat, { once: true });
-  }
-} catch (e) {}
 </script>
 
 <style>
@@ -892,6 +879,6 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 <script src="rahat.js?v=1"></script>
 <link rel="stylesheet" href="izle.css?v=3">
 <script src="izle.js?v=1"></script>
-<script src="kart.js?v=1"></script>
+<script src="kart.js?v=2"></script>
 </body>
 </html>
