@@ -30,15 +30,15 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .kvk{margin:4px 0 0;font-size:14px}.kvk a{color:var(--g)}
 </style>
-<link rel="stylesheet" href="giris.css?v=6">
+<link rel="stylesheet" href="giris.css?v=7">
 </head>
 <body>
 <dialog id="giris" aria-labelledby="girisB">
   <div id="gzemin" aria-hidden="true"></div>
   <div class="gic">
+    <div class="gkart"><img class="gnane sol" src="img/giris-nane.webp" alt="" width="290" height="345"><img class="gnane" src="img/giris-nane.webp" alt="" width="290" height="345">
     <div class="gbas"><img class="glogo" src="logo.webp" alt="" width="216" height="240">
     <h1 id="girisB" tabindex="-1" autofocus>Çiçek Sebze Meyve</h1></div>
-    <div class="gkart"><img class="gnane sol" src="img/giris-nane.webp" alt="" width="290" height="345"><img class="gnane" src="img/giris-nane.webp" alt="" width="290" height="345">
     <form id="gF" class="gform" onsubmit="return false" novalidate>
       <label>Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="username" placeholder="05xx xxx xx xx"></label>
       <label>Şifre<span class="sfr"><input name="sifre" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-goster aria-label="Şifreyi göster">Göster</button></span></label>
@@ -54,7 +54,7 @@ button{cursor:pointer}
 // Karşılama ekranı: giriş yapmamış ve daha önce "üye olmadan devam et" dememiş ziyaretçiye, sayfa çizilmeden açılır (uye.js yönetir).
 try { const o = k => JSON.parse(localStorage.getItem(k)); if (!o('csm-oturum-v1') && !o('csm-misafir') && o('csm-uyelik-acik') !== false) document.getElementById('giris').showModal(); } catch (e) {}
 </script>
-<script src="giris.js?v=1"></script>
+<script src="giris.js?v=2"></script>
 
 <style>
 .top{border-bottom:4px solid var(--g);padding:22px 0 18px}
