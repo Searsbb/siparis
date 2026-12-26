@@ -28,6 +28,8 @@ let kapali = oku(KK, []); if (!Array.isArray(kapali)) kapali = [];
 const gizliMi = no => serbest() ? !kapali.includes('+' + no) : kapali.includes(no); // çok sipariş giren hesapta kartlar kapalı gelir
 function gizle(yer) { const no = serbest() ? '+' + yer : yer; kapali = kapali.includes(no) ? kapali.filter(x => x !== no) : [no, ...kapali].slice(0, 30); yaz(KK, kapali); ciz(); const b = [...kutu.querySelectorAll('[data-vgiz]')].find(x => x.dataset.vgiz === yer); if (b) b.focus({ preventScroll: true }); }
 const duzenlenir = s => s.duzenlenir && Date.now() < Date.parse(s.son);
+// Teslim edilene kadar başlık saate göre ilerler: düzenleme kapanınca "işlendi", teslim günü 02.00'de (hale gidiş) "hazırlanıyor".
+const evre = (s, d) => d || !s.son || Date.now() < Date.parse(s.son) ? '✓ Siparişiniz iletildi' : s.teslimat && Date.now() >= Date.parse(s.teslimat + 'T02:00:00+03:00') ? '🧺 Siparişiniz hazırlanıyor' : '✓ Siparişiniz işlendi';
 function sonYazi(s) {
   const d = new Date(s.son), b = new Date();
   if (serbest()) return `Teslim sabahı saat ${iki(d.getHours())}.${iki(d.getMinutes())}'a kadar değiştirebilirsiniz.`;
@@ -38,10 +40,10 @@ function ciz() {
   const hepsiAcik = oku(HK2, false) === true;
   kutu.innerHTML = (serbest() && l.length ? `<button type="button" class="vhep" data-vhep aria-expanded="${hepsiAcik}"><b>Girdiğiniz siparişler</b><span>${l.length}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>` : '') + (serbest() && !hepsiAcik ? [] : l).map(s => {
     const d = duzenlenir(s), gec = Date.now() - Date.parse(s.verildi) > 10 * 60e3, n = s.urunler.length, hepsi = acik[s.no] || n <= 6, yokVar = s.urunler.some(u => u.yok);
-    const [sinif, bas] = s.durum === 'teslim' ? ['ok', '✓ Teslim edildi'] : s.durum === 'iletildi' ? ['ok', serbest() ? '✓ Listede' : '✓ Siparişiniz iletildi'] : s.durum === 'yok' ? ['dur', serbest() ? 'Listeden kaldırılmış' : 'Siparişiniz'] : serbest() ? ['ok', '✓ Gönderildi'] : gec ? ['dur', 'Siparişinizi henüz göremedik'] : ['bek', 'Siparişiniz iletiliyor…'];
+    const [sinif, bas] = s.durum === 'teslim' ? ['ok', '✓ Teslim edildi' + (s.fatura ? '<small class="vf">🧾 Faturanız kesildi</small>' : '')] : s.durum === 'iletildi' ? ['ok', serbest() ? '✓ Listede' : evre(s, d)] : s.durum === 'yok' ? ['dur', serbest() ? 'Listeden kaldırılmış' : 'Siparişiniz'] : serbest() ? ['ok', '✓ Gönderildi'] : gec ? ['dur', 'Siparişinizi henüz göremedik'] : ['bek', 'Siparişiniz iletiliyor…'];
     const alt = serbest() ? (d ? `<button type="button" class="ubtn" data-vduz="${esc(s.no)}">✏️ Siparişi düzenle</button><span>${sonYazi(s)}</span>` : s.durum === 'iletildi' ? '<span>Düzenleme süresi doldu. Panelden değiştirilebilir.</span>' : '') : s.durum === 'teslim' ? (yokVar ? '<span>“Ürün bulunamadı” yazanlar gelmedi, irsaliyenize ve faturanıza işlenmedi.</span>' : '') :
       d ? `<button type="button" class="ubtn" data-vduz="${esc(s.no)}">✏️ Sepetimi düzenle</button><span>${sonYazi(s)}</span>` :
-      s.durum === 'iletildi' || s.durum === 'yok' ? `<span>${s.durum === 'yok' ? 'Bu sipariş artık buradan düzenlenemiyor.' : 'Düzenleme süresi doldu, siparişiniz hazırlanıyor.'} Acil bir ihtiyacınız olursa <a href="${esc(waYaz(s))}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.</span>` :
+      s.durum === 'iletildi' || s.durum === 'yok' ? `<span>${s.durum === 'yok' ? 'Bu sipariş artık buradan düzenlenemiyor.' : 'Düzenleme süresi doldu.'} Acil bir ihtiyacınız olursa <a href="${esc(waYaz(s))}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.</span>` :
       gec ? `<span>WhatsApp mesajını gönderdiyseniz siparişiniz bize ulaşmıştır. Emin değilseniz <a href="https://wa.me/${C.TEL}" target="_blank" rel="noopener">WhatsApp'tan sorun</a>.</span>` : '<span>WhatsApp mesajınızı göndermeyi unutmayın.</span>';
     const gizli = gizliMi(s.no), baslik = serbest() && s.firma;
     return `<article class="vs${gizli ? ' kapali' : ''}"><button type="button" class="vb" data-vgiz="${esc(s.no)}" aria-expanded="${!gizli}"><b class="vd ${baslik ? '' : sinif}">${baslik ? esc(s.firma) : bas}</b><span>${baslik ? `${bas} · ${n} ürün<br>` : ''}${esc(s.gun)}${s.duzenlendi && s.durum === 'iletildi' ? ' · güncellendi' : ''}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>${gizli ? '</article>' : `

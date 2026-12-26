@@ -5,7 +5,7 @@
 .vb:focus-visible{outline:3px solid var(--g);outline-offset:-3px}.vs>.vb+ul{margin-top:8px}
 .vok{width:26px;height:26px;fill:none;stroke:var(--g);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg);transition:transform .2s}.kapali .vok{transform:none}@media(prefers-reduced-motion:reduce){.vok{transition:none}}
 .vb>span{text-align:right;font-size:14px;color:var(--mute);font-weight:600}
-.vd{font-size:17px}.vd.ok{color:var(--g)}.vd.bek{color:var(--mute)}.vd.dur{color:var(--ink)}
+.vd{font-size:17px}.vd .vf{display:block;margin-top:3px;font-size:14px;font-weight:700;color:var(--ink)}.vd.ok{color:var(--g)}.vd.bek{color:var(--mute)}.vd.dur{color:var(--ink)}
 .vs ul{margin:0;padding:0;list-style:none;display:grid;font-size:15px}
 .vs li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
 .vs li b{white-space:nowrap}
