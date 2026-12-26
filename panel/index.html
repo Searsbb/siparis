@@ -318,6 +318,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
     <nav>
      <div class="yg">
       <button class="yb1" id="navSip" type="button" aria-current="page"><svg class="ik" aria-hidden="true"><use href="#i-liste"/></svg><span>Siparişler</span></button>
+      <button class="yb1" id="ilkAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-kisi"/></svg><span>İlk kez sipariş verenler</span><b class="rsay" id="ilkSay" hidden></b></button>
       <button class="yb1" id="listelerAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg><span>Kayıtlı listeler</span> <small id="listeSay"></small></button>
       <button class="yb1" id="urunlerAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-sepet"/></svg><span>Ürünler</span></button>
       <button class="yb1" id="yuAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-yeni"/></svg><span>Yeni ürün istekleri</span><b class="rsay" id="yuSay" hidden></b></button>
@@ -499,6 +500,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
           <div class="satir" id="xlGun" role="group" aria-label="Teslimat tarihi"></div>
         </div>
         <div class="secim" id="xlSecim"></div>
+        <p class="uyari" id="xlBekleyen" role="status" hidden></p>
         <p class="uyari" id="xlUyari" hidden></p>
         <div class="secim" id="xlKasa" hidden></div>
         <div class="bakiye" id="xlBakiye" hidden></div>
@@ -1643,6 +1645,7 @@ function xlAc(tarih){
   $('xlGun').innerHTML = tarihler.sort().map(t => `<button type="button" class="chip" data-t="${t}" aria-pressed="${t === xl.tarih}">${esc(tarihUzun(t))} <small>(${say[t] || 0})</small></button>`).join('');
   xlSecimCiz(); ekBakiyeCiz(); xlOlustur();
   if (!$('xl').open) $('xl').showModal();
+  document.dispatchEvent(new CustomEvent('excel-acildi', { detail: xl.tarih }));
   requestAnimationFrame(xlSigdir);
 }
 $('excelAc').addEventListener('click', () => xlAc());
@@ -1863,7 +1866,9 @@ function zil(){
 $('sesBtn').addEventListener('click', () => { yaz(SESKEY, sesAcik() ? '0' : '1'); sesDugme(); if (sesAcik()) zil(); });
 ['pointerdown', 'keydown'].forEach(o => document.addEventListener(o, sesHazirla, { once: true, capture: true }));
 sesDugme();
-
+let ilkGorulen = null; // onay bekleyen yeni müşteri de listedeki sipariş gibi zille haber verilir
+document.addEventListener('ilk-siparis', e => { const y = ilkGorulen && e.detail.some(n => !ilkGorulen.has(n)); ilkGorulen = new Set([...(ilkGorulen || []), ...e.detail]); if (y) zil(); });
+document.addEventListener('panel-kapandi', () => { ilkGorulen = null; });
 
 $('yenile').addEventListener('click', () => yukle());
 $('cikis').addEventListener('click', () => { fetch(API, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'panelCikis', sifre }) }).catch(() => {}); cikis(false); });
@@ -1906,12 +1911,12 @@ else {
 }
 })();
 </script>
-<link rel="stylesheet" href="uyeler.css?v=5">
+<link rel="stylesheet" href="uyeler.css?v=6">
 <link rel="stylesheet" href="duzen.css?v=3">
 <script src="hesap.js?v=2"></script>
 <script src="uyeler.js?v=6"></script>
-<script src="guvenlik.js?v=1"></script>
+<script src="guvenlik.js?v=2"></script>
 <script src="takip.js?v=4"></script>
-<script src="duzen.js?v=3"></script>
+<script src="duzen.js?v=4"></script>
 </body>
 </html>

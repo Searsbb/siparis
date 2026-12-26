@@ -74,3 +74,5 @@ ul.urun li em{font-style:normal;font-weight:700;color:var(--r);white-space:nowra
 .gsip ul{margin:0;padding-left:20px;columns:2 220px;font-size:15px}.gsip li{overflow-wrap:anywhere}
 .guvbant{border-color:#f0954a;background:color-mix(in srgb,#f0954a 12%,var(--card))}.guvbant[hidden]{display:none}
 .giris .botk:empty{display:none}
+.gtan{border:1px solid var(--line);border-radius:14px;padding:0 14px}.gtan summary{padding:14px 0;font-weight:700;cursor:pointer}.gtan .uliste{padding:10px 0 14px}.gtan .gust{display:flex;justify-content:space-between;align-items:center;gap:8px}.gtan .gust span{min-width:0;overflow-wrap:anywhere}
+.gsip.gust{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px}.gsip.gust>span{min-width:0;overflow-wrap:anywhere}.gsip.gust>.btn{flex:none}

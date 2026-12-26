@@ -655,6 +655,9 @@ function siparisKaydet(){
   const f = state.form;
   const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun), not: (f.snot||'').trim(),
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + birimi(x) })) };
+  // Onaylı üyenin ve daha önce kabul edilen telefonun siparişi doğrudan listeye girer; ikisi de panelde ve tabloda açık yazılmaz.
+  if (CSM.cihaz) veri.cihaz = CSM.cihaz();
+  if (CSM.oturum && CSM.oturum()) veri.oturum = CSM.oturum();
   const yolla = ek => { try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...veri, ...ek }) }).catch(()=>{}); } catch(e){} };
   // Bot kontrolü bitmediyse sipariş yine hemen gider (panelde "Şüpheli" kutusunda bekler); kontrol bitince bir daha gönderilir ve listeye girer.
   if (!CSMBot.acik) yolla({});
@@ -870,7 +873,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 }
 </script>
 <link rel="stylesheet" href="uye.css?v=4">
-<script src="uye.js?v=10"></script>
+<script src="uye.js?v=11"></script>
 <link rel="stylesheet" href="siparisim.css?v=4">
 <script src="siparisim.js?v=6"></script>
 <link rel="stylesheet" href="kisa.css?v=2">

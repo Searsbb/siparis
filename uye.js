@@ -14,7 +14,7 @@ async function post(g) {
   if (v && v.hata === 'oturum') { cikisYap(); }
   return v || {};
 }
-const HATA = { giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız “Şifremi unuttum”a dokunun.',
+const HATA = { cokKayit: 'Bu telefondan şu an yeni üyelik açılamıyor. Üye olmadan sipariş verebilir ya da WhatsApp\'tan yazabilirsiniz.', giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız “Şifremi unuttum”a dokunun.',
   zayifSifre: 'Şifre en az 6 karakter olsun ve 123456 gibi kolay bir şifre olmasın.', ad: 'Adınızı ve soyadınızı yazın.', firma: 'Firma adınızı yazın.', eposta: 'E-posta adresini kontrol edin ya da boş bırakın.',
   aydinlatma: 'Devam etmek için bilgilendirme metnini okuyup kutuyu işaretleyin.', cokDeneme: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar deneyin. ', dogrula: 'Bot kontrolü tamamlanmadı. Kutu görünüyorsa işaretleyip yeniden deneyin.',
   epostaYaz: 'E-posta adresinizi yazın. E-postanız yoksa aşağıdan şifre talebi oluşturun.', epostaYok: 'Şu an e-posta gönderemiyoruz. Aşağıdan şifre talebi oluşturabilirsiniz.', cokIstek: 'Bu numara için çok fazla istek oldu. Bir saat sonra tekrar deneyin ya da bizi arayın.', kod: 'Kod yanlış ya da süresi dolmuş.', kodSure: 'Kod çok kez yanlış yazıldı. Geri dönüp yeni kod isteyin.', kapali: 'Üyeliğiniz kapalı. Lütfen bize yazın.', yogun: 'Şu an çok yoğun, biraz sonra tekrar deneyin.',
@@ -157,7 +157,7 @@ function gonderBagla(form, hataId, uyeOl) {
     // İzin sorusu dokunuşun hemen ardından sorulmalı; sunucu cevabı beklenirse tarayıcı soruyu göstermez.
     let izin = null; if (uyeOl && x.aydinlatma.checked && bildirimVar() && bildirimAnahtari && Notification.permission !== 'denied') try { izin = Notification.requestPermission(); } catch (h) {}
     if (uyeOl && !bk) bk = botEkle(form, 'kayit', true);
-    const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value }, bk);
+    const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', cihaz: C.cihaz(), ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value }, bk);
     if (!v.ok) {
       if (v.dogrula && !uyeOl) { bk = bk || botEkle(form, 'giris'); mesaj(hataId, 'Şifre 5 kez yanlış yazıldı. Aşağıdaki kontrolü geçip yeniden deneyin. '); }
       if (!uyeOl && (v.dogrula || v.hata === 'cokDeneme')) { const u = document.createElement('button'); u.type = 'button'; u.className = 'ulink'; u.textContent = 'Şifrenizi unuttuysanız e\u2060-\u2060postanızdan yenileyebilirsiniz'; u.addEventListener('click', () => unuttum(x.telefon.value)); $(hataId).append(u); }
@@ -217,6 +217,8 @@ $('gYardim').href = `https://wa.me/${C.TEL}?text=${encodeURIComponent('Merhaba, 
 G.addEventListener('cancel', e => { if (e.target === G) yaz('csm-misafir', true); });
 G.addEventListener('click', e => { const b = e.target.closest('[data-giris]'); if (b) ({ uye: () => girisAc(true), unut: () => unuttum($('gF').elements.telefon.value), misafir })[b.dataset.giris](); });
 C.oturum = () => oturum;
+// Bu telefonun rastgele numarası: panelde kabul edilen müşterinin sonraki siparişi beklemesin, engellenen başka adla giremesin diye.
+C.cihaz = () => { const K = 'csm-cihaz-v1'; let c = oku(K, null); if (!/^[0-9a-f]{32}$/.test(c || '')) { c = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join(''); yaz(K, c); } return c; };
 const haberVer = () => document.dispatchEvent(new CustomEvent('csm-uye', { detail: (veri && veri.siparisler) || [] })); // siparisim.js
 document.addEventListener('siparis-duzenlendi', e => {
   const s = e.detail, guncel = x => { if (x.no !== s.no) return x; const id = Object.fromEntries((x.urunler || []).map(u => [C.adAnahtar(u.ad), u.id])); return { ...x, ...(x.durum ? s : {}), urunler: s.urunler.filter(u => u.q).map(u => ({ ...u, id: id[C.adAnahtar(u.ad)] || (C.P.find(p => C.adAnahtar(p.n) === C.adAnahtar(u.ad)) || { id: 'x' }).id })) }; };
