@@ -9,10 +9,12 @@ const HATA = { fiyat: 'Gelen her ürünün fiyatını yazın ya da hiçbirine ya
 const hata = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, tekrar deneyin.';
 let K = null, gorulen = {}; try { gorulen = JSON.parse(localStorage.getItem('csm-panel-duzen') || '{}') || {}; } catch (e) {}
 const gunK = k => `${['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][new Date(k + 'T12:00:00').getDay()]} ${k.slice(8)}.${k.slice(5, 7)}.${k.slice(0, 4)}`;
-function al(v) { if (!v || !v.ok || !v.takip) return false; K = v; $('fatAc').hidden = false; susle(); fatTaze(); return true; }
+function al(v) { if (!v || !v.ok || !v.takip) return false; K = v; P.sakla('takip', v); susle(); fatTaze(); return true; }
 let kurulu = true; // sunucu bu işlemi tanımıyorsa her dakika boşuna sorulmaz
 async function yukle() { if (!girildi() || !kurulu) return false; try { const v = await gonder({ islem: 'panelTakip' }); if (al(v)) return true; if (!K && v && !v.hata) kurulu = false; } catch (e) {} return false; }
-document.addEventListener('siparisler-yuklendi', yukle); document.addEventListener('siparisler-cizildi', susle);
+// Açılışta siparişler beklenmeden istenir; siparişler gelince yalnız o istek başarısızsa yenilenir.
+let acilis = null; const baslat = () => { acilis = yukle(); }; document.addEventListener('panel-acildi', baslat);
+document.addEventListener('siparisler-yuklendi', async () => { const a = acilis; acilis = null; if (!a || !await a) yukle(); }); document.addEventListener('siparisler-cizildi', susle);
 
 // ---- Sipariş kartlarına eklenenler ----
 const fark = (once, simdi) => { const a = new Map(once.map(x => [norm(x.ad), x])), b = new Map(simdi.map(x => [norm(x.ad), x])), l = []; b.forEach((x, k) => { if (!a.has(k)) l.push(`<li class="ek">+ ${esc(x.ad)} ${esc(x.miktar)}</li>`); else if (a.get(k).miktar !== x.miktar) l.push(`<li class="deg">${esc(x.ad)}: ${esc(a.get(k).miktar)} yerine ${esc(x.miktar)}</li>`); }); a.forEach((x, k) => { if (!b.has(k)) l.push(`<li class="cik">− ${esc(x.ad)} çıkarıldı</li>`); }); return l; };
@@ -185,4 +187,5 @@ $('fatDI').addEventListener('click', async e => {
   const o = e.target.closest('[data-gode]'), s = e.target.closest('[data-gsil]'); if (!o && !s) return; if (s && !iki(s, 'Emin misiniz? Sil')) return;
   const v = await bekle(o || s, () => gonder(o ? { islem: 'panelGelenOdendi', uuid: o.dataset.gode, odendi: o.dataset.d } : { islem: 'panelGelenSil', uuid: s.dataset.gsil })); if (v.ok) { G = v.faturalar; gelenCiz(); } else { $('gMes').className = 'uyari'; $('gMes').textContent = hata(v); }
 });
+if (girildi()) { al(P.saklanan('takip')); baslat(); }
 })();

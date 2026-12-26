@@ -27,7 +27,7 @@ const bakYaz = k => tl(k).replace(' TL', '');
 
 // ---- Üyeler ----
 let U = { uyeler: [], cariler: [], hatirlatma: null }, uVar = false, uYer = '', ara = '';
-function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length + (v.talepler || []).length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; $('uyelerAc').hidden = $('cariAc').hidden = false; document.dispatchEvent(new Event('uyeler-geldi')); return true; }
+function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length + (v.talepler || []).length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; document.dispatchEvent(new Event('uyeler-geldi')); return true; }
 P.talepler = () => U.talepler || [];
 const uyeYukle = async () => { if (!girildi()) return false; try { return uyeAl(await gonder({ islem: 'panelUyeler' })); } catch (e) { return false; } };
 // Panel açılır açılmaz üyeler ve cariler arkadan alınır; sayfalarına girildiğinde hazır olurlar.

@@ -19,7 +19,7 @@ P.gonder = async g => {
 
 // Son görülen bilgi yalnız bu sekmede durur; sekme kapanınca ya da çıkış yapılınca silinir.
 const ON = 'csm-hesap-';
-P.sakla = (ad, v) => { try { v == null ? sessionStorage.removeItem(ON + ad) : sessionStorage.setItem(ON + ad, JSON.stringify(v)); } catch (e) {} };
+P.sakla = (ad, v) => { if (v != null && !P.girildi()) return; try { v == null ? sessionStorage.removeItem(ON + ad) : sessionStorage.setItem(ON + ad, JSON.stringify(v)); } catch (e) {} };
 P.saklanan = ad => { try { return JSON.parse(sessionStorage.getItem(ON + ad)); } catch (e) { return null; } };
 P.iskelet = '<div class="iskelet" role="status" aria-label="Yükleniyor"><i></i><i></i><i></i><i></i></div>';
 

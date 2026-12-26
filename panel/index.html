@@ -7,6 +7,16 @@
 <title>Sipariş paneli – Çiçek Sebze Meyve</title>
 <meta name="theme-color" content="#1f7a3d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>
+// Google her cevabı birkaç saniyede verir. Bu cihazda oturum varsa siparişler, yazı tipleri ve diğer dosyalar beklenmeden burada istenir.
+window.CSM_API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
+try {
+  const o = localStorage.getItem('csm-panel-sifre') || '';
+  if (/^p[0-9a-f]{64}$/.test(o)) window.CSM_ILK = fetch(CSM_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ islem: 'panelOku', sifre: o }) }).then(r => r.json()).catch(() => null);
+} catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -325,18 +335,18 @@ dialog.bg{width:min(620px,100vw - 16px)}
     <nav>
      <div class="yg">
       <button class="yb1" id="navSip" type="button" aria-current="page"><svg class="ik" aria-hidden="true"><use href="#i-liste"/></svg><span>Siparişler</span></button>
-      <button class="yb1" id="ilkAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-kisi"/></svg><span>İlk kez sipariş verenler</span><b class="rsay" id="ilkSay" hidden></b></button>
+      <button class="yb1" id="ilkAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-kisi"/></svg><span>İlk kez sipariş verenler</span><b class="rsay" id="ilkSay" hidden></b></button>
       <button class="yb1" id="listelerAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg><span>Kayıtlı listeler</span> <small id="listeSay"></small></button>
       <button class="yb1" id="urunlerAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-sepet"/></svg><span>Ürünler</span></button>
       <button class="yb1" id="yuAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-yeni"/></svg><span>Yeni ürün istekleri</span><b class="rsay" id="yuSay" hidden></b></button>
      </div>
      <div class="yg" id="ygHesap"><p>Hesap</p>
-      <button class="yb1" id="cariAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-cuzdan"/></svg><span>Cari hesap</span></button>
-      <button class="yb1" id="fatAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-fatura"/></svg><span>Faturalar</span></button>
-      <button class="yb1" id="uyelerAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-kisi"/></svg><span>Üyeler</span><b class="rsay" id="uyeSay" hidden></b></button>
+      <button class="yb1" id="cariAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-cuzdan"/></svg><span>Cari hesap</span></button>
+      <button class="yb1" id="fatAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-fatura"/></svg><span>Faturalar</span></button>
+      <button class="yb1" id="uyelerAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-kisi"/></svg><span>Üyeler</span><b class="rsay" id="uyeSay" hidden></b></button>
      </div>
      <div class="yg"><p>Temizlik</p>
-      <button class="yb1" id="guvAc" type="button" hidden><svg class="ik" aria-hidden="true"><use href="#i-kalkan"/></svg><span>Güvenlik</span><b class="rsay" id="guvSay" hidden></b></button>
+      <button class="yb1" id="guvAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-kalkan"/></svg><span>Güvenlik</span><b class="rsay" id="guvSay" hidden></b></button>
       <button class="yb1" id="topluAc" type="button" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-sec"/></svg><span>Toplu sil</span></button>
       <button class="yb1" id="silAc" type="button"><svg class="ik" aria-hidden="true"><use href="#i-cop"/></svg><span>Çöp kutusu</span> <small id="silSay"></small></button>
      </div>
@@ -380,7 +390,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
         <button type="button" class="btn sade" id="topluKapat">Kapat</button>
       </div>
     </section>
-    <div class="liste" id="liste"></div>
+    <div class="liste" id="liste"><div class="iskelet" role="status" aria-label="Siparişler yükleniyor"><i></i><i></i><i></i><i></i></div></div>
   </main>
   </div>
   <nav class="altbar" id="altbar" aria-label="Kısa yollar">
@@ -555,7 +565,7 @@ dialog.bg{width:min(620px,100vw - 16px)}
 <script src="excel.js?v=21"></script>
 <script>
 (() => {
-const API = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
+const API = window.CSM_API;
 const SKEY = 'csm-panel-sifre', GKEY = 'csm-panel-gorulen';
 const GUNLER = ['Pazartesi','Çarşamba','Cuma'];
 const $ = id => document.getElementById(id);
@@ -578,25 +588,40 @@ function zaman(iso){
 }
 
 async function getir(){
+  const ilk = window.CSM_ILK; window.CSM_ILK = null; // sayfanın başında gönderilen istek ya da girişle birlikte gelen liste
+  const v = ilk && await ilk; if (v) return v;
   return (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'panelOku', sifre }) })).json();
+}
+
+// Son görülen siparişler yalnız bu sekmede durur (sekme kapanınca ya da çıkış yapılınca silinir). Sayfa yenilenince hemen gösterilir, yenisi arkadan alınır.
+const SAK = 'csm-hesap-siparisler';
+function sakla(v){ try { sessionStorage.removeItem(SAK); sessionStorage.setItem(SAK, JSON.stringify(v)); } catch(e){} }
+function eskiyiGoster(){
+  let v = null; try { v = JSON.parse(sessionStorage.getItem(SAK)); } catch(e){}
+  if (!v || !Array.isArray(v.siparisler)) return;
+  yerlestir(v); ilkYukleme = false; ciz();
+}
+function yerlestir(v){
+  siparisler = v.siparisler;
+  if (Array.isArray(v.gizli)) gizliListe = v.gizli.map(String);
+  if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
+  if (v.site) siteDurum = v.site;
+  if (Array.isArray(v.firmaSira) && v.firmaSira.length) firmaSira = v.firmaSira.map(String);
+  if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); if ($('silD').open) silinenleriCiz(); }
+  if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); if ($('listelerD').open) listeleriCiz(); }
+  ekKatalog(v.ekUrunler, v.birimler);
 }
 
 async function yukle(sessiz){
   if (!sessiz) $('durumYazi').textContent = 'Yükleniyor…';
   try {
-    const v = await getir();
+    const kim = sifre, v = await getir(); if (kim !== sifre) return; // beklerken çıkış yapıldı
     if (!v.ok && v.hata === 'sifre'){ cikis(true); return; }
     if (!v.ok || !Array.isArray(v.siparisler)) throw new Error('cevap');
     const yeniGelen = ilkYukleme ? [] : v.siparisler.filter(s => s.no && !siparisler.some(x => x.no === s.no));
     const yeniTekrar = ilkYukleme ? [] : v.siparisler.filter(s => s.tekrar > 0 && s.tekrar > ((siparisler.find(x => x.no === s.no) || {}).tekrar || 0));
-    siparisler = v.siparisler;
-    if (Array.isArray(v.gizli)) gizliListe = v.gizli.map(String);
-    if (Array.isArray(v.silinen)) silinenListe = v.silinen.map(String);
-    if (v.site) siteDurum = v.site;
-    if (Array.isArray(v.firmaSira) && v.firmaSira.length) firmaSira = v.firmaSira.map(String);
-    if (Array.isArray(v.silinenSiparisler)) { silinenSip = v.silinenSiparisler; silinenSayCiz(); if ($('silD').open) silinenleriCiz(); }
-    if (Array.isArray(v.listeler)) { listeler = v.listeler; listeSayCiz(); if ($('listelerD').open) listeleriCiz(); setTimeout(() => gunSonuSor(), 800); }
-    ekKatalog(v.ekUrunler, v.birimler);
+    yerlestir(v); sakla(v);
+    if (Array.isArray(v.listeler)) setTimeout(() => gunSonuSor(), 800);
     if (!wpDonusBakildi) wpDonusIsle();
     if ($('uk').open) siteDurumCiz();
     botUyari = v.uyari || null;
@@ -621,7 +646,7 @@ async function yukle(sessiz){
   } catch(e){
     $('hataKutu').hidden = false;
     $('hataKutu').textContent = 'Siparişler alınamadı. İnternet bağlantınızı kontrol edip "Yenile"ye basın.';
-    $('durumYazi').textContent = 'Bağlantı hatası';
+    $('durumYazi').textContent = 'Bağlantı hatası'; if (ilkYukleme) $('liste').innerHTML = '';
   }
 }
 
@@ -2024,7 +2049,7 @@ function cikis(yanlis){
 }
 function ac(){
   $('girisEkran').hidden = true; $('panel').hidden = false; document.dispatchEvent(new Event('panel-acildi'));
-  yukle(); clearInterval(zamanlayici); zamanlayici = setInterval(() => yukle(true), 60000);
+  eskiyiGoster(); yukle(); clearInterval(zamanlayici); zamanlayici = setInterval(() => yukle(true), 60000);
 }
 $('girisForm').addEventListener('submit', async e => {
   e.preventDefault(); const b = e.target.querySelector('[type=submit]'), hata = y => { $('girisHata').textContent = y; $('girisHata').hidden = false; };
@@ -2040,7 +2065,7 @@ $('girisForm').addEventListener('submit', async e => {
 let girisBot = null;
 async function girisYap(s, bot){
   const v = await (await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ islem: 'panelGiris', sifre: s, bot }) })).json();
-  if (v.ok && v.oturum){ sifre = v.oturum; yaz(SKEY, sifre); ilkYukleme = true; if (girisBot){ girisBot.kaldir(); girisBot = null; $('girisBot').innerHTML = ''; } ac(); return true; }
+  if (v.ok && v.oturum){ if (v.veri) window.CSM_ILK = Promise.resolve(v.veri); sifre = v.oturum; yaz(SKEY, sifre); ilkYukleme = true; if (girisBot){ girisBot.kaldir(); girisBot = null; $('girisBot').innerHTML = ''; } ac(); return true; }
   if (girisBot) girisBot.yenile(); else if ((v.dogrula || v.hata === 'dogrula') && v.bot){ CSMBot.ayarla(v.bot); girisBot = CSMBot.kutu($('girisBot'), 'panel'); }
   return v;
 }
@@ -2056,12 +2081,12 @@ else {
 }
 })();
 </script>
-<link rel="stylesheet" href="uyeler.css?v=6">
+<link rel="stylesheet" href="uyeler.css?v=7">
 <link rel="stylesheet" href="duzen.css?v=3">
-<script src="hesap.js?v=2"></script>
-<script src="uyeler.js?v=6"></script>
-<script src="guvenlik.js?v=2"></script>
-<script src="takip.js?v=5"></script>
+<script src="hesap.js?v=3"></script>
+<script src="uyeler.js?v=7"></script>
+<script src="guvenlik.js?v=3"></script>
+<script src="takip.js?v=6"></script>
 <script src="duzen.js?v=4"></script>
 </body>
 </html>
