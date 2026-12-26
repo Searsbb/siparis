@@ -160,7 +160,7 @@ function gonderBagla(form, hataId, uyeOl) {
     const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value }, bk);
     if (!v.ok) {
       if (v.dogrula && !uyeOl) { bk = bk || botEkle(form, 'giris'); mesaj(hataId, 'Şifre 5 kez yanlış yazıldı. Aşağıdaki kontrolü geçip yeniden deneyin. '); }
-      if (!uyeOl && (v.dogrula || v.hata === 'cokDeneme')) { const u = document.createElement('button'); u.type = 'button'; u.className = 'ulink'; u.textContent = 'Şifrenizi unuttuysanız e-postanızdan yenileyebilirsiniz'; u.addEventListener('click', () => unuttum(x.telefon.value)); $(hataId).append(u); }
+      if (!uyeOl && (v.dogrula || v.hata === 'cokDeneme')) { const u = document.createElement('button'); u.type = 'button'; u.className = 'ulink'; u.textContent = 'Şifrenizi unuttuysanız e\u2060-\u2060postanızdan yenileyebilirsiniz'; u.addEventListener('click', () => unuttum(x.telefon.value)); $(hataId).append(u); }
       return;
     }
     if (bk) { bk.kaldir(); bk = null; form.querySelector('.botk').remove(); }
