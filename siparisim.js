@@ -3,7 +3,7 @@
 // Sunucuda sipariş takibi kurulu değilse kutu hiç çıkmaz, sayfa eskisi gibi çalışır. Saati sunucu da denetler.
 (() => {
 const C = window.CSM; if (!C) return;
-const { esc, qn } = C, $ = id => document.getElementById(id), VK = 'csm-verilen-v1', TK = 'csm-takip-acik';
+const { esc, qn } = C, $ = id => document.getElementById(id), VK = 'csm-verilen-v1', TK = 'csm-takip-acik', KK = 'csm-verilen-kapali';
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch (e) { return y; } };
 const yaz = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const kutu = document.createElement('section'); kutu.id = 'verilen'; kutu.className = 'verilen'; kutu.setAttribute('aria-label', 'Verdiğiniz siparişler'); kutu.hidden = true;
@@ -22,6 +22,9 @@ function liste() {
   uye.filter(s => s.durum).forEach(s => m.set(s.no, { ...s, verildi: s.tarih }));
   return [...m.values()].filter(s => s.teslimat >= dun && s.durum !== 'iptal').sort((a, b) => a.teslimat < b.teslimat ? -1 : a.teslimat > b.teslimat ? 1 : a.verildi < b.verildi ? 1 : -1).slice(0, 4);
 }
+// Başlıktaki okla gizlenen siparişler; sayfa yeniden açılınca da kapalı kalır.
+let kapali = oku(KK, []); if (!Array.isArray(kapali)) kapali = [];
+function gizle(no) { kapali = kapali.includes(no) ? kapali.filter(x => x !== no) : [no, ...kapali].slice(0, 30); yaz(KK, kapali); ciz(); const b = [...kutu.querySelectorAll('[data-vgiz]')].find(x => x.dataset.vgiz === no); if (b) b.focus({ preventScroll: true }); }
 const duzenlenir = s => s.duzenlenir && Date.now() < Date.parse(s.son);
 function sonYazi(s) {
   const d = new Date(s.son), b = new Date();
@@ -36,13 +39,14 @@ function ciz() {
       d ? `<button type="button" class="ubtn" data-vduz="${esc(s.no)}">✏️ Sepetimi düzenle</button><span>${sonYazi(s)}</span>` :
       s.durum === 'iletildi' || s.durum === 'yok' ? `<span>${s.durum === 'yok' ? 'Bu sipariş artık buradan düzenlenemiyor.' : 'Düzenleme süresi doldu, siparişiniz hazırlanıyor.'} Acil bir ihtiyacınız olursa <a href="${esc(waYaz(s))}" target="_blank" rel="noopener">WhatsApp'tan yazın</a>.</span>` :
       gec ? `<span>WhatsApp mesajını gönderdiyseniz siparişiniz bize ulaşmıştır. Emin değilseniz <a href="https://wa.me/${C.TEL}" target="_blank" rel="noopener">WhatsApp'tan sorun</a>.</span>` : '<span>WhatsApp mesajınızı göndermeyi unutmayın.</span>';
-    return `<article class="vs"><div class="vb"><b class="vd ${sinif}">${bas}</b><span>${esc(s.gun)}${s.duzenlendi && s.durum === 'iletildi' ? ' · güncellendi' : ''}</span></div>
+    const gizli = kapali.includes(s.no);
+    return `<article class="vs${gizli ? ' kapali' : ''}"><button type="button" class="vb" data-vgiz="${esc(s.no)}" aria-expanded="${!gizli}"><b class="vd ${sinif}">${bas}</b><span>${esc(s.gun)}${s.duzenlendi && s.durum === 'iletildi' ? ' · güncellendi' : ''}</span><svg class="vok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>${gizli ? '</article>' : `
       <ul>${s.urunler.slice(0, hepsi ? n : 5).map(u => `<li${u.yok ? ' class="yok"' : ''}><span>${esc(u.ad)}</span>${u.yok ? '<em>Ürün bulunamadı</em>' : `<b>${esc(u.miktar)}</b>`}</li>`).join('')}</ul>${hepsi ? '' : `<button type="button" class="ulink" data-vac="${esc(s.no)}">${n - 5} ürün daha göster</button>`}
-      ${alt ? `<div class="va">${alt}</div>` : ''}</article>`;
+      ${alt ? `<div class="va">${alt}</div>` : ''}</article>`}`;
   }).join('');
   document.dispatchEvent(new Event('siparisler-cizildi'));
 }
-kutu.addEventListener('click', e => { const a = e.target.closest('[data-vac]'), b = e.target.closest('[data-vduz]'); if (a) { acik[a.dataset.vac] = 1; ciz(); } if (b) duzenleAc(b.dataset.vduz); });
+kutu.addEventListener('click', e => { const a = e.target.closest('[data-vac]'), b = e.target.closest('[data-vduz]'), g = e.target.closest('[data-vgiz]'); if (g) gizle(g.dataset.vgiz); if (a) { acik[a.dataset.vac] = 1; ciz(); } if (b) duzenleAc(b.dataset.vduz); });
 
 // ---- Siparişi sunucudaki kaydına bağla ----
 const urunYaz = l => l.map(u => ({ ad: u.ad, q: u.q, u: u.u, miktar: `${qn(u.q)} ${u.u}` }));
