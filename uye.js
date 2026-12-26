@@ -174,32 +174,6 @@ gonderBagla($('gF'), 'gh', false);
 $('gYardim').href = `https://wa.me/${C.TEL}?text=${encodeURIComponent('Merhaba, sipariş sayfasıyla ilgili yardım istiyorum.')}`;
 G.addEventListener('cancel', e => { if (e.target === G) yaz('csm-misafir', true); });
 G.addEventListener('click', e => { const b = e.target.closest('[data-giris]'); if (b) ({ uye: () => girisAc(true), unut: () => unuttum($('gF').elements.telefon.value), misafir })[b.dataset.giris](); });
-// Arka plan: önce sabit fotoğraf gelir, sayfa yüklendikten sonra hareketli görüntü üstüne açılır.
-// Yavaş internette, veri tasarrufunda, hareketi azaltılmış ya da zayıf cihazda hiç inmez; takılırsa kalkar ve o cihazda bir daha denenmez.
-let film = null;
-function filmKapat() { if (film) { clearInterval(film.sayac); film.pause(); film.removeAttribute('src'); film.load(); film.remove(); film = null; } }
-function filmAc() {
-  const ag = navigator.connection || {};
-  if (film || !G.open || document.readyState !== 'complete' || oku('csm-film-yok', false) || ag.saveData || /2g|3g/.test(ag.effectiveType || '') || (navigator.deviceMemory || 8) < 3 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const v = film = document.createElement('video');
-  v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true;
-  v.src = matchMedia('(min-aspect-ratio:1/1)').matches ? 'img/giris-genis.mp4' : 'img/giris.mp4';
-  v.addEventListener('playing', () => v.classList.add('oynuyor'), { once: true });
-  v.addEventListener('error', () => { if (film === v) filmKapat(); });
-  G.querySelector('.gfoto').append(v);
-  let kare = 0, atlanan = 0, bekledi = 0, kotu = 0; v.addEventListener('waiting', () => setTimeout(() => { if (film === v && !v.paused && v.readyState < 3) bekledi++; }, 800));
-  v.sayac = setInterval(() => {
-    if (bekledi > 1) { filmKapat(); return; }
-    if (document.hidden || D.open || v.paused || !v.getVideoPlaybackQuality) return;
-    const q = v.getVideoPlaybackQuality(), t = q.totalVideoFrames - kare, d = q.droppedVideoFrames - atlanan; kare = q.totalVideoFrames; atlanan = q.droppedVideoFrames;
-    if (t > 10 && d / t > .2) kotu++; else kotu = 0;
-    if (kotu > 1) { yaz('csm-film-yok', true); filmKapat(); }
-  }, 2000);
-  v.play().catch(() => { if (film === v) filmKapat(); }); // pil tasarrufunda telefon izin vermez, fotoğraf kalır
-}
-new MutationObserver(() => G.open ? filmAc() : filmKapat()).observe(G, { attributes: true, attributeFilter: ['open'] });
-if (document.readyState === 'complete') filmAc(); else addEventListener('load', filmAc);
-document.addEventListener('visibilitychange', () => { if (film) document.hidden ? film.pause() : film.play().catch(() => {}); });
 C.oturum = () => oturum;
 const haberVer = () => document.dispatchEvent(new CustomEvent('csm-uye', { detail: (veri && veri.siparisler) || [] })); // siparisim.js
 document.addEventListener('siparis-duzenlendi', e => {
