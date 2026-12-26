@@ -68,6 +68,13 @@ button{cursor:pointer}
 </header>
 
 <style>
+/* Aramanın üstündeki çerçeveli "Ürünlerimiz" başlığı (ana sitedekiyle aynı) */
+.urunbas{margin-top:18px;margin-bottom:6px}
+.urunbas>div{padding:18px 20px;border:1.5px solid var(--g);border-radius:20px;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.07);text-align:center}
+.urunbas h2{display:flex;align-items:center;justify-content:center;gap:20px;margin:0;color:var(--r);font:400 34px/1.2 "Libre Baskerville",Georgia,serif}
+.urunbas h2::before,.urunbas h2::after{content:"";width:72px;height:3px;border-radius:3px;background:var(--g)}
+.urunbas p{margin:6px 0 0;color:var(--mute);font-size:16px}
+@media (max-width:640px){.urunbas{margin-top:10px;margin-bottom:0}.urunbas>div{padding:7px 10px;border-radius:14px;box-shadow:none}.urunbas h2{gap:12px;font-size:22px}.urunbas h2::before,.urunbas h2::after{width:32px}.urunbas p{display:none}}
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--g);border-radius:999px;padding:0 6px 0 16px;min-height:48px}
@@ -77,6 +84,7 @@ button{cursor:pointer}
 .chip{border:2px solid var(--g);background:var(--card);color:var(--g);border-radius:999px;padding:0 16px;min-height:44px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--g);color:#fff}
 </style>
+<section class="urunbas wrap" aria-labelledby="urunBaslik"><div><h2 id="urunBaslik">Ürünlerimiz</h2><p>Aradığınızı bulun, miktarını girip sepetinize ekleyin.</p></div></section>
 <div class="bar">
   <div class="wrap">
     <label class="search" for="q">
@@ -181,8 +189,6 @@ main{padding:18px 0 140px}
 .bulamadin span{font-size:14px;color:var(--mute)}
 .bulamadin button,.empty-ekle{border:0;background:var(--g);color:#fff;border-radius:999px;min-height:46px;padding:0 20px;font-weight:700;font-size:15px}
 .bulamadin.alt{margin-top:28px}
-.bulamadin.ekle1{border-color:#c77700;background:color-mix(in srgb,#f0954a 12%,var(--bg))}
-.bulamadin.ekle1 button{background:#c77700}
 .aciklama .kirmizi{color:var(--r);font-weight:800}
 .aciklama .yesil{color:var(--g);font-weight:800}
 .hatirla{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
@@ -228,10 +234,6 @@ dialog.ozel::backdrop{background:rgba(0,0,0,.45)}
 </style>
 <main class="wrap">
   <section id="gecmisKutu" aria-label="Geçmiş siparişleriniz" hidden></section>
-  <div class="bulamadin ekle1" role="note">
-    <div class="bt"><b>➕ Hâlihazırda verdiğiniz siparişe bir ürün mü eklemek istiyorsunuz?</b><span>Unuttuğunuz veya eklemek istediğiniz bir ürün mü var? Siparişi baştan yazmayın; sadece o ürünü aynı firma adıyla gönderin, siparişinize eklenir.</span></div>
-    <button type="button" id="ekleNasil">Nasıl eklerim?</button>
-  </div>
   <div class="bulamadin" role="note">
     <div class="bt"><b>🔎 İstediğiniz ürünü bulamadınız mı?</b><span>Ürünün adını ve miktarını kendiniz yazıp sepete ekleyin.</span></div>
     <button type="button" data-ozel>✍️ Ürünü kendim yazayım</button>
@@ -322,7 +324,7 @@ legend{font-weight:700;margin-bottom:6px}
 <dialog class="ozel onay" id="ekBilgi" aria-labelledby="ekBilgiBaslik">
   <div class="onayIc">
     <h2 id="ekBilgiBaslik">Sepetinizi kontrol ettiniz mi?</h2>
-    <p class="aciklama" id="ekBilgiMetin"><b>Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa siparişi tekrar oluşturmayın.</b> Sadece istediğiniz ürünü <b>aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.</p>
+    <p class="aciklama" id="ekBilgiMetin">Gönderdikten sonra ürün eklemek, çıkarmak ya da miktar değiştirmek isterseniz <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sayfanın başındaki siparişinizde “Sepetimi düzenle”ye</b> dokunun; teslimattan önceki gün saat 22.00'ye kadar değiştirebilirsiniz.</p>
     <label class="hatirla" id="ekBilgiTik"><input type="checkbox" id="ekBilgiGizle"> Bunu bir daha gösterme</label>
     <div class="onayDugme"><button type="button" class="vazgec" id="ekBilgiGeri">Sepete dön</button><button type="button" class="gonder" id="ekBilgiTamam">Sepetimi kontrol ettim, gönder</button></div>
   </div>
@@ -645,8 +647,8 @@ $('wa').addEventListener('click', e => {
     if (ilk.scrollIntoView) ilk.scrollIntoView({ block: 'center', behavior: 'smooth' }); ilk.focus({ preventScroll: true });
     return;
   }
-  // Gönderilmeden önce: "unuttuğunuz ürünü aynı firma adıyla gönderin" hatırlatması (bir daha gösterme → 1 hafta gösterilmez)
-  if (!ekBilgiGecildi && ekBilgiGosterilsin()){ e.preventDefault(); ekBilgiAc(true); return; }
+  // Gönderilmeden önce: "sonradan Sepetimi düzenle ile değiştirin" hatırlatması (bir daha gösterme → 1 hafta gösterilmez)
+  if (!ekBilgiGecildi && ekBilgiGosterilsin()){ e.preventDefault(); ekBilgiAc(); return; }
   ekBilgiGecildi = false;
   saveFirma(); siparisKaydet();
   // Sipariş gönderildi: sepet boşaltılır (firma bilgileri kalır). WhatsApp bağlantısı bu tıklamada zaten açıldığı için
@@ -658,30 +660,19 @@ $('wa').addEventListener('click', e => {
 const EKB_KEY = 'csm-ek-hatirlatma-v1', HAFTA_MS = 7 * 864e5;
 let ekBilgiGecildi = false;
 function ekBilgiGosterilsin(){ try { const t = +localStorage.getItem(EKB_KEY) || 0; return !(t && Date.now() - t < HAFTA_MS); } catch(e){ return true; } }
-function ekBilgiAc(gonderme){
-  const d = $('ekBilgi'); d.dataset.gonder = gonderme ? '1' : '';
-  $('ekBilgiBaslik').textContent = gonderme ? 'Sepetinizi kontrol ettiniz mi?' : 'Siparişinize ürün eklemek mi istiyorsunuz?';
-  $('ekBilgiMetin').innerHTML = gonderme && document.body.classList.contains('takipli')
-    ? 'Gönderdikten sonra ürün eklemek, çıkarmak ya da miktar değiştirmek isterseniz <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sayfanın başındaki siparişinizde “Sepetimi düzenle”ye</b> dokunun; teslimattan önceki gün saat 22.00\'ye kadar değiştirebilirsiniz.'
-    : gonderme
-    ? 'Sonradan unuttuğunuz ya da eklemek istediğiniz bir ürün olursa <b class="kirmizi">siparişi tekrar oluşturmayın.</b> <b class="yesil">Sadece istediğiniz ürünü</b> <b class="yesil">aynı firma adıyla</b> sipariş verin; ürün siparişinize eklenecektir.'
-    : '<b class="kirmizi">Siparişi baştan yazmanıza gerek yok.</b> <b class="yesil">Sadece eklemek istediğiniz ürünü</b> sepete ekleyin ve <b class="yesil">aynı firma adıyla</b> WhatsApp\'a gönderin; ürün verdiğiniz siparişe eklenecektir.';
-  $('ekBilgiTik').hidden = !gonderme; $('ekBilgiGizle').checked = false;
-  $('ekBilgiGeri').textContent = gonderme ? 'Sepete dön' : 'Kapat';
-  $('ekBilgiTamam').textContent = gonderme ? 'Sepetimi kontrol ettim, gönder' : 'Anladım, ürünü seçeyim';
+function ekBilgiAc(){
+  const d = $('ekBilgi');
+  $('ekBilgiGizle').checked = false;
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   $('ekBilgiTamam').focus();
 }
 function ekBilgiKapat(){ const d = $('ekBilgi'); if (d.close) d.close(); else d.removeAttribute('open'); }
 $('ekBilgiGeri').addEventListener('click', ekBilgiKapat);
 $('ekBilgiTamam').addEventListener('click', () => {
-  const gonder = $('ekBilgi').dataset.gonder === '1';
-  if (gonder && $('ekBilgiGizle').checked){ try { localStorage.setItem(EKB_KEY, String(Date.now())); } catch(e){} }
+  if ($('ekBilgiGizle').checked){ try { localStorage.setItem(EKB_KEY, String(Date.now())); } catch(e){} }
   ekBilgiKapat();
-  if (gonder){ ekBilgiGecildi = true; $('wa').click(); } // aynı dokunuşla WhatsApp açılır
-  else { const q = $('q'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); } // klavye açılmasın diye odaklanmaz
+  ekBilgiGecildi = true; $('wa').click(); // aynı dokunuşla WhatsApp açılır
 });
-$('ekleNasil').addEventListener('click', () => ekBilgiAc(false));
 // ---- Ana ekrana ekle ----
 // Android/Chrome tarayıcı izin verirse tek dokunuşla ekler; iPhone'da (Safari) ve diğerlerinde adımları gösterir.
 // Sayfa zaten ana ekrandan açıldıysa düğme görünmez.
@@ -846,10 +837,10 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 </script>
 <link rel="stylesheet" href="uye.css?v=3">
 <script src="uye.js?v=6"></script>
-<link rel="stylesheet" href="siparisim.css?v=3">
+<link rel="stylesheet" href="siparisim.css?v=4">
 <script src="siparisim.js?v=5"></script>
-<link rel="stylesheet" href="kisa.css?v=1">
-<script src="kisa.js?v=1"></script>
+<link rel="stylesheet" href="kisa.css?v=2">
+<script src="kisa.js?v=2"></script>
 <link rel="stylesheet" href="rahat.css?v=6">
 <script src="rahat.js?v=1"></script>
 <link rel="stylesheet" href="izle.css?v=3">

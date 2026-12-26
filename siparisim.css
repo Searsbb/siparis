@@ -12,7 +12,6 @@
 .vs>.ulink{justify-self:start;min-height:36px}
 .va{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--mute)}
 .va .ubtn{flex:0 0 auto}.va span{flex:1 1 180px}.va a{color:var(--g);font-weight:700}
-body.takipli .bulamadin.ekle1,body.takipli .kisayol .ek{display:none}
 .ds{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ds .da{font-weight:600;font-size:16px;grid-column:1}
 .ds .rm{grid-column:2;grid-row:1;justify-self:end}
