@@ -405,6 +405,7 @@ legend{font-weight:700;margin-bottom:6px}
   </div>
   <div class="foot">
     <p class="uyari" id="uyari" role="note">⚠️ Lütfen sepetinizi kontrol ediniz.</p>
+    <div class="botk" id="botSip"></div>
     <a class="wa" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>
       <span id="walabel">WhatsApp'a gönder</span>
@@ -415,6 +416,7 @@ legend{font-weight:700;margin-bottom:6px}
 </section>
 
 <script src="urunler.js?v=15"></script>
+<script src="bot.js?v=1"></script>
 <script>
 {
 const TEL = '905075493949';
@@ -646,12 +648,20 @@ document.addEventListener('mouseup', e => { if (yeniOdak && e.target === yeniOda
 document.addEventListener('touchend', () => { const i = yeniOdak; if (i) setTimeout(() => { try { i.select(); } catch(x){} }, 0); yeniOdak = null; }, true);
 const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbzB_LjhL2nPdre7zWmt6xDL5wwgZduubQP3X1mzgaeAFEKWjVCce_TebdmwP8kLYpV0/exec';
 function kisaOzet(t){ let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+let botKutu = null;
+const botSiparis = () => botKutu = botKutu || CSMBot.kutu($('botSip'), 'siparis', true); // sepet açılınca hazırlanır
 function siparisKaydet(){
   if (!KAYIT_URL || !state.cart.length) return;
   const f = state.form;
   const veri = { id: kisaOzet(bugun() + message()), firma: f.firma||'', adres: f.adres||'', vergi: f.vergi||'', gun: gunTam(f.gun), not: (f.snot||'').trim(),
     urunler: state.cart.map(x => ({ ad: byId[x.id].n, miktar: qn(x.q) + ' ' + birimi(x) })) };
-  try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(veri) }).catch(()=>{}); } catch(e){}
+  const yolla = ek => { try { fetch(KAYIT_URL, { method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...veri, ...ek }) }).catch(()=>{}); } catch(e){} };
+  // Bot kontrolü bitmediyse sipariş yine hemen gider (panelde "Şüpheli" kutusunda bekler); kontrol bitince bir daha gönderilir ve listeye girer.
+  if (!CSMBot.acik) yolla({});
+  else {
+    const k = botSiparis(), j = k.jeton(); yolla({ bot: j });
+    if (j) k.yenile(); else k.al(60000).then(j => { if (j) { yolla({ bot: j, ikinci: true }); k.yenile(); } });
+  }
   // Geçmiş siparişler (uye.js): "sık aldıklarım" ve "geçen siparişi tekrarla" buradan beslenir.
   document.dispatchEvent(new CustomEvent('siparis-gonderildi', { detail: { no: veri.id, gun: veri.gun, urunler: state.cart.map(x => ({ id: x.id, ad: byId[x.id].n, q: x.q, u: birimi(x) })) } }));
 }
@@ -806,7 +816,7 @@ $('ozelForm').addEventListener('submit', e => {
 });
 
 let last = null;
-function openCart(){ gunYenile(); last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
+function openCart(){ if (CSMBot.acik) botSiparis(); gunYenile(); last = document.activeElement; $('shade').hidden = false; $('sheet').hidden = false; $('close').focus(); }
 function closeCart(){ $('shade').hidden = true; $('sheet').hidden = true; if (last) last.focus(); }
 $('open').addEventListener('click', openCart);
 $('stack').addEventListener('click', e => { if (e.target.closest('[data-open]')) openCart(); });
@@ -859,8 +869,8 @@ window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 }
 </script>
-<link rel="stylesheet" href="uye.css?v=3">
-<script src="uye.js?v=9"></script>
+<link rel="stylesheet" href="uye.css?v=4">
+<script src="uye.js?v=10"></script>
 <link rel="stylesheet" href="siparisim.css?v=4">
 <script src="siparisim.js?v=6"></script>
 <link rel="stylesheet" href="kisa.css?v=2">

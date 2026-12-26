@@ -16,7 +16,7 @@ function esle() {
   const hesap = !$('cariAc').hidden;
   $('altbar').querySelectorAll('[data-git]').forEach(b => { const a = b.dataset.git; b.hidden = a === 'listelerAc' || a === 'urunlerAc' ? hesap : $(a).hidden; });
   const bos = ['cariAc', 'fatAc', 'uyelerAc'].every(a => $(a).hidden), g = $('ygHesap'); if (g.hidden !== bos) g.hidden = bos; // aynı değeri yazmak izleyiciyi yeniden tetikler
-  const n = ['yuSay', ...(hesap ? [] : ['uyeSay'])].reduce((t, a) => t + ($(a).hidden ? 0 : Number($(a).textContent) || 0), 0), u = $('altbar').querySelector('[data-git="uyelerAc"]');
+  const n = ['yuSay', 'guvSay', ...(hesap ? [] : ['uyeSay'])].reduce((t, a) => t + ($(a).hidden ? 0 : Number($(a).textContent) || 0), 0), u = $('altbar').querySelector('[data-git="uyelerAc"]');
   $('menuSay').hidden = !n; $('menuSay').textContent = n || '';
   u.querySelectorAll('.rsay').forEach(x => x.remove()); if (!$('uyeSay').hidden) u.insertAdjacentHTML('beforeend', `<b class="rsay">${$('uyeSay').textContent}</b>`);
 }

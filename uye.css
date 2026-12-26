@@ -84,3 +84,10 @@ dialog.uye{width:min(540px,100vw - 20px);max-height:none}
 .irt .top :is(th,td){font-size:18px;font-weight:800;border-bottom:0;border-top:2px solid var(--g)}
 .irt tbody tr:last-child :is(th,td){border-bottom:2px solid var(--line)}
 .irsd{grid-column:1/-1}.irsd summary{min-height:44px;display:flex;align-items:center;color:var(--g);font-weight:700;cursor:pointer;text-decoration:underline}
+
+/* Bot kontrolü ve şifre yenileme */
+.botk:empty{display:none}.botk{min-width:0;max-width:100%;overflow:hidden}
+.foot .botk>*{margin-bottom:8px}
+.unutyol{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px}.unutyol h3,.unutyol p{margin:0}
+.uform input.kodk{font-size:24px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.uhata .ulink{display:block;font-size:inherit;text-align:left;padding:6px 0}

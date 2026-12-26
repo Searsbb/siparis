@@ -5,7 +5,7 @@ const P = window.PANEL, $ = id => document.getElementById(id), ham = P.gonder;
 
 // ---- Sunucuyla konuşma ----
 // Aynı anda sorulan aynı soru bir kez gider. Okuma sürerken kayıt yapıldıysa cevap eskimiş olabilir: atılır, yeniden okunur.
-const OKUR = new Set(['panelUyeler', 'cariListe', 'cariHareketler', 'panelTakip', 'panelGelen']), giden = new Map(); let yazim = 0, yazan = 0;
+const OKUR = new Set(['panelUyeler', 'cariListe', 'cariHareketler', 'panelTakip', 'panelGelen', 'panelGuvenlik']), giden = new Map(); let yazim = 0, yazan = 0;
 const borcDegisti = () => document.dispatchEvent(new Event('borc-degisti'));
 P.gonder = async g => {
   if (!OKUR.has(g.islem)) {

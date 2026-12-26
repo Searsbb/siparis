@@ -27,7 +27,8 @@ const bakYaz = k => tl(k).replace(' TL', '');
 
 // ---- Üyeler ----
 let U = { uyeler: [], cariler: [], hatirlatma: null }, uVar = false, uYer = '', ara = '';
-function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; $('uyelerAc').hidden = $('cariAc').hidden = false; return true; }
+function uyeAl(v) { if (!v || !v.ok) return false; U = v; uVar = true; P.sakla('uye', v); const n = v.uyeler.filter(u => u.durum === 'Bekliyor').length + (v.talepler || []).length; $('uyeSay').hidden = !n; $('uyeSay').textContent = n; $('uyelerAc').hidden = $('cariAc').hidden = false; document.dispatchEvent(new Event('uyeler-geldi')); return true; }
+P.talepler = () => U.talepler || [];
 const uyeYukle = async () => { if (!girildi()) return false; try { return uyeAl(await gonder({ islem: 'panelUyeler' })); } catch (e) { return false; } };
 // Panel açılır açılmaz üyeler ve cariler arkadan alınır; sayfalarına girildiğinde hazır olurlar.
 const onHazirla = async () => { if (await uyeYukle()) listeAl(); };
@@ -45,13 +46,23 @@ function yerinde(id, ciz) { const a = $(id), o = a && document.activeElement ===
 $('uyelerAc').addEventListener('click', () => { ara = ''; P.git('uyeler'); });
 function uyeListe() {
   const h = U.hatirlatma || {}, y = h.yarin;
-  $('uyelerDI').innerHTML = `<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
+  $('uyelerDI').innerHTML = `${talepKutu()}<div class="ukutu"><div class="satir" style="justify-content:space-between"><b>🔔 Sipariş hatırlatması ${h.kapali ? 'durduruldu' : 'çalışıyor'}</b><button type="button" class="btn" id="hatDur">${h.kapali ? 'Yeniden başlat' : 'Durdur'}</button></div>
     <p class="meta">${y ? `Yarın ${esc(y.gun)} teslimatı var. Hatırlatması açık olup henüz sipariş vermeyenler: ${h.siparissiz.length ? h.siparissiz.map(x => `<b>${esc(x.firma)}</b>`).join(', ') : 'yok'}.` : 'Yarın teslimat yok, bugün hatırlatma gitmez.'} ${h.son && h.son.tarih ? `Son gönderim: ${esc(h.son.gun)} ${esc(h.son.tarih)} için ${h.son.gonderilen} üyeye.` : ''} Bayram ya da izin günlerinde durdurabilirsiniz.</p></div>
     <input class="t" id="uAra" type="search" placeholder="Ad, firma ya da telefon ara" aria-label="Üye ara" value="${esc(ara)}"><div class="uliste" id="uListe"></div>`;
   uyeSatirlar();
   $('uAra').addEventListener('input', e => { ara = e.target.value; uyeSatirlar(); });
   $('hatDur').addEventListener('click', async e => { const v = await bekle(e.target, () => gonder({ islem: 'panelHatirlatma', kapali: !h.kapali })); if (v.ok) { U.hatirlatma = v.hatirlatma; uyeListe(); } });
 }
+// Şifresini unutup talep oluşturan müşteriler: "Şifre ver" üyenin sayfasını açar, geçici şifre oradan WhatsApp'la gönderilir.
+function talepKutu() {
+  const l = P.talepler(); if (!l.length) return '';
+  return `<div class="ukutu talep"><b>🔑 Şifre talepleri (${l.length})</b>${l.map(t => `<div class="ttalep"><span><b>${esc(t.firma || 'Bu numarayla üye yok')}</b><br><span class="meta">${t.ad ? esc(t.ad) + ' · ' : ''}${esc(t.telefon)} · ${tarihYaz(t.tarih)}${t.uye ? '' : ' · Numarasını yanlış yazmış olabilir'}</span></span><span class="satir">${t.uye ? `<button type="button" class="btn dolu" data-tver="${esc(t.uye)}">Şifre ver</button>` : ''}<button type="button" class="btn sade" data-tsil="${esc(t.no)}">Kapat</button></span></div>`).join('')}</div>`;
+}
+$('uyelerDI').addEventListener('click', async e => {
+  const v = e.target.closest('[data-tver]'), s = e.target.closest('[data-tsil]');
+  if (v) { uyeAc(v.dataset.tver); $('uSifre').scrollIntoView({ block: 'center' }); $('uSifre').focus({ preventScroll: true }); }
+  if (s) { if (!iki(s, 'Emin misiniz?')) return; if (uyeAl(await bekle(s, () => gonder({ islem: 'panelTalepSil', no: s.dataset.tsil })))) uyeListe(); }
+});
 function uyeSatirlar() {
   const q = norm(ara), sira = { Bekliyor: 0, 'Onaylı': 1, 'Kapalı': 2 };
   const l = U.uyeler.filter(u => !q || norm(`${u.ad} ${u.firma} ${u.telefon}`).includes(q)).sort((a, b) => sira[a.durum] - sira[b.durum]);
@@ -86,6 +97,7 @@ function uyeAc(no, mesaj) {
   $('uSifre').addEventListener('click', async e => {
     if (!iki(e.target, 'Eski şifresi iptal olacak, emin misiniz?')) return;
     const v = await bekle(e.target, () => gonder({ islem: 'panelUyeSifre', no }));
+    if (v.ok) uyeAl({ ...U, ok: true, talepler: P.talepler().filter(t => t.uye !== no) });
     $('uSonuc').innerHTML = v.ok ? `<p>Geçici şifre: <b style="font-size:22px;letter-spacing:1px">${esc(v.sifre)}</b></p><p class="meta">Bir daha gösterilmez. Müşteri girince kendi şifresini belirler.</p><a class="btn dolu" style="display:inline-grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/9${esc(v.telefon)}?text=${encodeURIComponent(`Merhaba, sipariş sayfası için geçici şifreniz: ${v.sifre}\nGirdikten sonra kendi şifrenizi belirleyebilirsiniz: https://siparis.ciceksebzemeyve.com`)}">WhatsApp'tan gönder</a>` : `<p class="uyari">${hata(v)}</p>`;
   });
   $('uSil').addEventListener('click', async e => {

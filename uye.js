@@ -14,9 +14,10 @@ async function post(g) {
   if (v && v.hata === 'oturum') { cikisYap(); }
   return v || {};
 }
-const HATA = { giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız bize yazın.',
+const HATA = { giris: 'Telefon numarası ya da şifre yanlış.', telefon: 'Cep telefonunuzu 05xx xxx xx xx şeklinde yazın.', telefonVar: 'Bu telefonla üyelik var. “Giriş yap” bölümünden girin; şifrenizi unuttuysanız “Şifremi unuttum”a dokunun.',
   zayifSifre: 'Şifre en az 6 karakter olsun ve 123456 gibi kolay bir şifre olmasın.', ad: 'Adınızı ve soyadınızı yazın.', firma: 'Firma adınızı yazın.', eposta: 'E-posta adresini kontrol edin ya da boş bırakın.',
-  aydinlatma: 'Devam etmek için bilgilendirme metnini okuyup kutuyu işaretleyin.', cokDeneme: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar deneyin.', kapali: 'Üyeliğiniz kapalı. Lütfen bize yazın.', yogun: 'Şu an çok yoğun, biraz sonra tekrar deneyin.',
+  aydinlatma: 'Devam etmek için bilgilendirme metnini okuyup kutuyu işaretleyin.', cokDeneme: 'Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar deneyin. ', dogrula: 'Bot kontrolü tamamlanmadı. Kutu görünüyorsa işaretleyip yeniden deneyin.',
+  epostaYaz: 'E-posta adresinizi yazın. E-postanız yoksa aşağıdan şifre talebi oluşturun.', epostaYok: 'Şu an e-posta gönderemiyoruz. Aşağıdan şifre talebi oluşturabilirsiniz.', cokIstek: 'Bu numara için çok fazla istek oldu. Bir saat sonra tekrar deneyin ya da bizi arayın.', kod: 'Kod yanlış ya da süresi dolmuş.', kodSure: 'Kod çok kez yanlış yazıldı. Geri dönüp yeni kod isteyin.', kapali: 'Üyeliğiniz kapalı. Lütfen bize yazın.', yogun: 'Şu an çok yoğun, biraz sonra tekrar deneyin.',
   gun: 'En az bir gün seçin.', oturum: 'Oturumunuz kapanmış, lütfen yeniden giriş yapın.' };
 const hataYazi = v => HATA[v && v.hata] || 'Bağlantı kurulamadı, lütfen tekrar deneyin.';
 // Kuruştan yazıya: hesap yapılmadan, tam sayıyla.
@@ -103,10 +104,13 @@ function kapat() { D.close(); }
 D.addEventListener('click', e => { if (e.target === D || e.target.closest('[data-kapat]')) kapat(); const y = e.target.closest('[data-tekrar]'); if (y) tekrarAc(y.dataset.tekrar); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-goster]'); if (!b) return; e.preventDefault(); const i = b.previousElementSibling, a = i.type === 'password'; i.type = a ? 'text' : 'password'; b.textContent = a ? 'Gizle' : 'Göster'; b.setAttribute('aria-label', a ? 'Şifreyi gizle' : 'Şifreyi göster'); });
 const mesaj = (id, yazi, iyi) => { const e = $(id); if (!e) return; e.className = iyi ? 'uiyi' : 'uhata'; e.textContent = yazi; e.hidden = !yazi; if (yazi) e.scrollIntoView({ block: 'nearest' }); };
-async function yolla(form, hataId, g) {
-  const b = form.querySelector('[type=submit]'), y = b.textContent; b.disabled = true; b.textContent = 'Bekleyin…'; mesaj(hataId, '');
-  try { const v = await post(g); if (v.ok) return v; mesaj(hataId, hataYazi(v)); } catch (e) { mesaj(hataId, hataYazi()); } finally { b.disabled = false; b.textContent = y; }
-  return null;
+// bk: bot kontrolü kutusu (varsa); jetonu bekler, isteğe ekler, sonra yeniler. Hata yazısını kendisi gösterir.
+async function yolla(form, hataId, g, bk, dugme) {
+  const b = dugme || form.querySelector('[type=submit]'), y = b.textContent; b.disabled = true; b.textContent = 'Bekleyin…'; mesaj(hataId, '');
+  try {
+    if (bk) { g.bot = await bk.al(20000); if (!g.bot) { mesaj(hataId, HATA.dogrula); return { hata: 'dogrula' }; } }
+    const v = await post(g); if (bk) bk.yenile(); if (v.bot) CSMBot.ayarla(v.bot); if (!v.ok) mesaj(hataId, hataYazi(v)); return v;
+  } catch (e) { mesaj(hataId, hataYazi()); return {}; } finally { b.disabled = false; b.textContent = y; }
 }
 
 // ---- Giriş ve üye olma ----
@@ -125,7 +129,7 @@ function girisAc(uyeOl) {
       <p class="usoluk">Sonraki siparişlerinizde kendiliğinden gelir. Siz yalnız sepetinizi hazırlayıp teslimat gününü seçersiniz.</p>
       <label class="f"><span>Adres</span><input name="adres" autocomplete="street-address" maxlength="300" value="${esc(f.adres || '')}"></label>
       <label class="f"><span>Vergi dairesi ve numarası</span><input name="vergi" maxlength="120" value="${esc(f.vergi || '')}"></label>
-      <label class="f"><span>E-posta <small>(hatırlatma için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
+      <label class="f"><span>E-posta <small>(hatırlatma ve şifre yenileme için)</small></span><input name="eposta" type="email" autocomplete="email" maxlength="120"></label>
       <label class="uonay"><input type="checkbox" name="aydinlatma"><span><a class="ulink" href="aydinlatma.html" target="_blank" rel="noopener">Kişisel verilerle ilgili bilgilendirme metnini</a> okudum ve anladım.</span></label>
       <p class="usoluk">🔔 Sipariş hatırlatması açık gelir; telefonunuz bildirim izni sorarsa izin verin. İstemezseniz Hesabım bölümünden kapatırsınız.</p>
       <p id="uh" hidden></p><button type="submit" class="ubtn">Üye ol</button>${kars ? '<button type="button" class="ulink" id="uyeyim">Zaten üyeyim, giriş yap</button>' : ''}</form>` : `
@@ -140,32 +144,70 @@ function girisAc(uyeOl) {
   if (!uyeOl) $('unuttum').addEventListener('click', () => unuttum($('girisF').elements.telefon.value));
   gonderBagla($(uyeOl ? 'uyeOlF' : 'girisF'), 'uh', uyeOl);
 }
+// Forma "bot musunuz" kutusu ekler; dönen al() jetonu verir, kontrol kapalıysa ''.
+function botEkle(form, eylem, gizli) {
+  if (!CSMBot.acik) return null;
+  const y = document.createElement('div'); y.className = 'botk'; form.querySelector('[type=submit]').before(y);
+  return CSMBot.kutu(y, eylem, gizli);
+}
 function gonderBagla(form, hataId, uyeOl) {
+  let bk = uyeOl ? botEkle(form, 'kayit', true) : null;
   form.addEventListener('submit', async e => {
     e.preventDefault(); const x = form.elements;
     // İzin sorusu dokunuşun hemen ardından sorulmalı; sunucu cevabı beklenirse tarayıcı soruyu göstermez.
     let izin = null; if (uyeOl && x.aydinlatma.checked && bildirimVar() && bildirimAnahtari && Notification.permission !== 'denied') try { izin = Notification.requestPermission(); } catch (h) {}
-    const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value });
-    if (!v) return;
-    oturum = v.oturum; yaz(OK, oturum); delete v.oturum; veriAl(v); doldur();
-    sekme = v.uye.gecici ? 'bilgi' : 'siparis';
-    // Karşılama ekranından giren müşteri doğrudan ürünlere geçer; yeni üyeye ve geçici şifreliye hesabı açılır.
-    if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); if (D.open) kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.firma)}</b>`); } else hesapAc();
-    G.close(); $('gF').reset();
-    if (izin) try { if (await izin === 'granted') await aboneOl(); } catch (h) {}
+    if (uyeOl && !bk) bk = botEkle(form, 'kayit', true);
+    const v = await yolla(form, hataId, uyeOl ? { islem: 'uyeKayit', ad: x.ad.value, firma: x.firma.value, telefon: x.telefon.value, sifre: x.sifre.value, eposta: x.eposta.value.trim(), adres: x.adres.value, vergi: x.vergi.value, aydinlatma: x.aydinlatma.checked } : { islem: 'uyeGiris', telefon: x.telefon.value, sifre: x.sifre.value }, bk);
+    if (!v.ok) {
+      if (v.dogrula && !uyeOl) { bk = bk || botEkle(form, 'giris'); mesaj(hataId, 'Şifre 5 kez yanlış yazıldı. Aşağıdaki kontrolü geçip yeniden deneyin. '); }
+      if (!uyeOl && (v.dogrula || v.hata === 'cokDeneme')) { const u = document.createElement('button'); u.type = 'button'; u.className = 'ulink'; u.textContent = 'Şifrenizi unuttuysanız e-postanızdan yenileyebilirsiniz'; u.addEventListener('click', () => unuttum(x.telefon.value)); $(hataId).append(u); }
+      return;
+    }
+    if (bk) { bk.kaldir(); bk = null; form.querySelector('.botk').remove(); }
+    await girildi(v, uyeOl, izin);
   });
 }
-// Şifre bizden istenir: müşteri numarasını yazar, hazır WhatsApp mesajı açılır; panelden geçici şifre verilir.
-function unuttum(tel) {
-  ac('Şifremi unuttum', `<form class="uform" id="unutF" novalidate><p>Üye olduğunuz cep telefonunu yazın. WhatsApp'ta hazır mesaj açılır, bize gönderin; size geçici bir şifre yazalım. Onunla girip kendi şifrenizi belirlersiniz.</p>
-    <label class="f">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" value="${esc(tel || '')}"></label>
-    <p id="uh" hidden></p><button type="submit" class="ubtn">WhatsApp'tan şifre iste</button><button type="button" class="ubtn bos" id="unutGeri">Girişe dön</button></form>`);
+async function girildi(v, uyeOl, izin) {
+  oturum = v.oturum; yaz(OK, oturum); delete v.oturum; veriAl(v); doldur();
+  sekme = v.uye.gecici ? 'bilgi' : 'siparis';
+  // Karşılama ekranından giren müşteri doğrudan ürünlere geçer; yeni üyeye ve geçici şifreliye hesabı açılır.
+  if (G.open && !uyeOl && !v.uye.gecici) { yaz('csm-uye-oldu', true); if (D.open) kapat(); C.bildirYaz(`Hoş geldiniz, <b>${esc(v.uye.firma)}</b>`); } else hesapAc();
+  G.close(); $('gF').reset();
+  if (izin) try { if (await izin === 'granted') await aboneOl(); } catch (h) {}
+}
+// İki yol var: üyelikte e-posta kayıtlıysa kod gelir, müşteri şifresini kendisi yeniler; yoksa talep panele düşer, geçici şifre WhatsApp'tan gönderilir.
+function unuttum(tel, eposta) {
+  ac('Şifremi unuttum', `<form class="uform" id="unutF" novalidate>
+    <label class="f">Üye olduğunuz cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" value="${esc(tel || '')}"></label>
+    <div class="unutyol"><h3>E-postanız kayıtlıysa</h3><p class="usoluk">Size 6 haneli bir kod göndeririz, yeni şifrenizi hemen belirlersiniz.</p>
+    <label class="f">E-posta<input name="eposta" type="email" autocomplete="email" maxlength="120" value="${esc(eposta || '')}"></label><button type="submit" class="ubtn">E-postama kod gönder</button></div>
+    <div class="unutyol"><h3>E-postanız yoksa</h3><p class="usoluk">Talebiniz bize düşer, geçici şifrenizi WhatsApp'tan göndeririz.</p><button type="button" class="ubtn bos" id="unutTalep">Şifre talebi oluştur</button></div>
+    <p id="uh" role="alert" hidden></p><button type="button" class="ulink" id="unutGeri">Girişe dön</button></form>`);
+  const f = $('unutF'), x = f.elements, telVar = () => /^5\d{9}$/.test(x.telefon.value.replace(/\D/g, '').replace(/^(00)?90(?=5\d{9}$)/, '').replace(/^0/, '')) || (mesaj('uh', HATA.telefon), x.telefon.focus(), false);
+  const y = document.createElement('div'); y.className = 'botk'; $('uh').before(y); const bk = CSMBot.acik ? CSMBot.kutu(y, 'sifre', true) : null;
   $('unutGeri').addEventListener('click', () => girisAc(false));
-  $('unutF').addEventListener('submit', e => {
-    e.preventDefault(); const n = e.target.elements.telefon.value.replace(/\D/g, '').replace(/^(00)?90/, '').replace(/^0/, '');
-    if (!/^5\d{9}$/.test(n)) { mesaj('uh', HATA.telefon); return; }
-    window.open(`https://wa.me/${C.TEL}?text=${encodeURIComponent(`Merhaba, sipariş sayfasındaki üyelik şifremi unuttum.\nTelefonum: 0${n}`)}`, '_blank', 'noopener');
-    mesaj('uh', "WhatsApp'ta mesajı gönderdiyseniz, şifreniz gelince buradan giriş yapabilirsiniz.", true);
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); if (!telVar()) return;
+    if (!x.eposta.value.trim()) { mesaj('uh', HATA.epostaYaz); x.eposta.focus(); return; }
+    const t = x.telefon.value, p = x.eposta.value.trim(), v = await yolla(f, 'uh', { islem: 'sifreIste', yol: 'eposta', telefon: t, eposta: p }, bk);
+    if (v.ok) kodAc(t, p);
+  });
+  $('unutTalep').addEventListener('click', async e => {
+    if (!telVar()) return;
+    const v = await yolla(f, 'uh', { islem: 'sifreIste', yol: 'talep', telefon: x.telefon.value }, bk, e.currentTarget);
+    if (v.ok) { ac('Talebiniz alındı', '<div class="uform"><p>Şifre talebiniz bize ulaştı. Üye olduğunuz numaraya <b>WhatsApp\'tan geçici bir şifre</b> göndereceğiz. Onunla girip kendi şifrenizi belirlersiniz.</p><p class="usoluk">Beklerken üye girişi yapmadan da sipariş verebilirsiniz.</p><button type="button" class="ubtn" data-kapat>Tamam</button></div>'); }
+  });
+}
+function kodAc(tel, eposta) {
+  ac('Yeni şifre belirleyin', `<form class="uform" id="kodF" novalidate><p>Yazdığınız telefon ve e-posta üyeliğinizle aynıysa <b>${esc(eposta)}</b> adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.</p>
+    <label class="f">E-postadaki kod<input name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="kodk"></label>
+    <label class="f">Yeni şifre (en az 6 karakter)<span class="sfr"><input name="yeni" type="password" autocomplete="new-password" maxlength="72"><button type="button" data-goster aria-label="Şifreyi göster">Göster</button></span></label>
+    <p id="uh" role="alert" hidden></p><button type="submit" class="ubtn">Şifremi değiştir ve gir</button>
+    <p class="usoluk">Kod gelmediyse gereksiz (spam) klasörüne bakın. Yine yoksa geri dönüp şifre talebi oluşturun.</p><button type="button" class="ulink" id="kodGeri">Geri dön</button></form>`);
+  $('kodGeri').addEventListener('click', () => unuttum(tel, eposta));
+  $('kodF').addEventListener('submit', async e => {
+    e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'uh', { islem: 'sifreYenile', telefon: tel, kod: x.kod.value, yeni: x.yeni.value });
+    if (v.ok) { await girildi(v); C.bildirYaz('✓ Şifreniz değişti, giriş yapıldı'); }
   });
 }
 // ---- Karşılama ekranı (index.html'in başında açılır) ----
@@ -234,8 +276,8 @@ function bilgiCiz(k, u) {
     <form class="uform" id="bilgiF" novalidate${u.gecici ? ' hidden' : ''}><label class="f">Ad soyad<input name="ad" maxlength="80" value="${esc(u.ad)}"></label><label class="f">Firma adı<input name="firma" maxlength="120" value="${esc(u.firma)}"></label><label class="f">Adres<input name="adres" maxlength="300" value="${esc(u.adres)}"></label><label class="f">Vergi dairesi ve numarası<input name="vergi" maxlength="120" value="${esc(u.vergi)}"></label><label class="f">E-posta<input name="eposta" type="email" maxlength="120" value="${esc(u.eposta)}"></label><p class="usoluk">Telefonunuz: ${esc(u.telefon)}. Değiştirmek için bize yazın.</p><p id="bh" hidden></p><button type="submit" class="ubtn">Kaydet</button></form>
     <form class="uform" id="sifreF" novalidate><h3>Şifre değiştir</h3><label class="f">${u.gecici ? 'Geçici şifre' : 'Şu anki şifre'}<input name="eski" type="password" autocomplete="current-password" maxlength="72"></label><label class="f">Yeni şifre<input name="yeni" type="password" autocomplete="new-password" maxlength="72"></label><p id="sh" hidden></p><button type="submit" class="ubtn bos">Şifreyi değiştir</button></form>
     <button type="button" class="ubtn bos" id="cikis">Çıkış yap</button>`;
-  $('bilgiF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'bh', { islem: 'uyeGuncelle', oturum, ad: x.ad.value, firma: x.firma.value, adres: x.adres.value, vergi: x.vergi.value, eposta: x.eposta.value.trim() }); if (v) { veriAl(v); C.BILGI.forEach(b => { C.state.form[b] = v.uye[b]; }); C.bilgiYaz(); C.ciz(); C.saveFirma(); mesaj('bh', '✓ Kaydedildi.', true); } });
-  $('sifreF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'sh', { islem: 'uyeSifre', oturum, eski: x.eski.value, yeni: x.yeni.value }); if (v) { veri.uye.gecici = false; x.eski.value = x.yeni.value = ''; $('bilgiF').hidden = false; mesaj('sh', '✓ Şifreniz değişti.', true); } });
+  $('bilgiF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'bh', { islem: 'uyeGuncelle', oturum, ad: x.ad.value, firma: x.firma.value, adres: x.adres.value, vergi: x.vergi.value, eposta: x.eposta.value.trim() }); if (v.ok) { veriAl(v); C.BILGI.forEach(b => { C.state.form[b] = v.uye[b]; }); C.bilgiYaz(); C.ciz(); C.saveFirma(); mesaj('bh', '✓ Kaydedildi.', true); } });
+  $('sifreF').addEventListener('submit', async e => { e.preventDefault(); const x = e.target.elements, v = await yolla(e.target, 'sh', { islem: 'uyeSifre', oturum, eski: x.eski.value, yeni: x.yeni.value }); if (v.ok) { veri.uye.gecici = false; x.eski.value = x.yeni.value = ''; $('bilgiF').hidden = false; mesaj('sh', '✓ Şifreniz değişti.', true); } });
   $('cikis').addEventListener('click', async () => { let a = ''; try { const s = await abonelik(); if (s) { a = s.endpoint; await s.unsubscribe(); } } catch (e) {} post({ islem: 'uyeCikis', oturum, bildirim: a }).catch(() => {}); cikisYap(); kapat(); G.showModal(); });
 }
 
@@ -283,6 +325,6 @@ fetch(C.API + '?uyelik=1').then(r => r.json()).then(v => {
   document.dispatchEvent(new CustomEvent('csm-sunucu', { detail: v || {} }));
   yaz('csm-uyelik-acik', !!(v && v.uyelik)); dugme();
   if (!v || !v.uyelik) { G.close(); return; }
-  bildirimAnahtari = v.bildirimAnahtari || ''; dugme(); if (oturum) { bekleyenGonder().then(yenile); }
+  CSMBot.ayarla(v.bot || ''); bildirimAnahtari = v.bildirimAnahtari || ''; dugme(); if (oturum) { bekleyenGonder().then(yenile); }
 }).catch(() => {});
 })();
