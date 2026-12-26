@@ -2,7 +2,7 @@
 .izlebtn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0;border:0;background:transparent;color:var(--g);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
 .izlebtn svg{flex:none;width:26px;height:26px}
 .izlebtn span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
-@media (max-width:640px){.top .izlebtn{order:10;flex:1 0 100%;margin:2px 0 -6px;min-height:40px;padding:0;font-size:14.5px}.top .izlebtn svg{width:22px;height:22px}}
+@media (max-width:640px){.top .izlebtn{order:10;flex:1 0 100%;justify-content:center;margin:8px 0 0;min-height:42px;padding:0 10px;border:1.5px solid var(--g);border-radius:12px;background:var(--card);font-weight:800;font-size:clamp(12.5px,4vw,14.5px);white-space:nowrap}.top .izlebtn svg{width:20px;height:20px}.izlebtn span{text-decoration:none}}
 /* Bilgisayar ve tablet: "Ana ekrana ekle" ile yan yana, aynı boyda iki düğme. Telefonda sarmalayıcı yok sayılır. */
 @media (max-width:640px){.ustbtn{display:contents}.top .uyebtn{order:1}}
 @media (min-width:641px){.ustbtn{display:flex;align-items:stretch;gap:10px;margin-top:12px}.ustbtn button{margin:0}
