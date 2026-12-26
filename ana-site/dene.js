@@ -6,7 +6,7 @@ window.dene = (doc, css, nasil) => {
   const alan = doc.createElement('div'); alan.className = 'wp-block-group cs-alan';
   const seb = doc.getElementById('sebzeler'), parca = seb.nextElementSibling;
   const K = [['cs-s', parca], ['cs-o', doc.getElementById('ot')], ['cs-m', doc.getElementById('meyve')]].map(([c, b]) => [c, b, b.nextElementSibling]);
-  parca.after(alan); alan.append(seb);
+  ana.before(alan); alan.append(ana, bar, seb);
   const bul = ad => [...doc.querySelectorAll('.urun-izgara li')].find(l => l.textContent.trim().startsWith(ad))?.querySelector('img');
   const R = { 'cs-s': ['Domates (Salkım', 'Havuç', 'Patlıcan'], 'cs-o': ['Maydanoz', 'Nane', 'Dereotu'], 'cs-m': ['Limon', 'Portakal', 'Elma'] };
   const yok = [];
