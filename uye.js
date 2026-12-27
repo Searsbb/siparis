@@ -71,7 +71,7 @@ $('gecmisKutu').addEventListener('click', e => {
 function tekrarAc(no) {
   const s = gecmis().find(x => x.no === no); if (!s) return;
   const l = s.urunler.map((u, i) => { const p = bul(u), v = p && sepetteki(p, u); return `<label class="tk${p && !v ? '' : ' yok'}"><input type="checkbox" value="${i}"${p && !v ? ' checked' : ' disabled'}><span>${esc(u.ad)}${!p ? '<br><small>Şu an listemizde yok</small>' : v ? `<br><small>Sepetinizde zaten var: ${qn(v.q)} ${esc(C.birimi(v))}</small>` : ''}</span><span class="m">${qn(u.q)} ${esc(u.u)}</span></label>`; }).join('');
-  ac('Siparişi tekrarla', `<p class="usoluk">${esc(s.gun || tarihYaz(s.tarih))} siparişiniz. İstemediklerinizin işaretini kaldırın; miktarları sepette değiştirebilirsiniz.</p><div id="tkListe">${l}</div><div class="ualt"><button type="button" class="ubtn bos" data-kapat>Vazgeç</button><button type="button" class="ubtn" id="tkEkle"></button></div>`);
+  ac('Siparişi tekrarla', `<p class="usoluk">${serbestMi() && s.firma ? `<b>${esc(s.firma)}</b> · ${esc(s.gun || tarihYaz(s.tarih))} siparişi` : `${esc(s.gun || tarihYaz(s.tarih))} siparişiniz`}. İstemediklerinizin işaretini kaldırın; miktarları sepette değiştirebilirsiniz.</p><div id="tkListe">${l}</div><div class="ualt"><button type="button" class="ubtn bos" data-kapat>Vazgeç</button><button type="button" class="ubtn" id="tkEkle"></button></div>`);
   const say = () => { const n = $('tkListe').querySelectorAll('input:checked').length; $('tkEkle').textContent = `Sepete ekle (${n})`; $('tkEkle').disabled = !n; }; say();
   $('tkListe').addEventListener('change', say);
   $('tkEkle').addEventListener('click', () => {
@@ -229,6 +229,8 @@ document.addEventListener('siparis-duzenlendi', e => {
 });
 const sakla = () => yaz(UK, { ...veri, cari: null });
 C.firmalar = () => (veri && veri.firmalar) || [];
+// Sınırsız hesabın müşteri listesi (serbest.js) bir müşterinin son siparişini bulup tekrarlatır.
+C.gecmis = () => gecmis(); C.tekrarAc = no => tekrarAc(no);
 function veriAl(v) { veri = { uye: v.uye, siparisler: v.siparisler, hatirlatma: v.hatirlatma, cari: v.cari, firmalar: v.firmalar }; sakla(); C.serbestYap(serbestMi()); dugme(); gecmisCiz(); haberVer(); }
 function doldur() { if (serbestMi()) return; const f = C.state.form; let d = false; C.BILGI.forEach(k => { if (!(f[k] || '').trim() && veri.uye[k]) { f[k] = veri.uye[k]; d = true; } }); if (d) { C.bilgiYaz(); C.ciz(); C.saveFirma(); } }
 function cikisYap() { if (serbestMi()) { yaz('csm-verilen-v1', null); yaz(GK, null); } oturum = null; veri = null; C.serbestYap(false); yaz(OK, null); yaz(UK, null); yaz(GK, oku(GK, []).filter(s => !s.uye && !s.bekleyen)); dugme(); gecmisCiz(); haberVer(); if (D.open) girisAc(false); }
