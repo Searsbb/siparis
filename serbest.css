@@ -7,7 +7,10 @@
 .vhep span{color:var(--g);font-weight:700}.vhep[aria-expanded=false] .vok{transform:none}
 .serbest .vb .vd{overflow-wrap:anywhere}.serbest .gs .g1 small{font-weight:400;color:var(--mute)}
 .serbest .gunnot,.serbestNot{display:none}.serbest .serbestNot{display:block}
-.musAc{display:none}.serbest .musAc{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0 0 12px;border:2px solid var(--g);border-radius:14px;background:var(--g);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}.serbest .musAc[hidden]{display:none}
+.musKart{display:none}.serbest .musKart{display:flex;width:100%;min-height:64px;margin:0 0 4px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border:2px solid var(--g)}.serbest .musKart[hidden]{display:none}
+.musKart .mk{font-size:14px;color:var(--mute)}.musKart.bos #musAd{color:var(--mute);font-weight:600}.musKart .ulink{flex:none;font-weight:700;color:var(--g);text-decoration:underline}
+.musKart.hatali{border-color:var(--r);box-shadow:0 0 0 2px var(--r)}
+.serbest label.f:has(#firma),.serbest #firmaOneri{display:none}
 .musD{display:none;height:min(86dvh,760px)}.musD[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:16px}
 .mbas{display:flex;justify-content:space-between;align-items:center}.mbas b{font:700 21px/1.15 "Libre Baskerville",Georgia,serif;color:var(--r)}
 .mkap{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;color:var(--ink)}

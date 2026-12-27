@@ -15,14 +15,23 @@ document.addEventListener('csm-uye', ciz); ciz();
 
 // "Müşteri listesinden seç": arama, son girilenler ve bütün müşteriler (A-Z). Adına dokununca Firma adı dolar;
 // "Geçen sipariş" o müşteriye en son girilen siparişi tekrarlama penceresinde açar.
-const ac = document.createElement('button'); ac.type = 'button'; ac.id = 'musAc'; ac.className = 'musAc';
+// Üyenin "Firma bilgileri · Değiştir" satırı gibi: seçili müşteri tek satırda durur, satıra dokununca liste açılır.
+const ac = document.createElement('button'); ac.type = 'button'; ac.id = 'musAc'; ac.className = 'kimlik musKart';
+ac.innerHTML = '<div><span class="mk">Müşteri <b class="zorunlu" aria-hidden="true">*</b></span><b id="musAd"></b></div><span class="ulink" id="musDeg"></span>';
 f.closest('label').before(ac);
+function kart() {
+  const ad = f.value.trim(); $('musAd').textContent = ad || 'Müşteri seçin'; ac.classList.toggle('bos', !ad);
+  $('musDeg').textContent = ad ? 'Değiştir' : `Listeden seç (${C.firmalar().length})`;
+  if (ad) ac.classList.remove('hatali');
+}
+f.addEventListener('input', kart); document.addEventListener('sepet-cizildi', kart);
+document.addEventListener('kimlik-ac', () => { if (!C.serbest()) return; ac.classList.add('hatali'); ac.scrollIntoView && ac.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
 const D = document.createElement('dialog'); D.id = 'musD'; D.className = 'ozel musD'; D.setAttribute('aria-labelledby', 'musB');
 D.innerHTML = '<div class="mbas"><b id="musB">Müşteri seç</b><button type="button" class="mkap" data-mkap aria-label="Kapat">✕</button></div><input id="musAra" type="search" placeholder="Müşteri adı ara" autocomplete="off" aria-label="Müşteri ara"><div id="musL" class="musL"></div>';
 document.body.append(D);
 const esc = C.esc, tr = (a, b) => a.localeCompare(b, 'tr', { sensitivity: 'base' });
 const sonSiparis = () => { const m = new Map(); C.gecmis().forEach(s => { const k = s.firma && C.adAnahtar(s.firma); if (k && !m.has(k)) m.set(k, s); }); return m; };
-function sayiYaz() { const n = C.firmalar().length; ac.textContent = n ? `👤 Müşteri listesinden seç (${n})` : '👤 Müşteri listesinden seç'; ac.hidden = !C.serbest(); }
+function sayiYaz() { ac.hidden = !C.serbest(); $('firmaHata').textContent = C.serbest() ? 'Lütfen müşteriyi seçin.' : 'Lütfen firma adınızı giriniz.'; kart(); }
 function satir(ad, son) {
   return `<div class="mrow"><button type="button" class="mad" data-mf="${esc(ad)}">${esc(ad)}</button>${son ? `<button type="button" class="mtk" data-mtk="${esc(son.no)}" data-mf="${esc(ad)}">↻ Geçen sipariş<small>${esc((son.gun || '').split(' ').slice(0, 2).join(' '))} · ${son.urunler.length} ürün</small></button>` : ''}</div>`;
 }
